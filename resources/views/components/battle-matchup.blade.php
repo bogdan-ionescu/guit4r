@@ -2,8 +2,8 @@
 
 <div class="battle-matchup">
     <span class="battle-handle battle-handle-challenger">{{ '@'.$challenger->username }}</span>
-    <span class="battle-avatar" aria-hidden="true">{{ strtoupper(substr($challenger->username, 0, 2)) }}</span>
+    <x-player-avatar :guitarist="$challenger" />
     <span @class(['faceoff-versus' => $featured, 'battle-list-versus' => ! $featured])>VS</span>
-    <span class="battle-avatar" aria-hidden="true">{{ strtoupper(substr($opponent->username, 0, 2)) }}</span>
+    <x-player-avatar :guitarist="$opponent" />
     <span class="battle-handle battle-handle-opponent">{{ '@'.$opponent->username }}</span>
 </div>

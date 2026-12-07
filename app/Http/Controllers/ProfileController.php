@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Battle;
 use App\Models\User;
 use App\Services\AudioStorage;
+use App\Services\AvatarStorage;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -28,6 +29,7 @@ class ProfileController extends Controller
 
         $data = [
             'username' => $guitarist->username,
+            'avatar_url' => $guitarist->avatarUrl(),
             'recordings' => $guitarist->recordings()->latest('id')->get()->map->publicData(),
             'completed_battles' => $completed->map(fn (Battle $battle) => [
                 'id' => $battle->id,
@@ -37,24 +39,29 @@ class ProfileController extends Controller
         ];
 
         if ($request->prefers(['application/json', 'text/html']) === 'text/html') {
-            return view('guitarists.show', ['profile' => $data]);
+            return view('guitarists.show', ['profile' => $data, 'guitarist' => $guitarist]);
         }
 
         return response()->json(['data' => $data]);
     }
 
-    public function destroy(Request $request, User $guitarist, AudioStorage $audio): Response
+    public function destroy(Request $request, User $guitarist, AudioStorage $audio, AvatarStorage $avatars): Response
     {
-        $paths = DB::transaction(function () use ($guitarist) {
+        [$paths, $avatar] = DB::transaction(function () use ($guitarist) {
             $owner = User::lockForMutation($guitarist->id);
             $paths = $owner->recordings()->pluck('audio_path')->all();
+            $avatar = $owner->avatar_path;
             $owner->recordings()->delete();
+            $owner->avatar_path = null;
+            $owner->avatar_mime_type = null;
+            $owner->save();
             $owner->delete();
 
-            return $paths;
+            return [$paths, $avatar];
         });
 
         $audio->delete($paths);
+        $avatars->delete($avatar);
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();

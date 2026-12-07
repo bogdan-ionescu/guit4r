@@ -113,6 +113,31 @@ test('a challenge becomes a public, playable and scored battle', { timeout: 90_0
     assert.equal(await challenger.getByLabel('Audio file').count(), 0);
     const battleUrl = challenger.url();
 
+    await t.test('a profile photo replaces initials on the public battle list', async () => {
+        await challenger.getByRole('link', { name: 'Battles', exact: true }).click();
+        const row = challenger.getByRole('list', { name: 'All battles' }).getByRole('link', { name: matchup, exact: true });
+        assert.ok(await row.getByText('RI', { exact: true }).isVisible(), 'The battle shows initials before upload');
+
+        await challenger.getByRole('link', { name: '@riffmaker', exact: true }).click();
+        await challenger.getByLabel('Profile photo', { exact: true }).setInputFiles('tests/Fixtures/avatar.png');
+        await challenger.getByRole('button', { name: 'Save photo', exact: true }).click();
+        const photo = challenger.getByRole('img', { name: 'Photo of @riffmaker', exact: true });
+        await photo.waitFor();
+        const url = await photo.getAttribute('src');
+
+        await spectator.goto('/battles');
+        const publicRow = spectator.getByRole('list', { name: 'All battles' }).getByRole('link', { name: matchup, exact: true });
+        const publicPhoto = publicRow.getByRole('img', { name: 'Photo of @riffmaker', exact: true });
+        await publicPhoto.waitFor();
+        assert.equal(await publicPhoto.getAttribute('src'), url);
+        assert.ok(await publicPhoto.evaluate(async (image) => {
+            await image.decode();
+            return image.naturalWidth > 0;
+        }), 'A guest can load the avatar image');
+        assert.equal(await publicRow.getByText('RI', { exact: true }).isVisible(), false);
+    });
+    await challenger.goto(battleUrl);
+
     await opponent.goto('/');
     await opponent.getByRole('link', { name: 'Sign in', exact: true }).click();
     await signIn(opponent, 'stringpilot');

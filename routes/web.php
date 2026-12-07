@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AvatarController;
 use App\Http\Controllers\BattleBallotController;
 use App\Http\Controllers\BattleCommentController;
 use App\Http\Controllers\BattleController;
@@ -24,10 +25,13 @@ Route::get('/auth/google/redirect', [SignupController::class, 'redirectToGoogle'
 Route::get('/auth/google/callback', [SignupController::class, 'googleCallback']);
 Route::post('/onboarding/username', [SignupController::class, 'claimUsername']);
 Route::get('/guitarists/{guitarist:username}', [ProfileController::class, 'show'])->name('guitarists.show');
+Route::get('/media/avatars/{guitarist:username}/{image}', [AvatarController::class, 'show'])->name('avatars.show');
 Route::get('/media/recordings/{recording}', [RecordingController::class, 'show'])->name('recording-audio.show');
 
 Route::middleware(['auth', 'can:manage,guitarist'])->prefix('/guitarists/{guitarist:username}')->group(function () {
     Route::delete('/', [ProfileController::class, 'destroy']);
+    Route::post('/avatar', [AvatarController::class, 'store'])->name('guitarists.avatar.store');
+    Route::delete('/avatar', [AvatarController::class, 'destroy'])->name('guitarists.avatar.destroy');
     Route::post('/recordings', [RecordingController::class, 'store']);
     Route::patch('/recordings/{recording}', [RecordingController::class, 'update'])->whereNumber('recording');
     Route::delete('/recordings/{recording}', [RecordingController::class, 'destroy'])->whereNumber('recording');

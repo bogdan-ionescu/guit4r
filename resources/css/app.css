@@ -127,14 +127,17 @@ input[type=file]::file-selector-button { margin-inline-end: 8px; border: 0; bord
 .battle-avatar {
     display: grid;
     place-items: center;
-    width: 30px;
-    aspect-ratio: 1;
+    --avatar-size: 30px;
+    width: var(--avatar-size);
+    height: var(--avatar-size);
+    overflow: hidden;
     border-radius: 50%;
     background: var(--inset);
     color: var(--violet);
     font-size: .75rem;
     font-weight: 750;
 }
+.battle-avatar img { width: 100%; height: 100%; object-fit: cover; }
 .battle-handle { overflow-wrap: anywhere; font-weight: 700; }
 .battle-handle-challenger { text-align: right; }
 .battle-handle-opponent { text-align: left; }
@@ -142,7 +145,7 @@ input[type=file]::file-selector-button { margin-inline-end: 8px; border: 0; bord
 .battle-stats { justify-self: end; text-align: right; font-size: .82rem; }
 .battle-stats span { white-space: nowrap; }
 .featured-battle { display: grid; gap: 14px; }
-.featured-battle .battle-avatar { width: clamp(32px, 5vw, 52px); }
+.featured-battle .battle-avatar { --avatar-size: clamp(32px, 5vw, 52px); }
 .featured-battle .battle-handle { font-size: clamp(.9rem, 3vw, 1.65rem); }
 .status { display: inline-flex; width: fit-content; flex-shrink: 0; border-radius: 20px; border: 1px solid #5b5564; color: #eee3fb; padding: 3px 9px; font-size: .78rem; font-weight: 720; }
 .status-voting, .status-in_progress { background: #283426; border-color: #526647; color: #dff3ae; }
@@ -185,6 +188,7 @@ input[type=file]::file-selector-button { margin-inline-end: 8px; border: 0; bord
     background: #191b24;
     text-align: center;
 }
+.faceoff-player .battle-avatar { --avatar-size: clamp(36px, 6vw, 58px); }
 .faceoff-winner { border-color: #70864b; background: #20271c; }
 .player-role {
     color: var(--muted);
@@ -262,6 +266,10 @@ input[type=file]::file-selector-button { margin-inline-end: 8px; border: 0; bord
 .form-link { margin-block: 17px 12px; color: var(--muted); }
 .google-link { width: 100%; margin-top: 5px; }
 .challenge-panel > a { margin-top: 12px; }
+.profile-heading { display: flex; align-items: center; gap: 14px; }
+.profile-heading .battle-avatar { --avatar-size: clamp(54px, 8vw, 80px); flex: none; font-size: 1.2rem; }
+.profile-photo-panel { max-width: 470px; margin-bottom: 16px; }
+.profile-photo-panel form + form { margin-top: 12px; }
 .profile-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .profile-list { margin-top: 14px; display: grid; gap: 12px; }
 .profile-list audio { margin-top: 6px; width: 100%; }
@@ -275,7 +283,7 @@ input[type=file]::file-selector-button { margin-inline-end: 8px; border: 0; bord
     .battle-list-item .status, .battle-list-item .battle-stats { grid-row: 2; }
     .battle-matchup { gap: 5px; }
     .battle-handle { font-size: .86rem; }
-    .battle-avatar { width: 28px; }
+    .battle-avatar { --avatar-size: 28px; }
     .battle-side, .discussion-panel { grid-column: auto; grid-row: auto; }
     .nav { min-height: 62px; gap: 10px; }
     .nav-link, .account .button { font-size: .88rem; }

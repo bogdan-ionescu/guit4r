@@ -707,6 +707,11 @@ class GuitarBattleTest extends TestCase
             ->assertCreated();
 
         $standaloneUrl = $recording->json('data.audio_url');
+        $photo = UploadedFile::fake()->createWithContent('avatar.png', file_get_contents(base_path('tests/Fixtures/avatar.png')));
+        $this->post("{$profile}/avatar", ['avatar' => $photo], ['Accept' => 'application/json'])->assertNoContent();
+        $avatarUrl = $this->getJson($profile)->json('data.avatar_url');
+        $avatarPath = $this->challenged->fresh()->avatar_path;
+        Storage::disk()->assertExists($avatarPath);
         $before = $this->publicBattle($battle)
             ->assertJsonPath('data.participants.challenged.username', $handle)
             ->assertJsonPath('data.participants.challenged.profile_url', $profile)
@@ -726,6 +731,8 @@ class GuitarBattleTest extends TestCase
         $this->assertSame($result, $after->json('data.result'));
         $this->getJson($profile)->assertNotFound();
         $this->get($standaloneUrl)->assertNotFound();
+        $this->get($avatarUrl)->assertNotFound();
+        Storage::disk()->assertMissing($avatarPath);
 
         for ($index = 0; $index < 4; $index++) {
             $this->assertPlayableAudio($after->json("data.submissions.{$index}.audio_url"), $index + 1);

@@ -115,3 +115,13 @@ if (challengeToggle) {
         }
     });
 }
+
+for (const image of document.querySelectorAll('[data-avatar-image]')) {
+    const showInitials = () => {
+        image.hidden = true;
+        image.nextElementSibling.hidden = false;
+    };
+
+    image.addEventListener('error', showInitials);
+    if (image.complete && !image.naturalWidth) showInitials();
+}

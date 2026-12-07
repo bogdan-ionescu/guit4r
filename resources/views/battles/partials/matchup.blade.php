@@ -15,7 +15,8 @@
         @foreach (['challenger' => 'Challenger', 'challenged' => 'Opponent'] as $role => $label)
             @php
                 $participant = $data['participants'][$role];
-                $id = $role === 'challenger' ? $battle->challenger_id : $battle->challenged_id;
+                $guitarist = $role === 'challenger' ? $battle->challenger : $battle->challenged;
+                $id = $guitarist->id;
                 $winner = $data['result']['winner_id'] ?? null;
                 $total = $data['result']['totals'][$id] ?? null;
             @endphp
@@ -26,6 +27,7 @@
 
             <section @class(['faceoff-player', 'faceoff-winner' => $winner === $id]) aria-labelledby="{{ $role }}-role {{ $role }}-handle">
                 <p class="player-role" id="{{ $role }}-role">{{ $label }}</p>
+                <x-player-avatar :guitarist="$guitarist" />
                 <h2 class="player-handle" id="{{ $role }}-handle">
                     @if ($participant['profile_url'])
                         <a href="{{ $participant['profile_url'] }}">{{ $names[$id] }}</a>

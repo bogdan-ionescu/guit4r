@@ -14,7 +14,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
 #[Fillable(['name', 'email', 'password', 'username', 'google_id'])]
-#[Hidden(['password', 'remember_token', 'google_id'])]
+#[Hidden(['password', 'remember_token', 'google_id', 'avatar_path', 'avatar_mime_type'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
@@ -23,6 +23,14 @@ class User extends Authenticatable
     public function recordings(): HasMany
     {
         return $this->hasMany(Recording::class);
+    }
+
+    public function avatarUrl(): ?string
+    {
+        return $this->avatar_path ? route('avatars.show', [
+            'guitarist' => $this->username,
+            'image' => basename($this->avatar_path),
+        ], absolute: false) : null;
     }
 
     /**
