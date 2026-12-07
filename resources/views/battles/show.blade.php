@@ -39,11 +39,11 @@
         @endif
     </header>
 
-    @php
-        $showActions = ($state === 'pending' && $viewerId === $battle->challenged_id)
-            || $state === 'voting';
-    @endphp
-    <div @class(['battle-grid', 'battle-grid-actions' => $showActions])>
+    <div @class(['battle-grid', 'battle-grid-actions' => $state === 'voting'])>
+        @if ($state === 'pending' && $viewerId === $battle->challenged_id)
+            @include('battles.partials.actions')
+        @endif
+
         @if ($next && $viewerId === $next['guitarist_id'])
             <section class="panel" aria-labelledby="upload-title">
                 <h2 id="upload-title">Upload your take</h2>
@@ -63,7 +63,7 @@
 
         @include('battles.partials.matchup')
 
-        @if ($showActions)
+        @if ($state === 'voting')
             <aside class="battle-side" aria-label="Battle actions">
                 @include('battles.partials.actions')
             </aside>
