@@ -8,7 +8,7 @@
             <label for="profile-photo">Profile photo</label>
             <input type="file" id="profile-photo" name="avatar" accept="image/jpeg,image/png,image/webp"
                 aria-describedby="profile-photo-help" required>
-            <p class="muted hint" id="profile-photo-help">JPEG, PNG, or WebP up to 2 MB.</p>
+            <p class="muted hint" id="profile-photo-help">JPEG, PNG, or WebP up to 5 MB.</p>
         </div>
         <button class="button button-primary" type="submit">Save photo</button>
     </form>

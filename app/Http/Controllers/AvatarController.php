@@ -16,7 +16,9 @@ class AvatarController extends Controller
     public function store(Request $request, User $guitarist, AvatarStorage $avatars): Response
     {
         $data = $request->validate([
-            'avatar' => ['bail', 'required', 'file', 'max:2048', 'mimetypes:image/jpeg,image/png,image/webp'],
+            'avatar' => ['bail', 'required', 'file', 'max:5120', 'mimetypes:image/jpeg,image/png,image/webp'],
+        ], [
+            'avatar.max' => 'The profile photo must be 5 MB or smaller.',
         ]);
 
         $photo = $data['avatar'];

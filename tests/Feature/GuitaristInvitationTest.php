@@ -30,6 +30,10 @@ class GuitaristInvitationTest extends TestCase
         $url = $response->json('data.invitation_url');
 
         Mail::assertSent(InvitationMail::class, fn ($mail) => $mail->hasTo('new@example.test') && $mail->link === $url && $mail->sender === 'fretpilot');
+        $mail = Mail::sent(InvitationMail::class)->first();
+        $mail->assertSeeInHtml('You’re invited');
+        $mail->assertSeeInHtml('href="'.e($url).'"', false);
+        $mail->assertSeeInText($url);
         $this->get('/guitarists/fretpilot/manage?section=invitations', self::HTML)->assertOk()->assertSee($url)->assertSeeText('Copy link');
         $this->get('/guitarists/fretpilot', self::HTML)->assertOk()->assertDontSee($url)->assertDontSee('new@example.test');
         Auth::logout();
@@ -90,6 +94,10 @@ class GuitaristInvitationTest extends TestCase
         $url = $response->json('data.invitation_url');
         Mail::assertSent(InvitationMail::class, fn ($mail) => $mail->hasTo('new@example.test') && $mail->link === $url
             && $mail->sender === 'fretpilot' && $mail->challenge);
+        $mail = Mail::sent(InvitationMail::class)->first();
+        $mail->assertSeeInHtml('You’ve been challenged');
+        $mail->assertSeeInHtml('href="'.e($url).'"', false);
+        $mail->assertSeeInText($url);
         $this->assertDatabaseCount('battles', 0);
         Auth::logout();
 

@@ -60,7 +60,7 @@ class GuitaristAvatarTest extends TestCase
         $this->post($endpoint, ['avatar' => UploadedFile::fake()->createWithContent('notes.txt', 'Not an image')], self::API)
             ->assertUnprocessable()
             ->assertJsonValidationErrors('avatar');
-        $this->post($endpoint, ['avatar' => $this->photo('png')->size(2049)], self::API)
+        $this->post($endpoint, ['avatar' => $this->photo('png')->size(5121)], self::API)
             ->assertUnprocessable()
             ->assertJsonValidationErrors('avatar');
         $this->assertSame([], $disk->allFiles());
@@ -68,7 +68,11 @@ class GuitaristAvatarTest extends TestCase
         $previousUrl = null;
         $previousPath = null;
         foreach (['png' => 'image/png', 'jpg' => 'image/jpeg', 'webp' => 'image/webp'] as $extension => $type) {
-            $this->actingAs($owner)->post($endpoint, ['avatar' => $this->photo($extension)], self::API)->assertNoContent();
+            $photo = $this->photo($extension);
+            if ($extension === 'png') {
+                $photo->size(5120);
+            }
+            $this->actingAs($owner)->post($endpoint, ['avatar' => $photo], self::API)->assertNoContent();
             Auth::logout();
 
             $url = $this->getJson($profile)->assertOk()->json('data.avatar_url');

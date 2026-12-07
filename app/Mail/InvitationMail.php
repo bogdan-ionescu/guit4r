@@ -15,6 +15,7 @@ class InvitationMail extends Mailable
     public function build(): self
     {
         return $this->subject($this->challenge ? 'A GUIT4R battle challenge' : 'You’re invited to GUIT4R')
-            ->view('mail.invitation');
+            ->view('mail.invitation')
+            ->text('mail.invitation-text');
     }
 }
