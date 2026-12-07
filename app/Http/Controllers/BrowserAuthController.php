@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Invitation;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -24,7 +26,10 @@ class BrowserAuthController extends Controller
             'password' => ['required', 'string'],
         ]);
 
-        if (! Auth::attempt($credentials)) {
+        if (! Auth::attempt([
+            'password' => $credentials['password'],
+            fn (Builder $query) => $query->withEmail($credentials['email']),
+        ])) {
             throw ValidationException::withMessages(['email' => 'The email or password is incorrect.']);
         }
 
@@ -33,9 +38,18 @@ class BrowserAuthController extends Controller
         return redirect($this->destination($request->input('next')));
     }
 
-    public function showSignup(): View|RedirectResponse
+    public function showSignup(Request $request): View|RedirectResponse
     {
-        return Auth::check() ? redirect()->route('battles.index') : view('auth.form', ['mode' => 'signup']);
+        if (Auth::check()) {
+            return redirect()->route('battles.index');
+        }
+
+        $token = $request->query('invite');
+        $invitation = Invitation::unredeemed($token);
+
+        return $invitation
+            ? view('auth.form', ['mode' => 'signup', 'invite' => $token, 'email' => $invitation->email])
+            : view('auth.form', ['mode' => 'invite-required']);
     }
 
     public function showOnboarding(Request $request): View|RedirectResponse

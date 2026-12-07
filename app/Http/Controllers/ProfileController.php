@@ -18,6 +18,23 @@ class ProfileController extends Controller
 {
     public function show(Request $request, User $guitarist): JsonResponse|View
     {
+        $html = $request->prefers(['application/json', 'text/html']) === 'text/html';
+        $inviter = $guitarist->receivedInvitation()->with('sender')->first()?->sender;
+        $attribution = [
+            'username' => $guitarist->username,
+            'deleted' => $guitarist->trashed(),
+            'invited_by' => $inviter ? $this->profileLink($inviter) : null,
+            'invitations' => $guitarist->sentInvitations()
+                ->whereNotNull('redeemed_by_id')->with('recipient')->orderBy('id')->get()
+                ->map(fn ($invitation) => $this->profileLink($invitation->recipient)),
+        ];
+
+        if ($guitarist->trashed()) {
+            return $html
+                ? view('guitarists.deleted', ['profile' => $attribution])
+                : response()->json(['data' => $attribution]);
+        }
+
         $completed = Battle::query()
             ->where(fn (Builder $query) => $query
                 ->where('challenger_id', $guitarist->id)
@@ -27,9 +44,11 @@ class ProfileController extends Controller
             ->latest('id')
             ->get();
 
-        $data = [
-            'username' => $guitarist->username,
+        $data = $attribution + [
             'avatar_url' => $guitarist->avatarUrl(),
+            'bio' => $guitarist->bio,
+            'location' => $guitarist->location,
+            'external_url' => $guitarist->external_url,
             'recordings' => $guitarist->recordings()->latest('id')->get()->map->publicData(),
             'completed_battles' => $completed->map(fn (Battle $battle) => [
                 'id' => $battle->id,
@@ -38,11 +57,38 @@ class ProfileController extends Controller
             ]),
         ];
 
-        if ($request->prefers(['application/json', 'text/html']) === 'text/html') {
-            return view('guitarists.show', ['profile' => $data, 'guitarist' => $guitarist]);
+        if ($html) {
+            return view('guitarists.show', [
+                'profile' => $data,
+                'guitarist' => $guitarist,
+                'pendingInvitations' => $request->user()?->is($guitarist)
+                    ? $guitarist->sentInvitations()->whereNull('redeemed_by_id')->latest('id')->get()
+                    : collect(),
+            ]);
         }
 
         return response()->json(['data' => $data]);
+    }
+
+    private function profileLink(User $guitarist): array
+    {
+        return [
+            'username' => $guitarist->username,
+            'url' => route('guitarists.show', $guitarist->username, absolute: false),
+        ];
+    }
+
+    public function update(Request $request, User $guitarist): Response
+    {
+        $data = $request->validate([
+            'bio' => ['nullable', 'string', 'max:2000'],
+            'location' => ['nullable', 'string', 'max:120'],
+            'external_url' => ['nullable', 'string', 'max:2048', 'url:http,https'],
+        ]);
+
+        DB::transaction(fn () => User::lockForMutation($guitarist->id)->update($data));
+
+        return response()->noContent();
     }
 
     public function destroy(Request $request, User $guitarist, AudioStorage $audio, AvatarStorage $avatars): Response

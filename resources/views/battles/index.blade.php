@@ -3,23 +3,38 @@
 @section('title', 'Battles')
 
 @section('content')
+    @php
+        $opponent = request()->query('opponent');
+        $challengeOpen = is_string($opponent) && filled($opponent) && filled(auth()->user()?->username);
+    @endphp
     <header class="section-header directory-header battle-directory-header">
         <h1>Guitar battles</h1>
-        <button class="button button-primary" type="button" aria-expanded="false" aria-controls="challenge-panel" data-challenge-toggle>
+        <button class="button button-primary" type="button" aria-expanded="{{ $challengeOpen ? 'true' : 'false' }}" aria-controls="challenge-panel" data-challenge-toggle>
             Challenge a guitarist
         </button>
     </header>
 
-    <section class="panel challenge-panel" id="challenge-panel" aria-label="Challenge a guitarist" hidden>
+    <section class="panel challenge-panel" id="challenge-panel" aria-label="Challenge a guitarist" @if (! $challengeOpen) hidden @endif>
         @if (filled(auth()->user()?->username))
             <form method="post" action="{{ url('/battles') }}" class="stack" data-submit="challenge">
                 @csrf
                 <div class="form-errors" data-errors role="alert" tabindex="-1" hidden></div>
                 <div class="field">
                     <label for="opponent-username">Opponent username</label>
-                    <input id="opponent-username" name="opponent_username" autocapitalize="none" spellcheck="false" maxlength="32" placeholder="e.g. stringpilot" required>
+                    <input id="opponent-username" name="opponent_username" autocapitalize="none" spellcheck="false" maxlength="32"
+                        value="{{ $challengeOpen ? $opponent : '' }}" placeholder="e.g. stringpilot" required>
                 </div>
                 <button class="button button-primary" type="submit">Send challenge</button>
+            </form>
+            <form method="post" action="{{ url('/battles') }}" class="stack" data-submit="challenge">
+                @csrf
+                <div class="form-errors" data-errors role="alert" tabindex="-1" hidden></div>
+                <div class="field">
+                    <label for="opponent-email">Opponent email</label>
+                    <input id="opponent-email" name="opponent_email" type="email" maxlength="255" required>
+                </div>
+                <button class="button button-secondary" type="submit">Challenge by email</button>
+                <x-share-link />
             </form>
         @else
             <p class="muted">Sign in with a guitarist profile to start a battle.</p>

@@ -6,6 +6,7 @@ use App\Http\Controllers\BattleCommentController;
 use App\Http\Controllers\BattleController;
 use App\Http\Controllers\BattleSubmissionController;
 use App\Http\Controllers\BrowserAuthController;
+use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RecordingController;
 use App\Http\Controllers\SignupController;
@@ -24,17 +25,18 @@ Route::post('/register', [SignupController::class, 'register']);
 Route::get('/auth/google/redirect', [SignupController::class, 'redirectToGoogle']);
 Route::get('/auth/google/callback', [SignupController::class, 'googleCallback']);
 Route::post('/onboarding/username', [SignupController::class, 'claimUsername']);
-Route::get('/guitarists/{guitarist:username}', [ProfileController::class, 'show'])->name('guitarists.show');
+Route::get('/guitarists/{guitarist:username}', [ProfileController::class, 'show'])->withTrashed()->name('guitarists.show');
 Route::get('/media/avatars/{guitarist:username}/{image}', [AvatarController::class, 'show'])->name('avatars.show');
 Route::get('/media/recordings/{recording}', [RecordingController::class, 'show'])->name('recording-audio.show');
 
 Route::middleware(['auth', 'can:manage,guitarist'])->prefix('/guitarists/{guitarist:username}')->group(function () {
+    Route::patch('/', [ProfileController::class, 'update'])->name('guitarists.update');
     Route::delete('/', [ProfileController::class, 'destroy']);
     Route::post('/avatar', [AvatarController::class, 'store'])->name('guitarists.avatar.store');
     Route::delete('/avatar', [AvatarController::class, 'destroy'])->name('guitarists.avatar.destroy');
-    Route::post('/recordings', [RecordingController::class, 'store']);
-    Route::patch('/recordings/{recording}', [RecordingController::class, 'update'])->whereNumber('recording');
-    Route::delete('/recordings/{recording}', [RecordingController::class, 'destroy'])->whereNumber('recording');
+    Route::post('/recordings', [RecordingController::class, 'store'])->name('guitarists.recordings.store');
+    Route::patch('/recordings/{recording}', [RecordingController::class, 'update'])->whereNumber('recording')->name('guitarists.recordings.update');
+    Route::delete('/recordings/{recording}', [RecordingController::class, 'destroy'])->whereNumber('recording')->name('guitarists.recordings.destroy');
 });
 
 Route::get('/battles', [BattleController::class, 'index'])->name('battles.index');
@@ -44,6 +46,7 @@ Route::get('/battles/{battle}/comments', [BattleCommentController::class, 'index
 Route::get('/media/battle-submissions/{submission}', [BattleSubmissionController::class, 'show'])->name('battle-audio.show');
 
 Route::middleware(['auth', EnsureGuitarist::class])->group(function () {
+    Route::post('/invitations', [InvitationController::class, 'store'])->name('invitations.store');
     Route::post('/battles', [BattleController::class, 'store']);
     Route::post('/battles/{battle}/accept', [BattleController::class, 'accept']);
     Route::post('/battles/{battle}/decline', [BattleController::class, 'decline']);

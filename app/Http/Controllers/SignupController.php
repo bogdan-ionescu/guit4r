@@ -2,14 +2,18 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Battle;
+use App\Models\Invitation;
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\ValidationException;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\InvalidStateException;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -25,14 +29,22 @@ class SignupController extends Controller
             'username' => $this->usernameRules(),
             'email' => ['required', 'string', 'email', 'max:255'],
             'password' => ['required', 'confirmed', Password::defaults()],
+            'invite' => ['required', 'string', 'size:64'],
         ]);
+        $token = $data['invite'];
+        unset($data['invite']);
 
-        return $this->createAccount($request, $data + ['name' => $data['username']]);
+        return $this->createAccount($request, $data + ['name' => $data['username']], $token);
     }
 
-    public function redirectToGoogle(): RedirectResponse
+    public function redirectToGoogle(Request $request): RedirectResponse
     {
         $this->requireGuest();
+        $request->session()->forget(['google_invite', 'google_signup']);
+        $token = $request->query('invite');
+        if (is_string($token) && strlen($token) === 64) {
+            $request->session()->put('google_invite', $token);
+        }
 
         return Socialite::driver('google')->redirect();
     }
@@ -66,6 +78,7 @@ class SignupController extends Controller
             'google_id' => $googleId,
             'email' => $email,
             'name' => $identity->getName(),
+            'invite' => $request->session()->pull('google_invite'),
         ]);
 
         return redirect('/onboarding/username');
@@ -85,21 +98,44 @@ class SignupController extends Controller
             'email' => $identity['email'],
             'google_id' => $identity['google_id'],
             'password' => Str::random(64),
-        ]);
+        ], $identity['invite'] ?? null);
     }
 
-    private function createAccount(Request $request, array $data): JsonResponse
+    private function createAccount(Request $request, array $data, ?string $token): JsonResponse
     {
+        $invitation = Invitation::unredeemed($token);
+        if (! $invitation) {
+            throw ValidationException::withMessages(['invite' => 'A valid, unused invitation is required.']);
+        }
+
+        $data['email'] = Str::lower($data['email']);
         $rules = [
             'username' => ['unique:users,username'],
             'email' => ['unique:users,email'],
             'google_id' => ['sometimes', 'unique:users,google_id'],
         ];
 
-        Validator::make($data, $rules)->validate();
-
         try {
-            $user = User::create($data);
+            [$user, $battle] = DB::transaction(function () use ($invitation, $data, $rules) {
+                $invite = Invitation::lockForMutation($invitation->id);
+                if ($invite->redeemed_by_id !== null) {
+                    throw ValidationException::withMessages(['invite' => 'This invitation has already been used.']);
+                }
+                if ($data['email'] !== $invite->email) {
+                    throw ValidationException::withMessages(['email' => 'Use the email address this invitation was sent to.']);
+                }
+
+                Validator::make($data, $rules)->validate();
+                if (User::withTrashed()->withEmail($data['email'])->exists()) {
+                    throw ValidationException::withMessages(['email' => 'This email address already belongs to an account.']);
+                }
+
+                $user = User::create($data);
+                $invite->recipient()->associate($user)->save();
+                $battle = $invite->challenge ? Battle::issue($invite->sender_id, $user->id) : null;
+
+                return [$user, $battle];
+            });
         } catch (UniqueConstraintViolationException) {
             Validator::make($data, $rules)->validate();
             abort(409, 'An account already uses these credentials.');
@@ -107,14 +143,19 @@ class SignupController extends Controller
 
         $this->signIn($request, $user);
 
-        return response()->json(['data' => ['username' => $user->username]], 201);
+        $payload = ['username' => $user->username];
+        if ($battle) {
+            $payload['battle_url'] = $battle->shareUrl();
+        }
+
+        return response()->json(['data' => $payload], 201);
     }
 
     private function signIn(Request $request, User $user): void
     {
         Auth::login($user);
         $request->session()->regenerate();
-        $request->session()->forget('google_signup');
+        $request->session()->forget(['google_signup', 'google_invite']);
     }
 
     private function requireGuest(): void

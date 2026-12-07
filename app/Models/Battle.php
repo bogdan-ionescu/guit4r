@@ -34,6 +34,20 @@ class Battle extends Model
         self::CONCLUDED => 'Voting closed',
     ];
 
+    public static function issue(int $challengerId, int $opponentId): self
+    {
+        return self::create([
+            'challenger_id' => $challengerId,
+            'challenged_id' => $opponentId,
+            'status' => self::PENDING,
+        ]);
+    }
+
+    public function shareUrl(): string
+    {
+        return rtrim(config('app.url'), '/').route('battles.show', $this, absolute: false);
+    }
+
     public function challenger(): BelongsTo
     {
         return $this->belongsTo(User::class, 'challenger_id')->withTrashed();

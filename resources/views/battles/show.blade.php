@@ -34,6 +34,9 @@
                 <a class="nav-link" href="{{ $battlePath }}">Refresh battle</a>
             @endif
         </div>
+        @if ($viewerId === $battle->challenger_id)
+            <x-share-link :url="$battle->shareUrl()" />
+        @endif
     </header>
 
     @php

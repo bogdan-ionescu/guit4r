@@ -729,7 +729,9 @@ class GuitarBattleTest extends TestCase
             ->assertJsonPath('data.participants.challenged.profile_url', null)
             ->assertJsonCount(4, 'data.submissions');
         $this->assertSame($result, $after->json('data.result'));
-        $this->getJson($profile)->assertNotFound();
+        $this->withoutVite();
+        $this->get($profile, ['Accept' => 'text/html'])->assertOk()->assertSeeText('Deleted');
+        $this->getJson($profile)->assertOk()->assertJsonPath('data.deleted', true);
         $this->get($standaloneUrl)->assertNotFound();
         $this->get($avatarUrl)->assertNotFound();
         Storage::disk()->assertMissing($avatarPath);

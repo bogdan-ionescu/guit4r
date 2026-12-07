@@ -42,6 +42,7 @@ test('a challenge becomes a public, playable and scored battle', { timeout: 90_0
         FILESYSTEM_DISK: 'local',
         LARAVEL_STORAGE_PATH: storage,
         CACHE_STORE: 'array',
+        MAIL_MAILER: 'array',
         BCRYPT_ROUNDS: '4',
         BATTLE_VOTING_MINUTES: '10080',
         SESSION_DRIVER: 'database',
@@ -331,6 +332,96 @@ test('a challenge becomes a public, playable and scored battle', { timeout: 90_0
         await spectator.getByRole('link', { name: 'Back to battle', exact: true }).click();
         assert.equal(spectator.url(), battleUrl);
         assert.ok(await spectator.getByRole('heading', { name: 'Battle result' }).isVisible());
+    });
+
+    await t.test('a guitarist publishes profile details and a guest plays a standalone recording', async () => {
+        const mobile = { baseURL: baseUrl, viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
+        const owner = await browser.newPage(mobile);
+        const guest = await browser.newPage(mobile);
+        owner.setDefaultTimeout(5000);
+        guest.setDefaultTimeout(5000);
+
+        const profile = `/guitarists/${voterHandle.slice(1)}`;
+        const bio = 'I write fingerstyle arrangements and record them at home.\nThese recordings include both finished songs and works in progress.';
+        const title = 'A long fingerstyle recording title for a late-night rehearsal in Bucharest';
+        const description = 'Recorded live in a single take.';
+        await owner.goto('/sign-in');
+        await signIn(owner, 'listener');
+        await owner.goto(profile);
+        const details = owner.getByRole('region', { name: 'Edit profile', exact: true });
+        await details.getByLabel('Bio').fill(bio);
+        await details.getByLabel('Location').fill('Bucharest, Romania');
+        await details.getByLabel('External link').fill('https://example.test/music');
+        await details.getByRole('button', { name: 'Save profile' }).click();
+        await owner.getByText('Bucharest, Romania', { exact: true }).waitFor();
+
+        const upload = owner.getByRole('region', { name: 'Upload recording' });
+        await upload.getByLabel('Title').fill(title);
+        await upload.getByLabel('Description').fill(description);
+        await upload.getByLabel('Tuning').fill('Open D');
+        await upload.getByLabel('Gear').fill('Acoustic guitar and a room mic');
+        await upload.getByLabel('Audio file').setInputFiles({
+            name: 'room-take.wav',
+            mimeType: 'audio/wav',
+            buffer: wav(5),
+        });
+        await upload.getByRole('button', { name: 'Publish recording' }).click();
+        await owner.getByRole('heading', { name: title, exact: true }).waitFor();
+
+        await guest.goto(profile);
+        await guest.getByRole('heading', { name: voterHandle, exact: true }).waitFor();
+        await guest.getByText('Bucharest, Romania', { exact: true }).waitFor();
+        await guest.getByText('These recordings include both finished songs and works in progress.', { exact: false }).waitFor();
+        await guest.getByRole('link', { name: 'https://example.test/music' }).waitFor();
+        const recordings = guest.getByRole('region', { name: 'Recordings', exact: true });
+        const recording = recordings.getByRole('listitem').filter({ has: guest.getByRole('heading', { name: title, exact: true }) });
+        for (const value of [description, 'Open D', 'Acoustic guitar and a room mic']) {
+            await recording.getByText(value, { exact: true }).waitFor();
+        }
+        assert.equal(await guest.getByRole('button', { name: 'Save profile' }).count(), 0);
+        assert.ok(await guest.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+            'The long handle, bio, and recording title fit on mobile');
+
+        const audio = recording.locator('audio[controls]');
+        await audio.waitFor();
+        await audio.evaluate(async (element) => {
+            element.muted = true;
+            await element.play();
+        });
+        await guest.waitForFunction(() => {
+            const player = document.querySelector('audio[controls]');
+            return player && !player.paused && player.currentTime > 0;
+        });
+    });
+
+    await t.test('an email challenge invitation leads to signup and explicit acceptance', async () => {
+        await challenger.goto('/battles');
+        await challenger.getByRole('button', { name: 'Challenge a guitarist', exact: true }).click();
+        await challenger.getByLabel('Opponent email').fill('invited-player@example.test');
+        await challenger.getByRole('button', { name: 'Challenge by email', exact: true }).click();
+        await challenger.getByText('Invitation sent.', { exact: true }).waitFor();
+
+        const panel = challenger.getByRole('region', { name: 'Challenge a guitarist' });
+        const link = panel.getByRole('link', { name: /\/sign-up\?invite=/ });
+        assert.ok(await panel.getByRole('button', { name: 'Copy link', exact: true }).isVisible());
+        const url = await link.getAttribute('href');
+        assert.ok(url);
+
+        const invited = await browser.newPage({ baseURL: baseUrl });
+        invited.setDefaultTimeout(5000);
+        await invited.goto(url);
+        await invited.getByRole('heading', { name: 'Create your account', exact: true }).waitFor();
+        assert.equal(await invited.getByLabel('Email address').inputValue(), 'invited-player@example.test');
+        await invited.getByLabel('Username', { exact: true }).fill('invited-player');
+        await invited.getByLabel('Password', { exact: true }).fill('Browser-test-password!');
+        await invited.getByLabel('Confirm password', { exact: true }).fill('Browser-test-password!');
+        await invited.getByRole('button', { name: 'Create account', exact: true }).click();
+        await invited.getByRole('heading', { name: '@riffmaker vs @invited-player' }).waitFor();
+        await invited.getByText('Pending', { exact: true }).waitFor();
+        assert.equal(await invited.getByLabel('Audio file').count(), 0);
+
+        await invited.getByRole('button', { name: 'Accept challenge' }).click();
+        await invited.getByText('Next turn: @riffmaker · Round 1', { exact: true }).waitFor();
     });
 });
 

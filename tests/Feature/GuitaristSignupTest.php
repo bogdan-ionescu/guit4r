@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Laravel\Socialite\Contracts\Provider;
@@ -70,7 +71,8 @@ class GuitaristSignupTest extends TestCase
         $provider->shouldReceive('user')->andReturn($googleUser);
         Socialite::shouldReceive('driver')->with('google')->andReturn($provider);
 
-        $this->get('/auth/google/redirect')->assertRedirect($authorizationUrl);
+        $token = $this->invitationFor('pilot@example.test');
+        $this->get('/auth/google/redirect?invite='.$token)->assertRedirect($authorizationUrl);
         $this->get('/auth/google/callback?code=test-code&state=test-state')
             ->assertRedirect('/onboarding/username');
 
@@ -108,12 +110,24 @@ class GuitaristSignupTest extends TestCase
             'email' => 'another@example.test',
         ]);
         $provider = $this->mock(Provider::class);
+        $provider->shouldReceive('redirect')->andReturn(redirect()->away('https://accounts.google.com/'));
         $provider->shouldReceive('user')->andReturn($googleUser);
         Socialite::shouldReceive('driver')->with('google')->andReturn($provider);
 
         $this->get('/auth/google/callback?code=test-code&state=test-state')
             ->assertRedirect('/onboarding/username');
+        $this->postJson('/onboarding/username', ['username' => 'new-handle'])
+            ->assertUnprocessable()->assertJsonValidationErrors('invite');
 
+        $wrong = $this->invitationFor('wrong@example.test');
+        $this->get('/auth/google/redirect?invite='.$wrong)->assertRedirect();
+        $this->get('/auth/google/callback?code=test-code&state=test-state')->assertRedirect('/onboarding/username');
+        $this->postJson('/onboarding/username', ['username' => 'new-handle'])
+            ->assertUnprocessable()->assertJsonValidationErrors('email');
+
+        $correct = $this->invitationFor('another@example.test');
+        $this->get('/auth/google/redirect?invite='.$correct)->assertRedirect();
+        $this->get('/auth/google/callback?code=test-code&state=test-state')->assertRedirect('/onboarding/username');
         $this->postJson('/onboarding/username', ['username' => 'fretpilot'])
             ->assertUnprocessable()
             ->assertJsonValidationErrors('username');
@@ -121,7 +135,7 @@ class GuitaristSignupTest extends TestCase
         $this->postJson('/onboarding/username', ['username' => 'another'])
             ->assertCreated();
 
-        $provider->shouldHaveReceived('user')->once();
+        $provider->shouldHaveReceived('user')->times(3);
     }
 
     public function test_a_profile_owner_can_publish_manage_and_share_a_standalone_recording(): void
@@ -204,11 +218,23 @@ class GuitaristSignupTest extends TestCase
             ->assertCreated();
     }
 
+    private function invitationFor(string $email): string
+    {
+        Mail::fake();
+        $sender = User::factory()->create(['username' => fake()->unique()->userName()]);
+        $response = $this->actingAs($sender)->postJson('/invitations', ['email' => $email])->assertCreated();
+        Auth::logout();
+        parse_str(parse_url($response->json('data.invitation_url'), PHP_URL_QUERY), $query);
+
+        return $query['invite'];
+    }
+
     private function registration(string $username, string $email): array
     {
         return [
             'username' => $username,
             'email' => $email,
+            'invite' => $this->invitationFor($email),
             'password' => 'Fretboard-123!',
             'password_confirmation' => 'Fretboard-123!',
         ];

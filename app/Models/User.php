@@ -7,13 +7,17 @@ use App\Models\Concerns\LocksForMutation;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Str;
 
-#[Fillable(['name', 'email', 'password', 'username', 'google_id'])]
+#[Fillable(['name', 'email', 'password', 'username', 'google_id', 'bio', 'location', 'external_url'])]
 #[Hidden(['password', 'remember_token', 'google_id', 'avatar_path', 'avatar_mime_type'])]
 class User extends Authenticatable
 {
@@ -23,6 +27,22 @@ class User extends Authenticatable
     public function recordings(): HasMany
     {
         return $this->hasMany(Recording::class);
+    }
+
+    public function sentInvitations(): HasMany
+    {
+        return $this->hasMany(Invitation::class, 'sender_id');
+    }
+
+    public function receivedInvitation(): HasOne
+    {
+        return $this->hasOne(Invitation::class, 'redeemed_by_id');
+    }
+
+    #[Scope]
+    protected function withEmail(Builder $query, string $email): void
+    {
+        $query->whereRaw('LOWER(email) = ?', [Str::lower($email)]);
     }
 
     public function avatarUrl(): ?string

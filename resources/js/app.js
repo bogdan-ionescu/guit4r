@@ -40,10 +40,17 @@ document.addEventListener('submit', async (event) => {
             return;
         }
 
-        if (mode === 'profile') {
-            window.location.assign('/guitarists/' + encodeURIComponent(payload.data.username));
+        if (payload.data?.invitation_url) {
+            const share = form.querySelector('[data-share-link]');
+            const link = share.querySelector('[data-share-url]');
+            link.href = payload.data.invitation_url;
+            link.textContent = payload.data.invitation_url;
+            share.hidden = false;
+            setShareStatus(share, payload.data.mail_sent ? 'Invitation sent.' : 'Invitation saved. Email could not be sent.');
+        } else if (mode === 'profile') {
+            window.location.assign(payload.data.battle_url ?? '/guitarists/' + encodeURIComponent(payload.data.username));
         } else if (mode === 'challenge') {
-            window.location.assign('/battles/' + payload.data.id);
+            window.location.assign(payload.data.battle_url ?? '/battles/' + payload.data.id);
         } else {
             window.location.reload();
         }
@@ -53,6 +60,35 @@ document.addEventListener('submit', async (event) => {
         buttons.forEach((button) => button.disabled = false);
     }
 });
+
+document.addEventListener('click', async (event) => {
+    const button = event.target.closest('[data-copy-link]');
+    if (!button) return;
+
+    const share = button.closest('[data-share-link]');
+    const url = share.querySelector('[data-share-url]').href;
+    try {
+        await navigator.clipboard.writeText(url);
+        setShareStatus(share, 'Link copied.');
+    } catch {
+        const field = document.createElement('textarea');
+        field.className = 'sr-only';
+        field.value = url;
+        field.readOnly = true;
+        share.append(field);
+        field.select();
+        const copied = document.execCommand('copy');
+        field.remove();
+        button.focus();
+        setShareStatus(share, copied ? 'Link copied.' : 'Copy the address from the link above.');
+    }
+});
+
+function setShareStatus(share, message) {
+    const status = share.querySelector('[data-share-status]');
+    status.textContent = message;
+    status.hidden = false;
+}
 
 function showErrors(box, messages) {
     const list = document.createElement('ul');

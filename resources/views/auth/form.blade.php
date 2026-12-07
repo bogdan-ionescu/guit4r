@@ -4,6 +4,7 @@
     $title = match ($mode) {
         'login' => 'Sign in',
         'signup' => 'Create your account',
+        'invite-required' => 'Invitation required',
         default => 'Choose your username',
     };
 @endphp
@@ -38,6 +39,9 @@
                 <button class="button button-primary" type="submit">Sign in</button>
             </form>
             <p class="form-link">New to GUIT4R? <a href="{{ route('signup') }}">Sign up</a></p>
+        @elseif ($mode === 'invite-required')
+            <p class="muted">Use an invitation link from a GUIT4R member to create an account.</p>
+            <p class="form-link">Already a member? <a href="{{ route('login') }}">Sign in</a></p>
         @else
             <form method="post" action="{{ $mode === 'signup' ? '/register' : '/onboarding/username' }}" class="stack" data-submit="profile">
                 @csrf
@@ -48,9 +52,10 @@
                     <p class="muted hint" id="username-help">Use letters, numbers, underscores, or hyphens. Your username is public.</p>
                 </div>
                 @if ($mode === 'signup')
+                    <input type="hidden" name="invite" value="{{ $invite }}">
                     <div class="field">
                         <label for="email">Email address</label>
-                        <input id="email" name="email" type="email" autocomplete="email" required>
+                        <input id="email" name="email" type="email" value="{{ $email }}" autocomplete="email" readonly required>
                     </div>
                     <div class="field">
                         <label for="password">Password</label>
@@ -68,8 +73,8 @@
             @endif
         @endif
 
-        @if ($mode !== 'onboarding')
-            <a class="button button-secondary google-link" href="{{ url('/auth/google/redirect') }}">Continue with Google</a>
+        @if (in_array($mode, ['login', 'signup'], true))
+            <a class="button button-secondary google-link" href="{{ $mode === 'signup' ? url()->query('/auth/google/redirect', ['invite' => $invite]) : url('/auth/google/redirect') }}">Continue with Google</a>
         @endif
     </section>
 @endsection

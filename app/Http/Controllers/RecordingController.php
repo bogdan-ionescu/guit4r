@@ -8,6 +8,7 @@ use App\Services\AudioStorage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -15,12 +16,18 @@ use Throwable;
 
 class RecordingController extends Controller
 {
+    private const METADATA_RULES = [
+        'description' => ['nullable', 'string', 'max:2000'],
+        'tuning' => ['nullable', 'string', 'max:100'],
+        'gear' => ['nullable', 'string', 'max:200'],
+    ];
+
     public function store(Request $request, User $guitarist, AudioStorage $audio): JsonResponse
     {
         $data = $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'audio' => AudioStorage::RULES,
-        ]);
+        ] + self::METADATA_RULES);
         $path = null;
 
         try {
@@ -28,8 +35,7 @@ class RecordingController extends Controller
                 $owner = User::lockForMutation($guitarist->id);
                 $path = $audio->store($data['audio'], 'recordings');
 
-                return $owner->recordings()->create([
-                    'title' => $data['title'],
+                return $owner->recordings()->create(Arr::except($data, 'audio') + [
                     'audio_path' => $path,
                     'audio_type' => $data['audio']->getMimeType(),
                 ]);
@@ -47,7 +53,9 @@ class RecordingController extends Controller
 
     public function update(Request $request, User $guitarist, int $recording): JsonResponse
     {
-        $data = $request->validate(['title' => ['required', 'string', 'max:255']]);
+        $data = $request->validate([
+            'title' => ['sometimes', 'required', 'string', 'max:255'],
+        ] + self::METADATA_RULES);
 
         $updated = DB::transaction(function () use ($guitarist, $recording, $data) {
             $owner = User::lockForMutation($guitarist->id);

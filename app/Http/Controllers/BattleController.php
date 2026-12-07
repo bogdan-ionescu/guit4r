@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\BattleChallengeMail;
 use App\Models\Battle;
 use App\Models\BattleBallot;
 use App\Models\User;
+use App\Services\GuitaristInvitations;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -51,25 +54,35 @@ class BattleController extends Controller
         return response()->json(['data' => $battles]);
     }
 
-    public function store(Request $request): JsonResponse
+    public function store(Request $request, GuitaristInvitations $invitations): JsonResponse
     {
-        $data = $request->validate(['opponent_username' => ['required', 'string']]);
+        $data = $request->validate([
+            'opponent_username' => ['nullable', 'required_without:opponent_email', 'prohibits:opponent_email', 'string'],
+            'opponent_email' => ['nullable', 'required_without:opponent_username', 'email', 'max:255'],
+        ]);
         $challenger = $request->user();
-        $challenged = User::where('username', $data['opponent_username'])->first();
+        $email = isset($data['opponent_email']) ? Str::lower($data['opponent_email']) : null;
 
-        if (! $challenged || $challenged->is($challenger)) {
+        if ($email !== null) {
+            $challenged = User::withTrashed()->withEmail($email)->first();
+            if (! $challenged) {
+                return response()->json(['data' => $invitations->issue($challenger, $email, challenge: true)], 201);
+            }
+        } else {
+            $challenged = User::where('username', $data['opponent_username'])->first();
+        }
+
+        if (! $challenged || $challenged->trashed() || $challenged->is($challenger)) {
             throw ValidationException::withMessages([
-                'opponent_username' => 'Choose another guitarist with a public profile.',
+                $email === null ? 'opponent_username' : 'opponent_email' => 'Choose another guitarist with a public profile.',
             ]);
         }
 
-        $battle = Battle::create([
-            'challenger_id' => $challenger->id,
-            'challenged_id' => $challenged->id,
-            'status' => Battle::PENDING,
-        ]);
+        $battle = Battle::issue($challenger->id, $challenged->id);
+        $link = $battle->shareUrl();
+        $sent = $invitations->deliver($challenged->email, new BattleChallengeMail($challenger->username, $link));
 
-        return response()->json(['data' => $this->summary($battle)], 201);
+        return response()->json(['data' => $this->summary($battle) + ['battle_url' => $link, 'mail_sent' => $sent]], 201);
     }
 
     public function show(Request $request, Battle $battle): JsonResponse|View
