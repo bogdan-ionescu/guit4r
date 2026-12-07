@@ -311,25 +311,46 @@ class GuitarBattleTest extends TestCase
         $this->vote($battle, $this->voter)->assertConflict();
     }
 
-    public function test_a_ballot_requires_all_five_skills_and_each_pick_must_be_a_participant(): void
+    public function test_a_ballot_requires_two_integer_scores_from_one_to_five_for_each_skill(): void
     {
         $battle = $this->issueChallenge();
         $this->acceptChallenge($battle);
         $this->finishPerformances($battle);
 
-        $ballot = $this->ballot();
-        unset($ballot['response']);
-        $ballot['rhythm'] = $this->voter->id;
-
-        $this->actingAs($this->voter)
-            ->postJson("/battles/{$battle}/votes", ['skills' => $ballot])
+        $missingSkill = $this->ballot();
+        unset($missingSkill['response']);
+        $this->vote($battle, $this->voter, $missingSkill)
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['skills.response', 'skills.rhythm']);
+            ->assertJsonValidationErrors('skills.response');
 
-        $response = $this->vote($battle, $this->voter)->assertCreated();
+        $missingScore = $this->ballot();
+        unset($missingScore['rhythm'][$this->challenged->id]);
+        $this->vote($battle, $this->voter, $missingScore)
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors("skills.rhythm.{$this->challenged->id}");
 
-        foreach ($this->ballot() as $skill => $guitaristId) {
-            $response->assertJsonPath('data.skills.'.$skill, $guitaristId);
+        foreach ([0, 6, 3.5, '3'] as $invalidScore) {
+            $ballot = $this->ballot();
+            $ballot['precision'][$this->challenger->id] = $invalidScore;
+            $this->vote($battle, $this->voter, $ballot)
+                ->assertUnprocessable()
+                ->assertJsonValidationErrors("skills.precision.{$this->challenger->id}");
+        }
+
+        $extraGuitarist = $this->ballot();
+        $extraGuitarist['phrasing'][$this->voter->id] = 3;
+        $this->vote($battle, $this->voter, $extraGuitarist)
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('skills.phrasing');
+
+        $validBallot = $this->ballot();
+        $validBallot['precision'] = [$this->challenger->id => 5, $this->challenged->id => 5];
+        $response = $this->vote($battle, $this->voter, $validBallot)->assertCreated();
+
+        foreach ($validBallot as $skill => $scores) {
+            foreach ($scores as $guitaristId => $score) {
+                $response->assertJsonPath("data.skills.{$skill}.{$guitaristId}", $score);
+            }
         }
     }
 
@@ -386,7 +407,7 @@ class GuitarBattleTest extends TestCase
         }
     }
 
-    public function test_results_count_category_picks_equally_and_stay_stable_after_closing(): void
+    public function test_results_sum_scores_and_ignore_duplicate_ballots(): void
     {
         $this->travelTo(Carbon::parse('2030-01-01 12:00:00', 'UTC'));
         $battle = $this->issueChallenge();
@@ -394,14 +415,16 @@ class GuitarBattleTest extends TestCase
         $this->finishPerformances($battle);
 
         $secondVoter = User::factory()->create(['username' => 'second-listener']);
-        $thirdVoter = User::factory()->create(['username' => 'third-listener']);
 
-        // The challenger leads on two ballots, but the opponent wins the picks 9 to 6.
-        $narrowChallengerBallot = array_replace($this->ballot(), ['response' => $this->challenger->id]);
-        $this->vote($battle, $this->voter, $narrowChallengerBallot)->assertCreated();
-        $this->vote($battle, $secondVoter, $narrowChallengerBallot)->assertCreated();
-        $this->vote($battle, $thirdVoter, array_fill_keys(array_keys($this->ballot()), $this->challenged->id))
-            ->assertCreated();
+        // The challenger leads in three categories on both ballots and loses 28 to 32 on points.
+        $this->vote($battle, $this->voter)->assertCreated();
+        $this->vote($battle, $secondVoter)->assertCreated();
+
+        $replacement = array_fill_keys(array_keys($this->ballot()), [
+            $this->challenger->id => 5,
+            $this->challenged->id => 1,
+        ]);
+        $this->vote($battle, $this->voter, $replacement)->assertConflict();
 
         $open = $this->publicBattle($battle)->assertJsonPath('data.status', 'voting');
         $this->assertNull($open->json('data.result'));
@@ -410,28 +433,32 @@ class GuitarBattleTest extends TestCase
         $closed = $this->publicBattle($battle)
             ->assertJsonPath('data.status', 'concluded')
             ->assertJsonPath('data.result.outcome', 'winner')
-            ->assertJsonPath('data.result.winner_id', $this->challenged->id);
+            ->assertJsonPath('data.result.winner_id', $this->challenged->id)
+            ->assertJsonPath("data.result.totals.{$this->challenger->id}", 28)
+            ->assertJsonPath("data.result.totals.{$this->challenged->id}", 32);
 
         $this->travel(1)->days();
         $this->assertSame($closed->json('data.result'), $this->publicBattle($battle)->json('data.result'));
     }
 
-    public function test_equal_category_pick_totals_conclude_as_a_draw(): void
+    public function test_equal_point_totals_conclude_as_a_draw(): void
     {
         $battle = $this->issueChallenge();
         $this->acceptChallenge($battle);
         $this->finishPerformances($battle);
-        $otherVoter = User::factory()->create(['username' => 'other-listener']);
-        $skills = array_keys($this->ballot());
-
-        $this->vote($battle, $this->voter, array_fill_keys($skills, $this->challenger->id))->assertCreated();
-        $this->vote($battle, $otherVoter, array_fill_keys($skills, $this->challenged->id))->assertCreated();
+        $tiedBallot = array_fill_keys(array_keys($this->ballot()), [
+            $this->challenger->id => 3,
+            $this->challenged->id => 3,
+        ]);
+        $this->vote($battle, $this->voter, $tiedBallot)->assertCreated();
 
         $this->travel(7)->days();
         $this->publicBattle($battle)
             ->assertJsonPath('data.status', 'concluded')
             ->assertJsonPath('data.result.outcome', 'draw')
-            ->assertJsonPath('data.result.winner_id', null);
+            ->assertJsonPath('data.result.winner_id', null)
+            ->assertJsonPath("data.result.totals.{$this->challenger->id}", 15)
+            ->assertJsonPath("data.result.totals.{$this->challenged->id}", 15);
     }
 
     public function test_a_battle_without_ballots_concludes_with_no_votes(): void
@@ -445,7 +472,9 @@ class GuitarBattleTest extends TestCase
         $this->publicBattle($battle)
             ->assertJsonPath('data.status', 'concluded')
             ->assertJsonPath('data.result.outcome', 'no_votes')
-            ->assertJsonPath('data.result.winner_id', null);
+            ->assertJsonPath('data.result.winner_id', null)
+            ->assertJsonPath("data.result.totals.{$this->challenger->id}", 0)
+            ->assertJsonPath("data.result.totals.{$this->challenged->id}", 0);
     }
 
     public function test_completed_battle_appears_with_its_result_and_link_on_both_profiles(): void
@@ -584,11 +613,11 @@ class GuitarBattleTest extends TestCase
     private function ballot(): array
     {
         return [
-            'precision' => $this->challenger->id,
-            'rhythm' => $this->challenged->id,
-            'phrasing' => $this->challenged->id,
-            'originality' => $this->challenger->id,
-            'response' => $this->challenged->id,
+            'precision' => [$this->challenger->id => 4, $this->challenged->id => 3],
+            'rhythm' => [$this->challenger->id => 4, $this->challenged->id => 3],
+            'phrasing' => [$this->challenger->id => 4, $this->challenged->id => 3],
+            'originality' => [$this->challenger->id => 1, $this->challenged->id => 3],
+            'response' => [$this->challenger->id => 1, $this->challenged->id => 4],
         ];
     }
 }
