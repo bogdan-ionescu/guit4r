@@ -1,0 +1,69 @@
+<section class="panel faceoff" aria-label="Head-to-head matchup">
+    @if ($data['result'])
+        <h2 class="faceoff-result-title" id="result-title">Battle result</h2>
+        @if ($data['result']['outcome'] !== 'winner')
+            <p class="faceoff-outcome">{{ $data['result']['outcome'] === 'draw' ? 'Draw' : 'No votes' }}</p>
+        @endif
+    @endif
+
+    <div class="faceoff-players">
+        @foreach (['challenger' => 'Challenger', 'challenged' => 'Opponent'] as $role => $label)
+            @php
+                $participant = $data['participants'][$role];
+                $id = $role === 'challenger' ? $battle->challenger_id : $battle->challenged_id;
+                $winner = $data['result']['winner_id'] ?? null;
+                $total = $data['result']['totals'][$id] ?? null;
+            @endphp
+
+            @if (! $loop->first)
+                <span class="faceoff-versus">VS</span>
+            @endif
+
+            <section @class(['faceoff-player', 'faceoff-winner' => $winner === $id]) aria-labelledby="{{ $role }}-role {{ $role }}-handle">
+                <p class="player-role" id="{{ $role }}-role">{{ $label }}</p>
+                <h2 class="player-handle" id="{{ $role }}-handle">
+                    @if ($participant['profile_url'])
+                        <a href="{{ $participant['profile_url'] }}">{{ $names[$id] }}</a>
+                    @else
+                        {{ $names[$id] }}
+                    @endif
+                </h2>
+                @if ($total !== null)
+                    <p class="player-points">{{ $total }} {{ $total === 1 ? 'point' : 'points' }}</p>
+                    @if ($winner === $id)
+                        <p class="winner-mark">Winner</p>
+                    @endif
+                @endif
+            </section>
+        @endforeach
+    </div>
+
+    <div class="faceoff-rounds">
+        @foreach ([1, 2] as $round)
+            <section class="faceoff-round" aria-labelledby="round-{{ $round }}-title">
+                <h2 id="round-{{ $round }}-title">Round {{ $round }}</h2>
+                <div class="round-takes">
+                    @foreach ($names as $handle)
+                        @php
+                            $number = ($round - 1) * 2 + $loop->iteration;
+                            $take = $data['submissions']->get($number - 1);
+                        @endphp
+                        <article class="take">
+                            <div class="take-description">
+                                <h3>{{ $handle }}</h3>
+                                <p>{{ $take ? 'Take '.$number : 'Awaiting take' }}</p>
+                            </div>
+                            @if ($take)
+                                <div class="take-controls">
+                                    <audio id="take-audio-{{ $number }}" preload="none" src="{{ $take['audio_url'] }}"></audio>
+                                    <button class="button button-secondary play" type="button" aria-controls="take-audio-{{ $number }}" data-play="{{ $number }}">Play take {{ $number }}</button>
+                                </div>
+                                <p class="audio-error hint" role="status" hidden></p>
+                            @endif
+                        </article>
+                    @endforeach
+                </div>
+            </section>
+        @endforeach
+    </div>
+</section>

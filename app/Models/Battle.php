@@ -101,10 +101,13 @@ class Battle extends Model
 
     public function result(): array
     {
-        $challengerPoints = (int) $this->ballots_sum_challenger_points;
-        $challengedPoints = (int) $this->ballots_sum_challenged_points;
+        // Use the same ballot snapshot for the public totals and the printed scorecards.
+        $ballots = $this->relationLoaded('ballots') ? $this->ballots : null;
+        $challengerPoints = (int) ($ballots?->sum('challenger_points') ?? $this->ballots_sum_challenger_points);
+        $challengedPoints = (int) ($ballots?->sum('challenged_points') ?? $this->ballots_sum_challenged_points);
+        $ballotCount = $ballots?->count() ?? (int) $this->ballots_count;
         $outcome = match (true) {
-            (int) $this->ballots_count === 0 => 'no_votes',
+            $ballotCount === 0 => 'no_votes',
             $challengerPoints === $challengedPoints => 'draw',
             default => 'winner',
         };

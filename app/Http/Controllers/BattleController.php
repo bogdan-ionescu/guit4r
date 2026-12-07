@@ -77,10 +77,6 @@ class BattleController extends Controller
         $nextTurn = $summary['status'] === Battle::IN_PROGRESS
             ? $battle->turnDetails($battle->submissions_count + 1)
             : null;
-        $result = $summary['status'] === Battle::CONCLUDED
-            ? Battle::whereKey($battle->id)->withResultTotals()->firstOrFail()->result()
-            : null;
-
         $data = $summary + [
             'participants' => [
                 'challenger' => $this->credit($battle->challenger),
@@ -88,8 +84,21 @@ class BattleController extends Controller
             ],
             'submissions' => $submissions->map->publicData(),
             'next_turn' => $nextTurn,
-            'result' => $result,
+            'result' => null,
         ];
+
+        if ($summary['status'] === Battle::CONCLUDED) {
+            $battle->load(['ballots' => fn ($query) => $query->with('voter:id,username')->orderBy('id')]);
+            $data['result'] = $battle->result();
+            $data['scorecards'] = $battle->ballots->map(fn (BattleBallot $ballot) => [
+                'voter' => ['username' => $ballot->voter->username],
+                'skills' => $ballot->skills,
+                'totals' => [
+                    $battle->challenger_id => (int) $ballot->challenger_points,
+                    $battle->challenged_id => (int) $ballot->challenged_points,
+                ],
+            ])->all();
+        }
 
         if ($request->prefers(['application/json', 'text/html']) === 'text/html') {
             $viewer = $request->user();
