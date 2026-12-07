@@ -30,6 +30,7 @@ Route::get('/media/avatars/{guitarist:username}/{image}', [AvatarController::cla
 Route::get('/media/recordings/{recording}', [RecordingController::class, 'show'])->name('recording-audio.show');
 
 Route::middleware(['auth', 'can:manage,guitarist'])->prefix('/guitarists/{guitarist:username}')->group(function () {
+    Route::get('/manage', [ProfileController::class, 'manage'])->name('guitarists.manage');
     Route::patch('/', [ProfileController::class, 'update'])->name('guitarists.update');
     Route::delete('/', [ProfileController::class, 'destroy']);
     Route::post('/avatar', [AvatarController::class, 'store'])->name('guitarists.avatar.store');

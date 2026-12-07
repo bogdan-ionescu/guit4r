@@ -1,17 +1,5 @@
 <section class="panel" aria-labelledby="recordings-title">
     <h2 id="recordings-title">Recordings</h2>
-    @can('manage', $guitarist)
-        <section class="recording-upload" aria-labelledby="upload-recording-title">
-            <h3 id="upload-recording-title">Upload recording</h3>
-            <form class="stack" method="post" action="{{ route('guitarists.recordings.store', $guitarist->username) }}"
-                enctype="multipart/form-data" data-submit="reload">
-                @csrf
-                <div class="form-errors" data-errors role="alert" tabindex="-1" hidden></div>
-                @include('guitarists.partials.recording-fields', ['recording' => null])
-                <button class="button button-primary" type="submit">Publish recording</button>
-            </form>
-        </section>
-    @endcan
 
     <ul class="profile-list recording-list">
         @forelse ($profile['recordings'] as $recording)
@@ -30,7 +18,7 @@
                         @endforeach
                     </dl>
                 @endif
-                @can('manage', $guitarist)
+                @if ($managing ?? false)
                     <details class="recording-manage">
                         <summary class="button button-secondary">Edit recording</summary>
                         <form class="stack" method="post"
@@ -51,7 +39,7 @@
                             <button class="button button-quiet" type="submit">Remove recording</button>
                         </form>
                     </details>
-                @endcan
+                @endif
             </li>
         @empty
             <li class="empty">No recordings published yet.</li>

@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
@@ -44,12 +45,8 @@ class ProfileController extends Controller
             ->latest('id')
             ->get();
 
-        $data = $attribution + [
-            'avatar_url' => $guitarist->avatarUrl(),
-            'bio' => $guitarist->bio,
-            'location' => $guitarist->location,
-            'external_url' => $guitarist->external_url,
-            'recordings' => $guitarist->recordings()->latest('id')->get()->map->publicData(),
+        $data = $attribution + $this->details($guitarist) + [
+            'recordings' => $this->recordings($guitarist),
             'completed_battles' => $completed->map(fn (Battle $battle) => [
                 'id' => $battle->id,
                 'url' => route('battles.show', $battle, absolute: false),
@@ -61,13 +58,46 @@ class ProfileController extends Controller
             return view('guitarists.show', [
                 'profile' => $data,
                 'guitarist' => $guitarist,
-                'pendingInvitations' => $request->user()?->is($guitarist)
-                    ? $guitarist->sentInvitations()->whereNull('redeemed_by_id')->latest('id')->get()
-                    : collect(),
             ]);
         }
 
         return response()->json(['data' => $data]);
+    }
+
+    public function manage(Request $request, User $guitarist): View
+    {
+        $sections = [
+            'profile' => 'Profile',
+            'photo' => 'Photo',
+            'recordings' => 'Recordings',
+            'invitations' => 'Invitations',
+        ];
+        $section = $request->query('section', 'profile');
+        abort_unless(is_string($section) && isset($sections[$section]), 404);
+
+        $data = match ($section) {
+            'recordings' => ['profile' => ['recordings' => $this->recordings($guitarist)]],
+            'invitations' => ['pendingInvitations' => $guitarist->sentInvitations()
+                ->whereNull('redeemed_by_id')->latest('id')->get()],
+            default => ['profile' => $this->details($guitarist)],
+        };
+
+        return view('guitarists.manage', $data + compact('guitarist', 'sections', 'section'));
+    }
+
+    private function details(User $guitarist): array
+    {
+        return [
+            'avatar_url' => $guitarist->avatarUrl(),
+            'bio' => $guitarist->bio,
+            'location' => $guitarist->location,
+            'external_url' => $guitarist->external_url,
+        ];
+    }
+
+    private function recordings(User $guitarist): Collection
+    {
+        return $guitarist->recordings()->latest('id')->get()->map->publicData();
     }
 
     private function profileLink(User $guitarist): array

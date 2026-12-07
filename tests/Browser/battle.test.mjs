@@ -120,6 +120,8 @@ test('a challenge becomes a public, playable and scored battle', { timeout: 90_0
         assert.ok(await row.getByText('RI', { exact: true }).isVisible(), 'The battle shows initials before upload');
 
         await challenger.getByRole('link', { name: '@riffmaker', exact: true }).click();
+        await challenger.getByRole('link', { name: 'Manage profile', exact: true }).click();
+        await challenger.getByRole('navigation', { name: 'Profile settings' }).getByRole('link', { name: 'Photo', exact: true }).click();
         await challenger.getByLabel('Profile photo', { exact: true }).setInputFiles('tests/Fixtures/avatar.png');
         await challenger.getByRole('button', { name: 'Save photo', exact: true }).click();
         const photo = challenger.getByRole('img', { name: 'Photo of @riffmaker', exact: true });
@@ -348,13 +350,20 @@ test('a challenge becomes a public, playable and scored battle', { timeout: 90_0
         await owner.goto('/sign-in');
         await signIn(owner, 'listener');
         await owner.goto(profile);
+        assert.equal(await owner.getByLabel('Bio').count(), 0);
+        assert.equal(await owner.getByLabel('Audio file').count(), 0);
+        await owner.getByRole('link', { name: 'Manage profile', exact: true }).click();
         const details = owner.getByRole('region', { name: 'Edit profile', exact: true });
         await details.getByLabel('Bio').fill(bio);
         await details.getByLabel('Location').fill('Bucharest, Romania');
         await details.getByLabel('External link').fill('https://example.test/music');
-        await details.getByRole('button', { name: 'Save profile' }).click();
-        await owner.getByText('Bucharest, Romania', { exact: true }).waitFor();
+        await Promise.all([
+            owner.waitForEvent('framenavigated', (frame) => frame === owner.mainFrame()),
+            details.getByRole('button', { name: 'Save profile' }).click(),
+        ]);
 
+        assert.equal(await owner.getByLabel('Audio file').count(), 0);
+        await owner.getByRole('navigation', { name: 'Profile settings' }).getByRole('link', { name: 'Recordings', exact: true }).click();
         const upload = owner.getByRole('region', { name: 'Upload recording' });
         await upload.getByLabel('Title').fill(title);
         await upload.getByLabel('Description').fill(description);

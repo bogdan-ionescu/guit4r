@@ -41,10 +41,26 @@
 
     @php
         $showActions = ($state === 'pending' && $viewerId === $battle->challenged_id)
-            || ($next && $viewerId === $next['guitarist_id'])
             || $state === 'voting';
     @endphp
     <div @class(['battle-grid', 'battle-grid-actions' => $showActions])>
+        @if ($next && $viewerId === $next['guitarist_id'])
+            <section class="panel" aria-labelledby="upload-title">
+                <h2 id="upload-title">Upload your take</h2>
+                <form class="stack" method="post" action="{{ $battlePath }}/submissions" enctype="multipart/form-data" data-submit="reload">
+                    @csrf
+                    <div class="form-errors" data-errors role="alert" tabindex="-1" hidden></div>
+                    <input type="hidden" name="round" value="{{ $next['round'] }}">
+                    <div class="field">
+                        <label for="audio">Audio file</label>
+                        <input id="audio" name="audio" type="file" accept="audio/*,.wav" aria-describedby="audio-help" required>
+                        <p id="audio-help" class="muted hint">Round {{ $next['round'] }}. Choose an audio file up to 20 MB.</p>
+                    </div>
+                    <button class="button button-primary" type="submit">Publish take</button>
+                </form>
+            </section>
+        @endif
+
         @include('battles.partials.matchup')
 
         @if ($showActions)

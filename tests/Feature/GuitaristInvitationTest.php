@@ -30,7 +30,8 @@ class GuitaristInvitationTest extends TestCase
         $url = $response->json('data.invitation_url');
 
         Mail::assertSent(InvitationMail::class, fn ($mail) => $mail->hasTo('new@example.test') && $mail->link === $url && $mail->sender === 'fretpilot');
-        $this->get('/guitarists/fretpilot', self::HTML)->assertOk()->assertSee($url)->assertSeeText('Copy link');
+        $this->get('/guitarists/fretpilot/manage?section=invitations', self::HTML)->assertOk()->assertSee($url)->assertSeeText('Copy link');
+        $this->get('/guitarists/fretpilot', self::HTML)->assertOk()->assertDontSee($url)->assertDontSee('new@example.test');
         Auth::logout();
         $this->get('/guitarists/fretpilot', self::HTML)->assertOk()->assertDontSee($url)->assertDontSee('new@example.test');
     }
@@ -115,7 +116,7 @@ class GuitaristInvitationTest extends TestCase
         Mail::shouldReceive('to')->with('new@example.test')->once()->andThrow(new \RuntimeException('Mail transport unavailable'));
 
         $url = $this->invite($sender, 'new@example.test')->assertJsonPath('data.mail_sent', false)->json('data.invitation_url');
-        $this->get('/guitarists/fretpilot', self::HTML)->assertOk()->assertSee($url);
+        $this->get('/guitarists/fretpilot/manage?section=invitations', self::HTML)->assertOk()->assertSee($url);
         Auth::logout();
         $this->get($url, self::HTML)->assertOk()->assertSeeText('Create your account');
     }

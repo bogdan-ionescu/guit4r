@@ -54,7 +54,8 @@ class GuitaristAvatarTest extends TestCase
         $endpoint = "{$profile}/avatar";
 
         $this->assertInitials($this->get($profile, self::HTML), 'FR');
-        $this->actingAs($owner)->get($profile, self::HTML)->assertOk()->assertSee('name="avatar"', false);
+        $this->actingAs($owner)->get($profile, self::HTML)->assertOk()->assertDontSee('name="avatar"', false);
+        $this->get("{$profile}/manage?section=photo", self::HTML)->assertOk()->assertSee('name="avatar"', false);
 
         $this->post($endpoint, ['avatar' => UploadedFile::fake()->createWithContent('notes.txt', 'Not an image')], self::API)
             ->assertUnprocessable()

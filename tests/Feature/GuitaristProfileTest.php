@@ -60,7 +60,9 @@ class GuitaristProfileTest extends TestCase
         $url = '/guitarists/fretpilot';
 
         $this->patchJson($url, ['bio' => 'Guest edit'])->assertUnauthorized();
+        $this->getJson("{$url}/manage?section=invitations")->assertUnauthorized();
         $this->actingAs($other)->patchJson($url, ['bio' => 'Unauthorized edit'])->assertForbidden();
+        $this->getJson("{$url}/manage?section=invitations")->assertForbidden();
 
         $this->actingAs($owner)->patchJson($url, ['external_url' => 'http://example.test'])->assertNoContent();
         foreach (['javascript:alert(1)', 'ftp://example.test/music', '/relative'] as $invalid) {
@@ -103,7 +105,12 @@ class GuitaristProfileTest extends TestCase
             'gear' => 'Telecaster into a small tube amp',
         ];
 
-        $this->actingAs($owner)->get($profile, self::HTML)->assertOk()->assertSeeText('Upload recording');
+        $this->actingAs($owner)->get($profile, self::HTML)->assertOk()
+            ->assertSeeText('Manage profile')->assertDontSeeText('Upload recording');
+        $this->get("{$profile}/manage", self::HTML)->assertOk()
+            ->assertSeeText('Save profile')->assertDontSeeText('Upload recording');
+        $this->get("{$profile}/manage?section=recordings", self::HTML)->assertOk()
+            ->assertSeeText('Upload recording')->assertDontSeeText('Save profile');
         $created = $this->post("{$profile}/recordings", [
             'title' => 'Room take',
             'audio' => $this->wavUpload(29),

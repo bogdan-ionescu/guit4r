@@ -21,7 +21,7 @@ Open http://localhost:8000. During frontend development, run `npm run dev` in a 
 
 Email sign-in and signup work locally. For live Google sign-in, set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env`. Set `GOOGLE_REDIRECT_URI=http://localhost:8000/auth/google/callback` for local development and register that exact URL with Google. Start sign-in on `localhost:8000` so Laravel receives the same session cookie on the callback. A sign-in started on `127.0.0.1:8000` uses a different cookie. New Google users choose a public username on the onboarding page after authorization.
 
-New accounts require an email invitation. On a fresh database, provision the first guitarist through trusted administrative access. After that, every guitarist can invite from their profile or challenge by email. Set `APP_URL` to the public site URL used in share links. The default `MAIL_MAILER=log` records mail locally. Configure a delivery mailer and sender in `.env` to send real invitations and challenges. An open invitation remains copyable from the sender’s profile if mail delivery fails.
+New accounts require an email invitation. On a fresh database, provision the first guitarist through trusted administrative access. After that, every guitarist can use **Manage profile → Invitations** or challenge by email. Set `APP_URL` to the public site URL used in share links. The default `MAIL_MAILER=log` records mail locally. Configure a delivery mailer and sender in `.env` to send real invitations and challenges. The sender can still copy an open invitation from the Invitations tab if mail delivery fails.
 
 ## Tests
 

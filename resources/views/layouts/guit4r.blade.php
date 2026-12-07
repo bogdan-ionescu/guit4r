@@ -11,7 +11,7 @@
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="site-header">
         <nav class="shell nav" aria-label="Main">
-            <a class="wordmark" href="{{ route('battles.index') }}" aria-label="GUIT4R battles">GUIT<span>4</span>R<span class="brand-dot">.</span></a>
+            <a class="wordmark" href="{{ route('battles.index') }}" aria-label="GUIT4R battles">GUIT<span class="wordmark-four">4</span>R<span class="brand-dot">.</span></a>
             <a class="nav-link" href="{{ route('battles.index') }}" @if(request()->routeIs('battles.index')) aria-current="page" @endif>Battles</a>
             <div class="account">
                 @auth
