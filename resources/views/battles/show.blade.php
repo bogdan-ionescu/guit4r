@@ -50,10 +50,6 @@
             </aside>
         @endif
 
-        @if ($state === 'concluded')
-            @include('battles.partials.scorecards')
-        @endif
-
         <section class="panel discussion-panel" aria-labelledby="comments-title">
             <div class="section-title">
                 <h2 id="comments-title">Discussion</h2>

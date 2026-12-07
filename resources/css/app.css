@@ -132,7 +132,7 @@ input[type=file]::file-selector-button { margin-inline-end: 8px; border: 0; bord
     border-top: 2px solid #63724b;
     background: linear-gradient(160deg, #242633, var(--panel) 48%);
 }
-.faceoff-result-title { margin-bottom: 12px; }
+.faceoff-result-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 12px; }
 .faceoff-outcome { color: var(--muted); font-weight: 700; margin-bottom: 14px; }
 .faceoff-players {
     display: grid;

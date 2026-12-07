@@ -534,25 +534,22 @@ class GuitarBattleTest extends TestCase
         $this->assertGuest();
         $deadline = $started->copy()->addDays(7);
         $headers = ['Accept' => $format === 'html' ? 'text/html' : 'application/json'];
+        $battleUrl = "/battles/{$battle}";
+        $votesUrl = "{$battleUrl}/votes";
+        $voters = [$firstVoter->username, $secondVoter->username];
 
         $this->travelTo($deadline->copy()->subSecond());
-        $open = $this->get("/battles/{$battle}", $headers)->assertOk();
+        $open = $this->get($battleUrl, $headers)->assertOk();
         if ($format === 'json') {
-            $open->assertJsonPath('data.status', 'voting');
-            $this->assertEmpty($open->json('data.scorecards'));
+            $open->assertJsonPath('data.status', 'voting')->assertJsonMissingPath('data.vote_count');
         } else {
-            $open->assertSeeText('Voting open');
+            $open->assertSeeText('Voting open')->assertDontSeeText('View individual votes');
         }
-
-        // Inspect the entire payload, including any inline data handed to JavaScript.
-        $source = str_replace(['\\u0022', '\\u0027'], ['"', "'"], html_entity_decode($open->getContent(), ENT_QUOTES));
-        foreach ($ballots as [$voter]) {
-            $this->assertStringNotContainsString($voter->username, $source);
-        }
-        $this->assertDoesNotMatchRegularExpression('/["\']?precision["\']?\s*:\s*[\[{]/i', $source);
+        $this->assertNoBallotDetails($open, $voters);
+        $this->assertNoBallotDetails($this->get($votesUrl, $headers)->assertNotFound(), $voters);
 
         $this->travelTo($deadline);
-        $closed = $this->get("/battles/{$battle}", $headers)->assertOk();
+        $closed = $this->get($votesUrl, $headers)->assertOk();
         if ($format === 'json') {
             $closed->assertJsonPath('data.status', 'concluded');
             $publicBallots = $closed->json('data.scorecards');
@@ -567,17 +564,21 @@ class GuitarBattleTest extends TestCase
                 $this->assertEquals($subtotals, $card['totals']);
             }
         } else {
-            $closed->assertSeeText('Voting closed');
+            $closed->assertSeeText('@challenger vs @challenged')
+                ->assertSeeText('Back to battle')
+                ->assertSeeText('Voter scorecards');
             $xpath = $this->battleHtml($closed);
+            $back = $xpath->query("//a[normalize-space(.)='Back to battle' and @href='{$battleUrl}']");
+            $this->assertCount(1, $back);
 
             foreach ($ballots as [$voter, $scores, $subtotals]) {
                 $articles = $xpath->query("//article[.//*[self::h2 or self::h3 or self::h4][normalize-space(.)='@{$voter->username}']]");
                 $this->assertCount(1, $articles, "Missing scorecard for @{$voter->username}");
                 $article = $articles->item(0);
-                $headers = $xpath->query('(.//table//tr[th])[1]/th', $article);
+                $columnHeaders = $xpath->query('(.//table//tr[th])[1]/th', $article);
                 $playerColumns = [];
 
-                foreach ($headers as $header) {
+                foreach ($columnHeaders as $header) {
                     $playerColumns[] = trim($header->textContent);
                 }
 
@@ -590,9 +591,24 @@ class GuitarBattleTest extends TestCase
                 $this->assertScorecardRow($xpath, $article, 'Subtotal', $playerColumns, $subtotals);
             }
         }
+
+        $summary = $this->get($battleUrl, $headers)->assertOk();
+        if ($format === 'json') {
+            $summary->assertJsonPath('data.status', 'concluded')
+                ->assertJsonPath('data.result.winner_id', $opponent)
+                ->assertJsonPath('data.vote_count', 2)
+                ->assertJsonMissingPath('data.scorecards');
+        } else {
+            $summary->assertSeeText('Battle result')
+                ->assertSeeText('Voting closed')
+                ->assertDontSeeText('Voter scorecards');
+            $link = $this->battleHtml($summary)->query("//a[normalize-space(.)='View individual votes (2)' and @href='{$votesUrl}']");
+            $this->assertCount(1, $link);
+        }
+        $this->assertNoBallotDetails($summary, $voters);
     }
 
-    public function test_a_completed_battle_without_ballots_has_a_public_scorecard_empty_state(): void
+    public function test_a_completed_battle_without_ballots_hides_the_individual_votes_link(): void
     {
         $this->withoutVite();
         $battle = $this->issueChallenge();
@@ -601,14 +617,24 @@ class GuitarBattleTest extends TestCase
         $this->travel(7)->days();
         auth()->logout();
 
-        $html = $this->get("/battles/{$battle}", ['Accept' => 'text/html'])
+        $this->get("/battles/{$battle}", ['Accept' => 'text/html'])
             ->assertOk()
             ->assertSeeText('Voting closed')
-            ->assertSeeText('No votes');
+            ->assertSeeText('No votes')
+            ->assertDontSeeText('View individual votes')
+            ->assertDontSeeText('Voter scorecards');
 
-        $sections = $this->battleHtml($html)->query("//section[.//*[self::h2 or self::h3][normalize-space(.)='Voter scorecards']]");
-        $this->assertCount(1, $sections, 'Expected a public Voter scorecards section for a battle with no ballots.');
-        $this->assertMatchesRegularExpression('/\bno (?:scorecards|ballots|votes)\b/i', $sections->item(0)->textContent);
+        $this->getJson("/battles/{$battle}")
+            ->assertOk()
+            ->assertJsonPath('data.vote_count', 0)
+            ->assertJsonMissingPath('data.scorecards');
+
+        $this->get("/battles/{$battle}/votes", ['Accept' => 'text/html'])
+            ->assertOk()
+            ->assertSeeText('No ballots were cast for this battle.');
+        $this->getJson("/battles/{$battle}/votes")
+            ->assertOk()
+            ->assertJsonPath('data.scorecards', []);
     }
 
     public function test_completed_battle_appears_with_its_result_and_link_on_both_profiles(): void
@@ -659,6 +685,16 @@ class GuitarBattleTest extends TestCase
         }
 
         $this->assertBattleOnProfile($this->challenger->username, $battle, $result);
+    }
+
+    private function assertNoBallotDetails(TestResponse $response, array $voters): void
+    {
+        // Inspect the entire response, including any inline data handed to JavaScript.
+        $source = str_replace(['\\u0022', '\\u0027'], ['"', "'"], html_entity_decode($response->getContent(), ENT_QUOTES));
+        foreach ($voters as $voter) {
+            $this->assertStringNotContainsString($voter, $source);
+        }
+        $this->assertDoesNotMatchRegularExpression('/["\']?precision["\']?\s*:\s*[\[{]/i', $source);
     }
 
     private function battleHtml(TestResponse $response): DOMXPath

@@ -4,12 +4,52 @@ namespace App\Http\Controllers;
 
 use App\Models\Battle;
 use App\Models\BattleBallot;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class BattleBallotController extends Controller
 {
+    public function index(Request $request, Battle $battle): JsonResponse|View
+    {
+        $status = $battle->statusAt(now());
+        abort_unless($status === Battle::CONCLUDED, 404);
+
+        $scorecards = $battle->ballots()
+            ->with('voter:id,username')
+            ->orderBy('id')
+            ->get()
+            ->map(fn (BattleBallot $ballot) => [
+                'voter' => ['username' => $ballot->voter->username],
+                'skills' => $ballot->skills,
+                'totals' => [
+                    $battle->challenger_id => (int) $ballot->challenger_points,
+                    $battle->challenged_id => (int) $ballot->challenged_points,
+                ],
+            ]);
+
+        if ($request->prefers(['application/json', 'text/html']) === 'text/html') {
+            $battle->load(['challenger', 'challenged']);
+
+            return view('battles.votes', [
+                'battle' => $battle,
+                'scorecards' => $scorecards,
+                'names' => [
+                    $battle->challenger_id => '@'.$battle->challenger->username,
+                    $battle->challenged_id => '@'.$battle->challenged->username,
+                ],
+                'skills' => BattleBallot::SKILLS,
+            ]);
+        }
+
+        return response()->json(['data' => [
+            'id' => $battle->id,
+            'status' => $status,
+            'scorecards' => $scorecards,
+        ]]);
+    }
+
     public function store(Request $request, Battle $battle): JsonResponse
     {
         $voterId = $request->user()->id;

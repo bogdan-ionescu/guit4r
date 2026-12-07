@@ -35,6 +35,7 @@ Route::middleware(['auth', 'can:manage,guitarist'])->prefix('/guitarists/{guitar
 
 Route::get('/battles', [BattleController::class, 'index'])->name('battles.index');
 Route::get('/battles/{battle}', [BattleController::class, 'show'])->name('battles.show');
+Route::get('/battles/{battle}/votes', [BattleBallotController::class, 'index'])->name('battles.votes');
 Route::get('/battles/{battle}/comments', [BattleCommentController::class, 'index']);
 Route::get('/media/battle-submissions/{submission}', [BattleSubmissionController::class, 'show'])->name('battle-audio.show');
 

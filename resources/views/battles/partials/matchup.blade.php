@@ -1,6 +1,11 @@
 <section class="panel faceoff" aria-label="Head-to-head matchup">
     @if ($data['result'])
-        <h2 class="faceoff-result-title" id="result-title">Battle result</h2>
+        <div class="faceoff-result-header">
+            <h2 id="result-title">Battle result</h2>
+            @if ($data['vote_count'] > 0)
+                <a class="button button-secondary" href="{{ route('battles.votes', $battle, absolute: false) }}">View individual votes ({{ $data['vote_count'] }})</a>
+            @endif
+        </div>
         @if ($data['result']['outcome'] !== 'winner')
             <p class="faceoff-outcome">{{ $data['result']['outcome'] === 'draw' ? 'Draw' : 'No votes' }}</p>
         @endif

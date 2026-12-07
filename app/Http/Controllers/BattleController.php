@@ -88,16 +88,9 @@ class BattleController extends Controller
         ];
 
         if ($summary['status'] === Battle::CONCLUDED) {
-            $battle->load(['ballots' => fn ($query) => $query->with('voter:id,username')->orderBy('id')]);
-            $data['result'] = $battle->result();
-            $data['scorecards'] = $battle->ballots->map(fn (BattleBallot $ballot) => [
-                'voter' => ['username' => $ballot->voter->username],
-                'skills' => $ballot->skills,
-                'totals' => [
-                    $battle->challenger_id => (int) $ballot->challenger_points,
-                    $battle->challenged_id => (int) $ballot->challenged_points,
-                ],
-            ])->all();
+            $scores = Battle::whereKey($battle->id)->withResultTotals()->firstOrFail();
+            $data['result'] = $scores->result();
+            $data['vote_count'] = (int) $scores->ballots_count;
         }
 
         if ($request->prefers(['application/json', 'text/html']) === 'text/html') {

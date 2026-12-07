@@ -200,15 +200,26 @@ test('a challenge becomes a public, playable and scored battle', { timeout: 90_0
     await spectator.getByRole('link', { name: 'Sign in', exact: true }).waitFor();
     await spectator.goto(battleUrl);
     await spectator.getByText('Voting closed', { exact: true }).waitFor();
-    await t.test('a guest can read the voter scorecard after voting closes', async () => {
+    await t.test('a guest opens individual votes from the result and returns to the battle', async () => {
+        assert.ok(await spectator.getByRole('heading', { name: 'Battle result' }).isVisible());
+        const votes = spectator.getByRole('link', { name: 'View individual votes (1)', exact: true });
         const card = spectator.getByRole('article').filter({
             has: spectator.getByRole('heading', { name: '@listener', exact: true }),
         });
-        assert.ok(await card.isVisible(), 'The closed battle shows an identifiable scorecard to a guest');
+        assert.equal(await card.count(), 0, 'Individual scorecards are absent from the battle page');
+        assert.equal(await spectator.getByRole('heading', { name: 'Voter scorecards' }).count(), 0);
+        await votes.click();
+        assert.equal(spectator.url(), `${battleUrl}/votes`);
+        await spectator.getByRole('heading', { name: matchup, exact: true }).waitFor();
+        assert.ok(await card.isVisible(), 'The votes page shows an identifiable scorecard to a guest');
         const precision = card.getByRole('row').filter({ has: spectator.getByRole('rowheader', { name: 'Precision', exact: true }) });
         assert.deepEqual(await precision.getByRole('cell').allTextContents(), ['4', '3']);
         const subtotal = card.getByRole('row').filter({ has: spectator.getByRole('rowheader', { name: 'Subtotal', exact: true }) });
         assert.deepEqual(await subtotal.getByRole('cell').allTextContents(), ['14', '16']);
+
+        await spectator.getByRole('link', { name: 'Back to battle', exact: true }).click();
+        assert.equal(spectator.url(), battleUrl);
+        assert.ok(await spectator.getByRole('heading', { name: 'Battle result' }).isVisible());
     });
 });
 

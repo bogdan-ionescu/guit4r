@@ -2,7 +2,7 @@
     <h2 id="scorecards-title">Voter scorecards</h2>
 
     <div class="scorecard-list">
-        @forelse ($data['scorecards'] as $card)
+        @forelse ($scorecards as $card)
             <article class="scorecard">
                 <h3 id="scorecard-voter-{{ $loop->iteration }}">{{ '@'.$card['voter']['username'] }}</h3>
                 <table aria-labelledby="scorecard-voter-{{ $loop->iteration }}">
@@ -18,7 +18,7 @@
                         @foreach ($skills as $skill)
                             <tr>
                                 <th scope="row">{{ ucfirst($skill) }}</th>
-                                @foreach ($names as $id => $handle)
+                                @foreach (array_keys($names) as $id)
                                     <td>{{ $card['skills'][$skill][$id] }}</td>
                                 @endforeach
                             </tr>
@@ -27,7 +27,7 @@
                     <tfoot>
                         <tr>
                             <th scope="row">Subtotal</th>
-                            @foreach ($names as $id => $handle)
+                            @foreach (array_keys($names) as $id)
                                 <td>{{ $card['totals'][$id] }}</td>
                             @endforeach
                         </tr>
