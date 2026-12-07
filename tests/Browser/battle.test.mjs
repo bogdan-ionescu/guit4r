@@ -117,6 +117,17 @@ test('a challenge becomes a public, playable and scored battle', { timeout: 90_0
     await spectator.getByText(comment, { exact: true }).waitFor();
     assert.equal(await spectator.getByRole('button', { name: 'Submit ballot' }).count(), 0);
 
+    let timestamp;
+    await t.test('the new comment displays its creation time', async () => {
+        timestamp = await commentTimestamp(spectator);
+    });
+    await spectator.reload();
+    await spectator.getByText(comment, { exact: true }).waitFor();
+    await t.test('the comment timestamp persists after reload', async () => {
+        const afterReload = await commentTimestamp(spectator);
+        assert.equal(afterReload, timestamp);
+    });
+
     for (const [page, take] of [[opponent, 2], [challenger, 3], [opponent, 4]]) {
         await page.reload();
         await upload(page, take);
@@ -127,6 +138,24 @@ test('a challenge becomes a public, playable and scored battle', { timeout: 90_0
 
     await spectator.getByText('Voting open', { exact: true }).waitFor();
     assert.ok(await spectator.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+    await challenger.reload();
+    await t.test('desktop presents distinct player sides with VS between them', async () => {
+        const [left, right] = playerSides(challenger);
+        const versus = challenger.getByRole('main').getByText(/^vs\.?$/i);
+        assert.ok(await left.isVisible(), 'The challenger has a visible, named side');
+        assert.ok(await right.isVisible(), 'The opponent has a visible, named side');
+        assert.ok(await versus.isVisible(), 'VS is visible between the player sides');
+        await assertPageOrder([left, versus, right]);
+    });
+    await t.test('desktop pairs the challenger and opponent takes by round', async () => {
+        await assertRoundPairing(challenger);
+    });
+    await t.test('the ballot form discloses that the voter handle and scores become public', async () => {
+        const voting = spectator.getByRole('region', { name: 'Score this battle' });
+        const notice = voting.getByText(/(?=.*(?:handle|username))(?=.*scores)(?=.*public)(?=.*(?:closes?|ends?))/i);
+        assert.ok(await notice.isVisible(), 'The voter sees the publication notice before submitting a ballot');
+    });
+
     const categories = ['Precision', 'Rhythm', 'Phrasing', 'Originality', 'Response'];
     for (const [index, category] of categories.entries()) {
         await spectator.getByLabel(`${category} for @riffmaker`, { exact: true })
@@ -143,13 +172,89 @@ test('a challenge becomes a public, playable and scored battle', { timeout: 90_0
     assert.equal(spectator.url(), battleUrl);
     await spectator.getByText('Voting closed', { exact: true }).waitFor();
     await spectator.getByRole('heading', { name: 'Battle result' }).waitFor();
-    await spectator.getByText('@stringpilot wins', { exact: true }).waitFor();
-    await spectator.getByText('@riffmaker: 14 points', { exact: true }).waitFor();
-    await spectator.getByText('@stringpilot: 16 points', { exact: true }).waitFor();
+    await spectator.getByText(/\b14 points\b/).waitFor();
+    await spectator.getByText(/\b16 points\b/).waitFor();
     assert.equal(await spectator.getByRole('button', { name: 'Submit ballot' }).count(), 0);
     await spectator.getByText(comment, { exact: true }).waitFor();
     for (const take of [1, 2, 3, 4]) await play(spectator, take);
+
+    await challenger.reload();
+    await t.test('desktop shows both point totals and marks the winner on their side', async () => {
+        const [left, right] = playerSides(challenger);
+        const winner = /^(?:winner|@stringpilot wins)$/i;
+        assert.ok(await left.getByText(/\b14 points\b/).isVisible(), 'The challenger sees 14 points on their side');
+        assert.ok(await right.getByText(/\b16 points\b/).isVisible(), 'The opponent sees 16 points on their side');
+        assert.ok(await right.getByText(winner).isVisible(), 'The winner is marked on the opponent side');
+        assert.equal(await left.getByText(winner).count(), 0);
+    });
+    await t.test('on mobile each round plays in challenger then opponent order', async () => {
+        const rounds = await assertRoundPairing(spectator);
+        for (const [index, round] of rounds.entries()) {
+            await play(spectator, index * 2 + 1, round);
+            await play(spectator, index * 2 + 2, round);
+        }
+    });
+
+    await spectator.getByRole('button', { name: 'Sign out', exact: true }).click();
+    await spectator.getByRole('link', { name: 'Sign in', exact: true }).waitFor();
+    await spectator.goto(battleUrl);
+    await spectator.getByText('Voting closed', { exact: true }).waitFor();
+    await t.test('a guest can read the voter scorecard after voting closes', async () => {
+        const card = spectator.getByRole('article').filter({
+            has: spectator.getByRole('heading', { name: '@listener', exact: true }),
+        });
+        assert.ok(await card.isVisible(), 'The closed battle shows an identifiable scorecard to a guest');
+        const precision = card.getByRole('row').filter({ has: spectator.getByRole('rowheader', { name: 'Precision', exact: true }) });
+        assert.deepEqual(await precision.getByRole('cell').allTextContents(), ['4', '3']);
+        const subtotal = card.getByRole('row').filter({ has: spectator.getByRole('rowheader', { name: 'Subtotal', exact: true }) });
+        assert.deepEqual(await subtotal.getByRole('cell').allTextContents(), ['14', '16']);
+    });
 });
+
+async function commentTimestamp(page) {
+    const discussion = page.getByRole('region', { name: 'Discussion' });
+    const entry = discussion.getByRole('listitem').filter({ hasText: comment });
+    const time = entry.locator('time[datetime]');
+    assert.ok(await time.isVisible(), 'The posted comment has a visible time element with a datetime');
+    assert.ok((await time.innerText()).trim(), 'The timestamp has a readable label');
+    const timestamp = await time.getAttribute('datetime');
+    assert.match(timestamp, /T.*(?:Z|[+-]\d{2}:\d{2})$/);
+    assert.equal(Date.parse(timestamp), Date.parse(start), 'The datetime matches the comment creation time');
+    return timestamp;
+}
+
+function playerSides(page) {
+    return [
+        page.getByRole('region', { name: /challenger.*@riffmaker/i }),
+        page.getByRole('region', { name: /opponent.*@stringpilot/i }),
+    ];
+}
+
+async function assertRoundPairing(page) {
+    const rounds = [1, 2].map((number) => page.getByRole('region', { name: `Round ${number}`, exact: true }));
+    for (const [index, round] of rounds.entries()) {
+        assert.ok(await round.isVisible(), `Round ${index + 1} has a visible group`);
+        const first = index * 2 + 1;
+        const takes = round.getByRole('button', { name: /^Play take \d+$/ });
+        assert.deepEqual((await takes.allTextContents()).map((text) => text.trim()), [`Play take ${first}`, `Play take ${first + 1}`]);
+        for (const [offset, handle] of ['@riffmaker', '@stringpilot'].entries()) {
+            const take = round.getByRole('article').filter({ has: page.getByText(handle, { exact: true }) });
+            assert.ok(await take.getByRole('button', { name: `Play take ${first + offset}`, exact: true }).isVisible(),
+                `Round ${index + 1} pairs the correct take with ${handle}`);
+        }
+    }
+    await assertPageOrder(rounds);
+    return rounds;
+}
+
+async function assertPageOrder(locators) {
+    const nodes = await Promise.all(locators.map((locator) => locator.elementHandle()));
+    assert.ok(await locators[0].page().evaluate((elements) => elements.slice(1).every((next, index) => {
+        const previous = elements[index];
+        return !previous.contains(next) && !next.contains(previous)
+            && Boolean(previous.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING);
+    }), nodes), 'The visible groups are separate and follow the expected reading order');
+}
 
 async function signIn(page, username) {
     await page.getByLabel('Email address').fill(`${username}@example.test`);
@@ -168,13 +273,15 @@ async function upload(page, take) {
     await page.getByRole('button', { name: `Play take ${take}`, exact: true }).waitFor();
 }
 
-async function play(page, take) {
-    await page.getByRole('button', { name: `Play take ${take}`, exact: true }).click();
-    await page.waitForFunction((number) => {
-        const audio = document.getElementById(`take-audio-${number}`);
+async function play(page, take, scope = page) {
+    const button = scope.getByRole('button', { name: `Play take ${take}`, exact: true });
+    const audioId = await button.getAttribute('aria-controls');
+    await button.click();
+    await page.waitForFunction((id) => {
+        const audio = document.getElementById(id);
         return audio && !audio.paused && audio.currentTime > 0;
-    }, take, { timeout: 5000 });
-    await page.getByRole('button', { name: `Pause take ${take}`, exact: true }).click();
+    }, audioId, { timeout: 5000 });
+    await scope.getByRole('button', { name: `Pause take ${take}`, exact: true }).click();
 }
 
 function wav(take) {

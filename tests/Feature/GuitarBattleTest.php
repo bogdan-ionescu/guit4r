@@ -3,11 +3,15 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use DOMDocument;
+use DOMNode;
+use DOMXPath;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Support\InteractsWithAudio;
 use Tests\TestCase;
 
@@ -496,6 +500,117 @@ class GuitarBattleTest extends TestCase
             ->assertJsonPath("data.result.totals.{$this->challenged->id}", 0);
     }
 
+    #[TestWith(['html'])]
+    #[TestWith(['json'])]
+    public function test_guest_scorecards_are_published_at_the_exact_voting_deadline(string $format): void
+    {
+        $this->withoutVite();
+        $started = Carbon::parse('2030-01-01 12:00:00', 'UTC');
+        $this->travelTo($started);
+        $battle = $this->issueChallenge();
+        $this->acceptChallenge($battle);
+        $this->finishPerformances($battle);
+
+        $firstVoter = User::factory()->create(['username' => 'scorecard-echo']);
+        $secondVoter = User::factory()->create(['username' => 'scorecard-pick']);
+        $challenger = $this->challenger->id;
+        $opponent = $this->challenged->id;
+        $ballots = [
+            [$firstVoter, $this->ballot(), [$challenger => 14, $opponent => 16]],
+            [$secondVoter, [
+                'precision' => [$challenger => 1, $opponent => 5],
+                'rhythm' => [$challenger => 2, $opponent => 4],
+                'phrasing' => [$challenger => 3, $opponent => 3],
+                'originality' => [$challenger => 4, $opponent => 2],
+                'response' => [$challenger => 5, $opponent => 1],
+            ], [$challenger => 15, $opponent => 15]],
+        ];
+
+        foreach ($ballots as [$voter, $scores]) {
+            $this->vote($battle, $voter, $scores)->assertCreated();
+        }
+
+        auth()->logout();
+        $this->assertGuest();
+        $deadline = $started->copy()->addDays(7);
+        $headers = ['Accept' => $format === 'html' ? 'text/html' : 'application/json'];
+
+        $this->travelTo($deadline->copy()->subSecond());
+        $open = $this->get("/battles/{$battle}", $headers)->assertOk();
+        if ($format === 'json') {
+            $open->assertJsonPath('data.status', 'voting');
+            $this->assertEmpty($open->json('data.scorecards'));
+        } else {
+            $open->assertSeeText('Voting open');
+        }
+
+        // Inspect the entire payload, including any inline data handed to JavaScript.
+        $source = str_replace(['\\u0022', '\\u0027'], ['"', "'"], html_entity_decode($open->getContent(), ENT_QUOTES));
+        foreach ($ballots as [$voter]) {
+            $this->assertStringNotContainsString($voter->username, $source);
+        }
+        $this->assertDoesNotMatchRegularExpression('/["\']?precision["\']?\s*:\s*[\[{]/i', $source);
+
+        $this->travelTo($deadline);
+        $closed = $this->get("/battles/{$battle}", $headers)->assertOk();
+        if ($format === 'json') {
+            $closed->assertJsonPath('data.status', 'concluded');
+            $publicBallots = $closed->json('data.scorecards');
+            $this->assertIsArray($publicBallots, 'The closed public JSON must include data.scorecards.');
+            $this->assertCount(2, $publicBallots);
+            $scorecards = collect($publicBallots)->keyBy('voter.username');
+
+            foreach ($ballots as [$voter, $scores, $subtotals]) {
+                $card = $scorecards->get($voter->username);
+                $this->assertIsArray($card, "Missing scorecard for {$voter->username}");
+                $this->assertEquals($scores, $card['skills']);
+                $this->assertEquals($subtotals, $card['totals']);
+            }
+        } else {
+            $closed->assertSeeText('Voting closed');
+            $xpath = $this->battleHtml($closed);
+
+            foreach ($ballots as [$voter, $scores, $subtotals]) {
+                $articles = $xpath->query("//article[.//*[self::h2 or self::h3 or self::h4][normalize-space(.)='@{$voter->username}']]");
+                $this->assertCount(1, $articles, "Missing scorecard for @{$voter->username}");
+                $article = $articles->item(0);
+                $headers = $xpath->query('(.//table//tr[th])[1]/th', $article);
+                $playerColumns = [];
+
+                foreach ($headers as $header) {
+                    $playerColumns[] = trim($header->textContent);
+                }
+
+                $this->assertContains('@'.$this->challenger->username, $playerColumns);
+                $this->assertContains('@'.$this->challenged->username, $playerColumns);
+
+                foreach ($scores as $skill => $marks) {
+                    $this->assertScorecardRow($xpath, $article, ucfirst($skill), $playerColumns, $marks);
+                }
+                $this->assertScorecardRow($xpath, $article, 'Subtotal', $playerColumns, $subtotals);
+            }
+        }
+    }
+
+    public function test_a_completed_battle_without_ballots_has_a_public_scorecard_empty_state(): void
+    {
+        $this->withoutVite();
+        $battle = $this->issueChallenge();
+        $this->acceptChallenge($battle);
+        $this->finishPerformances($battle);
+        $this->travel(7)->days();
+        auth()->logout();
+
+        $html = $this->get("/battles/{$battle}", ['Accept' => 'text/html'])
+            ->assertOk()
+            ->assertSeeText('Voting closed')
+            ->assertSeeText('No votes');
+
+        $sections = $this->battleHtml($html)->query("//section[.//*[self::h2 or self::h3][normalize-space(.)='Voter scorecards']]");
+        $this->assertCount(1, $sections, 'Expected a public Voter scorecards section for a battle with no ballots.');
+        $this->assertMatchesRegularExpression('/\bno (?:scorecards|ballots|votes)\b/i', $sections->item(0)->textContent);
+    }
+
     public function test_completed_battle_appears_with_its_result_and_link_on_both_profiles(): void
     {
         $battle = $this->completeBattle();
@@ -544,6 +659,28 @@ class GuitarBattleTest extends TestCase
         }
 
         $this->assertBattleOnProfile($this->challenger->username, $battle, $result);
+    }
+
+    private function battleHtml(TestResponse $response): DOMXPath
+    {
+        $document = new DOMDocument;
+        $document->loadHTML('<?xml encoding="UTF-8">'.$response->getContent(), LIBXML_NOERROR | LIBXML_NOWARNING);
+
+        return new DOMXPath($document);
+    }
+
+    private function assertScorecardRow(DOMXPath $xpath, DOMNode $article, string $label, array $columns, array $scores): void
+    {
+        $rows = $xpath->query(".//table//tr[th[normalize-space(.)='{$label}']]", $article);
+        $this->assertCount(1, $rows, "Missing {$label} scorecard row.");
+        $row = $rows->item(0);
+        $cells = $xpath->query('./th | ./td', $row);
+
+        foreach ($scores as $guitarist => $score) {
+            $handle = '@'.($guitarist === $this->challenger->id ? $this->challenger->username : $this->challenged->username);
+            $index = array_search($handle, $columns, true);
+            $this->assertSame((string) $score, trim($cells->item($index)?->textContent ?? ''), "{$label} for {$handle}");
+        }
     }
 
     private function completeBattle(): int
