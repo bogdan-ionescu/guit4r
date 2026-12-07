@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { once } from 'node:events';
-import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -113,19 +113,19 @@ test('a challenge becomes a public, playable and scored battle', { timeout: 90_0
     await signIn(spectator, 'listener');
     assert.equal(spectator.url(), battleUrl);
     await spectator.getByLabel('Comment').fill(comment);
+    const commentCreatedAt = Date.parse(await readFile(clock, 'utf8'));
     await spectator.getByRole('button', { name: 'Post comment' }).click();
     await spectator.getByText(comment, { exact: true }).waitFor();
     assert.equal(await spectator.getByRole('button', { name: 'Submit ballot' }).count(), 0);
 
-    let timestamp;
     await t.test('the new comment displays its creation time', async () => {
-        timestamp = await commentTimestamp(spectator);
+        await assertCommentTimestamp(spectator, commentCreatedAt);
     });
+    await writeFile(clock, new Date(commentCreatedAt + 3 * 60_000).toISOString());
     await spectator.reload();
     await spectator.getByText(comment, { exact: true }).waitFor();
-    await t.test('the comment timestamp persists after reload', async () => {
-        const afterReload = await commentTimestamp(spectator);
-        assert.equal(afterReload, timestamp);
+    await t.test('the comment still displays its original creation time three minutes later', async () => {
+        await assertCommentTimestamp(spectator, commentCreatedAt);
     });
 
     for (const [page, take] of [[opponent, 2], [challenger, 3], [opponent, 4]]) {
@@ -135,6 +135,7 @@ test('a challenge becomes a public, playable and scored battle', { timeout: 90_0
         await spectator.getByRole('button', { name: `Play take ${take}`, exact: true }).waitFor();
         assert.equal(spectator.url(), battleUrl);
     }
+    const fourthTakeAt = Date.parse(await readFile(clock, 'utf8'));
 
     await spectator.getByText('Voting open', { exact: true }).waitFor();
     assert.ok(await spectator.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
@@ -167,7 +168,7 @@ test('a challenge becomes a public, playable and scored battle', { timeout: 90_0
     await spectator.getByText('Your ballot is recorded.', { exact: true }).waitFor();
     assert.equal(await spectator.getByRole('heading', { name: 'Battle result' }).count(), 0);
 
-    await writeFile(clock, '2030-01-08T12:00:01Z');
+    await writeFile(clock, new Date(fourthTakeAt + 7 * 24 * 60 * 60_000 + 1000).toISOString());
     await spectator.reload();
     assert.equal(spectator.url(), battleUrl);
     await spectator.getByText('Voting closed', { exact: true }).waitFor();
@@ -211,7 +212,7 @@ test('a challenge becomes a public, playable and scored battle', { timeout: 90_0
     });
 });
 
-async function commentTimestamp(page) {
+async function assertCommentTimestamp(page, createdAt) {
     const discussion = page.getByRole('region', { name: 'Discussion' });
     const entry = discussion.getByRole('listitem').filter({ hasText: comment });
     const time = entry.locator('time[datetime]');
@@ -219,8 +220,7 @@ async function commentTimestamp(page) {
     assert.ok((await time.innerText()).trim(), 'The timestamp has a readable label');
     const timestamp = await time.getAttribute('datetime');
     assert.match(timestamp, /T.*(?:Z|[+-]\d{2}:\d{2})$/);
-    assert.equal(Date.parse(timestamp), Date.parse(start), 'The datetime matches the comment creation time');
-    return timestamp;
+    assert.equal(Date.parse(timestamp), createdAt, 'The datetime matches the original comment creation time');
 }
 
 function playerSides(page) {
