@@ -8,11 +8,12 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
+use Tests\Support\InteractsWithAudio;
 use Tests\TestCase;
 
 class GuitarBattleTest extends TestCase
 {
-    use RefreshDatabase;
+    use InteractsWithAudio, RefreshDatabase;
 
     private User $challenger;
 
@@ -48,10 +49,132 @@ class GuitarBattleTest extends TestCase
         }
     }
 
+    public function test_only_the_challenged_guitarist_can_accept_or_decline(): void
+    {
+        $battle = $this->issueChallenge();
+        auth()->logout();
+
+        foreach (['accept', 'decline'] as $decision) {
+            $this->postJson("/battles/{$battle}/{$decision}")->assertUnauthorized();
+
+            foreach ([$this->challenger, $this->voter] as $guitarist) {
+                $this->actingAs($guitarist)->postJson("/battles/{$battle}/{$decision}")
+                    ->assertForbidden();
+            }
+
+            auth()->logout();
+        }
+
+        $this->publicBattle($battle)->assertJsonPath('data.status', 'pending');
+    }
+
+    public function test_pending_and_declined_challenges_cannot_receive_takes(): void
+    {
+        $battle = $this->issueChallenge();
+
+        foreach ([$this->challenger, $this->challenged] as $guitarist) {
+            $this->submit($battle, $guitarist, 1)->assertConflict();
+        }
+
+        $this->actingAs($this->challenged)->postJson("/battles/{$battle}/decline")
+            ->assertOk()
+            ->assertJsonPath('data.status', 'declined');
+
+        $this->postJson("/battles/{$battle}/accept")->assertConflict();
+        foreach ([$this->challenger, $this->challenged] as $guitarist) {
+            $this->submit($battle, $guitarist, 1)->assertConflict();
+        }
+
+        $this->publicBattle($battle)
+            ->assertJsonPath('data.status', 'declined')
+            ->assertJsonCount(0, 'data.submissions');
+    }
+
+    public function test_accepting_again_cannot_reset_an_existing_take_or_turn(): void
+    {
+        $battle = $this->issueChallenge();
+        $this->acceptChallenge($battle);
+        $this->submit($battle, $this->challenger, 1)->assertCreated();
+
+        $this->actingAs($this->challenged)->postJson("/battles/{$battle}/accept")->assertConflict();
+
+        $page = $this->publicBattle($battle)
+            ->assertJsonPath('data.status', 'in_progress')
+            ->assertJsonCount(1, 'data.submissions')
+            ->assertJsonPath('data.next_turn.guitarist_id', $this->challenged->id)
+            ->assertJsonPath('data.next_turn.round', 1);
+
+        $this->assertPlayableAudio($page->json('data.submissions.0.audio_url'), 1);
+        $this->submit($battle, $this->challenged, 1, 2)->assertCreated();
+    }
+
+    public function test_a_battle_from_challenge_to_public_result(): void
+    {
+        $this->travelTo(Carbon::parse('2030-01-01 12:00:00', 'UTC'));
+        $battle = $this->issueChallenge();
+        $this->acceptChallenge($battle);
+        $this->publicBattle($battle)
+            ->assertJsonPath('data.status', 'in_progress')
+            ->assertJsonPath('data.next_turn.guitarist_id', $this->challenger->id)
+            ->assertJsonPath('data.next_turn.round', 1);
+
+        $turns = [
+            [$this->challenger, 1],
+            [$this->challenged, 1],
+            [$this->challenger, 2],
+            [$this->challenged, 2],
+        ];
+
+        foreach ($turns as $index => [$guitarist, $round]) {
+            $this->submit($battle, $guitarist, $round, $index + 1)->assertCreated();
+            $page = $this->publicBattle($battle)
+                ->assertJsonCount($index + 1, 'data.submissions')
+                ->assertJsonPath("data.submissions.{$index}.guitarist_id", $guitarist->id)
+                ->assertJsonPath("data.submissions.{$index}.round", $round);
+
+            $this->assertPlayableAudio($page->json("data.submissions.{$index}.audio_url"), $index + 1);
+
+            $next = $turns[$index + 1] ?? null;
+            if ($next) {
+                $page->assertJsonPath('data.status', 'in_progress')
+                    ->assertJsonPath('data.next_turn.guitarist_id', $next[0]->id)
+                    ->assertJsonPath('data.next_turn.round', $next[1]);
+            } else {
+                $page->assertJsonPath('data.status', 'voting');
+                $this->assertNull($page->json('data.result'));
+            }
+
+            if ($index === 0) {
+                $this->actingAs($this->voter)
+                    ->postJson("/battles/{$battle}/comments", ['body' => 'Loved that phrasing.'])
+                    ->assertCreated();
+
+                auth()->logout();
+                $this->getJson("/battles/{$battle}/comments")
+                    ->assertOk()
+                    ->assertJsonPath('data.0.body', 'Loved that phrasing.')
+                    ->assertJsonPath('data.0.author.username', $this->voter->username);
+            }
+        }
+
+        $this->vote($battle, $this->voter)->assertCreated();
+        $this->assertNull($this->publicBattle($battle)->json('data.result'));
+
+        $this->travel(7)->days();
+        $this->publicBattle($battle)
+            ->assertJsonPath('data.status', 'concluded')
+            ->assertJsonPath('data.result.outcome', 'winner')
+            ->assertJsonPath('data.result.winner_id', $this->challenged->id);
+
+        $this->getJson("/battles/{$battle}/comments")
+            ->assertOk()
+            ->assertJsonPath('data.0.body', 'Loved that phrasing.');
+    }
+
     public function test_a_new_challenge_immediately_has_its_own_comment_section(): void
     {
-        $battle = $this->challenge();
-        $otherBattle = $this->challenge($this->voter);
+        $battle = $this->issueChallenge();
+        $otherBattle = $this->issueChallenge($this->voter);
 
         $this->getJson("/battles/{$battle}/comments")
             ->assertOk()
@@ -78,7 +201,8 @@ class GuitarBattleTest extends TestCase
 
     public function test_posting_a_battle_comment_requires_a_signed_in_guitarist_and_a_message(): void
     {
-        $battle = $this->challenge();
+        $battle = $this->issueChallenge();
+        $this->acceptChallenge($battle);
         auth()->logout();
 
         $this->postJson("/battles/{$battle}/comments", ['body' => 'Good luck!'])
@@ -98,31 +222,40 @@ class GuitarBattleTest extends TestCase
             ->assertJsonPath('data.0.body', 'Good luck!');
     }
 
-    public function test_a_battle_accepts_exactly_four_submissions_in_turn_order(): void
+    public function test_rejected_submissions_preserve_the_turn_and_the_original_takes(): void
     {
-        $battle = $this->challenge();
+        $battle = $this->issueChallenge();
+        $this->acceptChallenge($battle);
 
-        $this->submit($battle, $this->voter, 1)->assertForbidden();
-        $this->submit($battle, $this->challenged, 1)->assertConflict();
-        $this->submit($battle, $this->challenger, 2)->assertConflict();
+        $this->submit($battle, $this->voter, 1, 99)->assertForbidden();
+        $this->submit($battle, $this->challenged, 1, 99)->assertConflict();
+        $this->submit($battle, $this->challenger, 2, 99)->assertConflict();
+        $this->publicBattle($battle)
+            ->assertJsonCount(0, 'data.submissions')
+            ->assertJsonPath('data.next_turn.guitarist_id', $this->challenger->id)
+            ->assertJsonPath('data.next_turn.round', 1);
 
         $this->submit($battle, $this->challenger, 1)->assertCreated();
-        $this->submit($battle, $this->challenger, 1)->assertConflict();
-        $this->submit($battle, $this->challenger, 2)->assertConflict();
-        $this->submit($battle, $this->challenged, 2)->assertConflict();
+        $original = $this->publicBattle($battle)->json('data.submissions.0.audio_url');
 
-        $this->submit($battle, $this->challenged, 1)->assertCreated();
-        $this->submit($battle, $this->challenged, 2)->assertConflict();
-        $this->submit($battle, $this->challenger, 2)->assertCreated();
-        $this->getJson("/battles/{$battle}")
-            ->assertOk()
-            ->assertJsonPath('data.status', 'in_progress');
+        $this->submit($battle, $this->challenger, 1, 99)->assertConflict();
+        $this->submit($battle, $this->challenger, 2, 99)->assertConflict();
+        $this->submit($battle, $this->challenged, 2, 99)->assertConflict();
 
-        $this->submit($battle, $this->challenged, 2)->assertCreated();
-        $this->submit($battle, $this->challenged, 2)->assertConflict();
+        $page = $this->publicBattle($battle)
+            ->assertJsonCount(1, 'data.submissions')
+            ->assertJsonPath('data.next_turn.guitarist_id', $this->challenged->id)
+            ->assertJsonPath('data.next_turn.round', 1);
+        $this->assertPlayableAudio($original, 1);
+        $this->assertPlayableAudio($page->json('data.submissions.0.audio_url'), 1);
 
-        $this->getJson("/battles/{$battle}")
-            ->assertOk()
+        $this->submit($battle, $this->challenged, 1, 2)->assertCreated();
+        $this->submit($battle, $this->challenged, 2, 99)->assertConflict();
+        $this->submit($battle, $this->challenger, 2, 3)->assertCreated();
+        $this->submit($battle, $this->challenged, 2, 4)->assertCreated();
+        $this->submit($battle, $this->challenged, 2, 99)->assertConflict();
+
+        $page = $this->publicBattle($battle)
             ->assertJsonPath('data.status', 'voting')
             ->assertJsonCount(4, 'data.submissions')
             ->assertJsonPath('data.submissions.*.round', [1, 1, 2, 2])
@@ -132,27 +265,38 @@ class GuitarBattleTest extends TestCase
                 $this->challenger->id,
                 $this->challenged->id,
             ]);
+
+        for ($index = 0; $index < 4; $index++) {
+            $this->assertPlayableAudio($page->json("data.submissions.{$index}.audio_url"), $index + 1);
+        }
     }
 
     public function test_a_turn_requires_an_audio_file_and_rejected_uploads_do_not_consume_the_turn(): void
     {
-        $battle = $this->challenge();
+        $battle = $this->issueChallenge();
+        $this->acceptChallenge($battle);
 
         $this->actingAs($this->challenger)
             ->post("/battles/{$battle}/submissions", ['round' => 1], ['Accept' => 'application/json'])
             ->assertUnprocessable()
             ->assertJsonValidationErrors('audio');
 
-        $this->submit($battle, $this->challenger, 1, UploadedFile::fake()->createWithContent('notes.txt', 'Chords'))
+        $this->submit($battle, $this->challenger, 1, audio: UploadedFile::fake()->createWithContent('notes.txt', 'Chords'))
             ->assertUnprocessable()
             ->assertJsonValidationErrors('audio');
+
+        $this->publicBattle($battle)
+            ->assertJsonCount(0, 'data.submissions')
+            ->assertJsonPath('data.next_turn.guitarist_id', $this->challenger->id)
+            ->assertJsonPath('data.next_turn.round', 1);
 
         $this->submit($battle, $this->challenger, 1)->assertCreated();
     }
 
     public function test_only_other_signed_in_guitarists_can_vote_during_the_voting_phase(): void
     {
-        $battle = $this->challenge();
+        $battle = $this->issueChallenge();
+        $this->acceptChallenge($battle);
 
         $this->vote($battle, $this->voter)->assertConflict();
         $this->finishPerformances($battle);
@@ -169,7 +313,8 @@ class GuitarBattleTest extends TestCase
 
     public function test_a_ballot_requires_all_five_skills_and_each_pick_must_be_a_participant(): void
     {
-        $battle = $this->challenge();
+        $battle = $this->issueChallenge();
+        $this->acceptChallenge($battle);
         $this->finishPerformances($battle);
 
         $ballot = $this->ballot();
@@ -192,7 +337,8 @@ class GuitarBattleTest extends TestCase
     {
         $start = Carbon::parse('2030-01-01 12:00:00', 'UTC');
         $this->travelTo($start);
-        $battle = $this->challenge();
+        $battle = $this->issueChallenge();
+        $this->acceptChallenge($battle);
 
         $finalTurn = $start->copy()->addDays(3);
         $this->travelTo($finalTurn);
@@ -218,13 +364,16 @@ class GuitarBattleTest extends TestCase
     public function test_battle_filters_use_the_current_status_without_a_job_or_detail_page_visit(): void
     {
         $this->travelTo(Carbon::parse('2030-01-01 12:00:00', 'UTC'));
-        $concluded = $this->challenge();
+        $concluded = $this->issueChallenge();
+        $this->acceptChallenge($concluded);
         $this->finishPerformances($concluded);
 
         $this->travel(7)->days();
-        $inProgress = $this->challenge();
+        $inProgress = $this->issueChallenge();
+        $this->acceptChallenge($inProgress);
         // Use another opponent so an implementation may restrict repeat active challenges.
-        $voting = $this->challenge($this->voter);
+        $voting = $this->issueChallenge($this->voter);
+        $this->acceptChallenge($voting, $this->voter);
         $this->finishPerformances($voting, $this->voter);
         auth()->logout();
 
@@ -237,13 +386,170 @@ class GuitarBattleTest extends TestCase
         }
     }
 
-    private function challenge(?User $opponent = null): int
+    public function test_results_count_category_picks_equally_and_stay_stable_after_closing(): void
+    {
+        $this->travelTo(Carbon::parse('2030-01-01 12:00:00', 'UTC'));
+        $battle = $this->issueChallenge();
+        $this->acceptChallenge($battle);
+        $this->finishPerformances($battle);
+
+        $secondVoter = User::factory()->create(['username' => 'second-listener']);
+        $thirdVoter = User::factory()->create(['username' => 'third-listener']);
+
+        // The challenger leads on two ballots, but the opponent wins the picks 9 to 6.
+        $narrowChallengerBallot = array_replace($this->ballot(), ['response' => $this->challenger->id]);
+        $this->vote($battle, $this->voter, $narrowChallengerBallot)->assertCreated();
+        $this->vote($battle, $secondVoter, $narrowChallengerBallot)->assertCreated();
+        $this->vote($battle, $thirdVoter, array_fill_keys(array_keys($this->ballot()), $this->challenged->id))
+            ->assertCreated();
+
+        $open = $this->publicBattle($battle)->assertJsonPath('data.status', 'voting');
+        $this->assertNull($open->json('data.result'));
+
+        $this->travel(7)->days();
+        $closed = $this->publicBattle($battle)
+            ->assertJsonPath('data.status', 'concluded')
+            ->assertJsonPath('data.result.outcome', 'winner')
+            ->assertJsonPath('data.result.winner_id', $this->challenged->id);
+
+        $this->travel(1)->days();
+        $this->assertSame($closed->json('data.result'), $this->publicBattle($battle)->json('data.result'));
+    }
+
+    public function test_equal_category_pick_totals_conclude_as_a_draw(): void
+    {
+        $battle = $this->issueChallenge();
+        $this->acceptChallenge($battle);
+        $this->finishPerformances($battle);
+        $otherVoter = User::factory()->create(['username' => 'other-listener']);
+        $skills = array_keys($this->ballot());
+
+        $this->vote($battle, $this->voter, array_fill_keys($skills, $this->challenger->id))->assertCreated();
+        $this->vote($battle, $otherVoter, array_fill_keys($skills, $this->challenged->id))->assertCreated();
+
+        $this->travel(7)->days();
+        $this->publicBattle($battle)
+            ->assertJsonPath('data.status', 'concluded')
+            ->assertJsonPath('data.result.outcome', 'draw')
+            ->assertJsonPath('data.result.winner_id', null);
+    }
+
+    public function test_a_battle_without_ballots_concludes_with_no_votes(): void
+    {
+        $battle = $this->issueChallenge();
+        $this->acceptChallenge($battle);
+        $this->finishPerformances($battle);
+
+        $this->travel(7)->days();
+
+        $this->publicBattle($battle)
+            ->assertJsonPath('data.status', 'concluded')
+            ->assertJsonPath('data.result.outcome', 'no_votes')
+            ->assertJsonPath('data.result.winner_id', null);
+    }
+
+    public function test_completed_battle_appears_with_its_result_and_link_on_both_profiles(): void
+    {
+        $battle = $this->completeBattle();
+        $result = $this->publicBattle($battle)->json('data.result');
+
+        $this->assertBattleOnProfile($this->challenger->username, $battle, $result);
+        $this->assertBattleOnProfile($this->challenged->username, $battle, $result);
+    }
+
+    public function test_profile_deletion_removes_standalone_audio_but_preserves_the_completed_battle(): void
+    {
+        $battle = $this->completeBattle();
+        $handle = $this->challenged->username;
+        $profile = "/guitarists/{$handle}";
+
+        $recording = $this->actingAs($this->challenged)
+            ->post("{$profile}/recordings", [
+                'title' => 'Solo outside the battle',
+                'audio' => $this->wavUpload(20),
+            ], ['Accept' => 'application/json'])
+            ->assertCreated();
+
+        $standaloneUrl = $recording->json('data.audio_url');
+        $before = $this->publicBattle($battle)
+            ->assertJsonPath('data.participants.challenged.username', $handle)
+            ->assertJsonPath('data.participants.challenged.profile_url', $profile)
+            ->assertJsonCount(4, 'data.submissions');
+        $result = $before->json('data.result');
+        $this->assertPlayableAudio($standaloneUrl, 20);
+
+        $this->actingAs($this->challenger)->deleteJson($profile)->assertForbidden();
+        $this->actingAs($this->challenged)->deleteJson($profile)->assertNoContent();
+
+        $after = $this->publicBattle($battle)
+            ->assertJsonPath('data.status', 'concluded')
+            ->assertJsonStructure(['data' => ['participants' => ['challenged' => ['username', 'profile_url']]]])
+            ->assertJsonPath('data.participants.challenged.username', $handle)
+            ->assertJsonPath('data.participants.challenged.profile_url', null)
+            ->assertJsonCount(4, 'data.submissions');
+        $this->assertSame($result, $after->json('data.result'));
+        $this->getJson($profile)->assertNotFound();
+        $this->get($standaloneUrl)->assertNotFound();
+
+        for ($index = 0; $index < 4; $index++) {
+            $this->assertPlayableAudio($after->json("data.submissions.{$index}.audio_url"), $index + 1);
+        }
+
+        $this->assertBattleOnProfile($this->challenger->username, $battle, $result);
+    }
+
+    private function completeBattle(): int
+    {
+        $this->travelTo(Carbon::parse('2030-01-01 12:00:00', 'UTC'));
+        $battle = $this->issueChallenge();
+        $this->acceptChallenge($battle);
+        $this->finishPerformances($battle);
+        $this->vote($battle, $this->voter)->assertCreated();
+        $this->travel(7)->days();
+
+        $this->publicBattle($battle)
+            ->assertJsonPath('data.status', 'concluded')
+            ->assertJsonPath('data.result.outcome', 'winner')
+            ->assertJsonPath('data.result.winner_id', $this->challenged->id);
+
+        return $battle;
+    }
+
+    private function assertBattleOnProfile(string $handle, int $battle, array $result): void
+    {
+        $profile = $this->getJson("/guitarists/{$handle}")
+            ->assertOk()
+            ->assertJsonCount(1, 'data.completed_battles')
+            ->assertJsonPath('data.completed_battles.0.id', $battle)
+            ->assertJsonPath('data.completed_battles.0.url', "/battles/{$battle}");
+
+        $this->assertSame($result, $profile->json('data.completed_battles.0.result'));
+    }
+
+    private function publicBattle(int $battle): TestResponse
+    {
+        auth()->logout();
+        $this->assertGuest();
+
+        return $this->getJson("/battles/{$battle}")->assertOk();
+    }
+
+    private function issueChallenge(?User $opponent = null): int
     {
         return $this->actingAs($this->challenger)
             ->postJson('/battles', ['opponent_username' => ($opponent ?? $this->challenged)->username])
             ->assertCreated()
-            ->assertJsonPath('data.status', 'in_progress')
+            ->assertJsonPath('data.status', 'pending')
             ->json('data.id');
+    }
+
+    private function acceptChallenge(int $battle, ?User $opponent = null): void
+    {
+        $opponent ??= $this->challenged;
+
+        $this->actingAs($opponent)->postJson("/battles/{$battle}/accept")
+            ->assertOk()
+            ->assertJsonPath('data.status', 'in_progress');
     }
 
     private function finishPerformances(int $battle, ?User $opponent = null): void
@@ -251,32 +557,28 @@ class GuitarBattleTest extends TestCase
         $opponent ??= $this->challenged;
 
         $this->submit($battle, $this->challenger, 1)->assertCreated();
-        $this->submit($battle, $opponent, 1)->assertCreated();
-        $this->submit($battle, $this->challenger, 2)->assertCreated();
-        $this->submit($battle, $opponent, 2)->assertCreated();
+        $this->submit($battle, $opponent, 1, 2)->assertCreated();
+        $this->submit($battle, $this->challenger, 2, 3)->assertCreated();
+        $this->submit($battle, $opponent, 2, 4)->assertCreated();
     }
 
     private function submit(
         int $battle,
         User $guitarist,
         int $round,
+        int $sample = 1,
         ?UploadedFile $audio = null,
     ): TestResponse {
-        // A short mono PCM WAV with a valid header and 800 samples.
-        $samples = str_repeat("\0", 1600);
-        $wav = pack('a4Va4a4VvvVVvva4V', 'RIFF', 36 + strlen($samples), 'WAVE',
-            'fmt ', 16, 1, 1, 8000, 16000, 2, 16, 'data', strlen($samples)).$samples;
-
         return $this->actingAs($guitarist)->post("/battles/{$battle}/submissions", [
             'round' => $round,
-            'audio' => $audio ?? UploadedFile::fake()->createWithContent('take.wav', $wav),
+            'audio' => $audio ?? $this->wavUpload($sample),
         ], ['Accept' => 'application/json']);
     }
 
-    private function vote(int $battle, User $guitarist): TestResponse
+    private function vote(int $battle, User $guitarist, ?array $skills = null): TestResponse
     {
         return $this->actingAs($guitarist)
-            ->postJson("/battles/{$battle}/votes", ['skills' => $this->ballot()]);
+            ->postJson("/battles/{$battle}/votes", ['skills' => $skills ?? $this->ballot()]);
     }
 
     private function ballot(): array

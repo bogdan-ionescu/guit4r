@@ -2,16 +2,20 @@
 
 namespace Tests\Feature;
 
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Testing\TestResponse;
 use Laravel\Socialite\Contracts\Provider;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as GoogleUser;
+use Tests\Support\InteractsWithAudio;
 use Tests\TestCase;
 
 class GuitaristSignupTest extends TestCase
 {
-    use RefreshDatabase;
+    use InteractsWithAudio, RefreshDatabase;
 
     public function test_email_signup_reserves_a_username_and_immediately_publishes_a_profile(): void
     {
@@ -62,8 +66,8 @@ class GuitaristSignupTest extends TestCase
         ]);
 
         $provider = $this->mock(Provider::class);
-        $provider->shouldReceive('redirect')->once()->andReturn(redirect()->away($authorizationUrl));
-        $provider->shouldReceive('user')->twice()->andReturn($googleUser);
+        $provider->shouldReceive('redirect')->andReturn(redirect()->away($authorizationUrl));
+        $provider->shouldReceive('user')->andReturn($googleUser);
         Socialite::shouldReceive('driver')->with('google')->andReturn($provider);
 
         $this->get('/auth/google/redirect')->assertRedirect($authorizationUrl);
@@ -88,6 +92,8 @@ class GuitaristSignupTest extends TestCase
             ->assertRedirect('/guitarists/fretpilot');
 
         $this->assertSame($guitaristId, Auth::id());
+        $provider->shouldHaveReceived('redirect')->once();
+        $provider->shouldHaveReceived('user')->twice();
     }
 
     public function test_google_signup_shares_the_email_signup_username_registry(): void
@@ -102,7 +108,7 @@ class GuitaristSignupTest extends TestCase
             'email' => 'another@example.test',
         ]);
         $provider = $this->mock(Provider::class);
-        $provider->shouldReceive('user')->once()->andReturn($googleUser);
+        $provider->shouldReceive('user')->andReturn($googleUser);
         Socialite::shouldReceive('driver')->with('google')->andReturn($provider);
 
         $this->get('/auth/google/callback?code=test-code&state=test-state')
@@ -113,6 +119,88 @@ class GuitaristSignupTest extends TestCase
             ->assertJsonValidationErrors('username');
 
         $this->postJson('/onboarding/username', ['username' => 'another'])
+            ->assertCreated();
+
+        $provider->shouldHaveReceived('user')->once();
+    }
+
+    public function test_a_profile_owner_can_publish_manage_and_share_a_standalone_recording(): void
+    {
+        Storage::fake(config('filesystems.default'));
+        $owner = User::factory()->create(['username' => 'fretpilot']);
+        $other = User::factory()->create(['username' => 'another']);
+        $profile = "/guitarists/{$owner->username}";
+
+        $recording = $this->publishRecording($owner, 'Original solo', 21)
+            ->assertJsonPath('data.title', 'Original solo');
+        $recordingId = $recording->json('data.id');
+        $recordingPath = "{$profile}/recordings/{$recordingId}";
+
+        Auth::logout();
+        $mediaUrl = $this->getJson($profile)
+            ->assertOk()
+            ->assertJsonCount(1, 'data.recordings')
+            ->assertJsonPath('data.recordings.0.id', $recordingId)
+            ->assertJsonPath('data.recordings.0.title', 'Original solo')
+            ->json('data.recordings.0.audio_url');
+        $this->assertPlayableAudio($mediaUrl, 21);
+
+        $this->patchJson($recordingPath, ['title' => 'Guest edit'])->assertUnauthorized();
+        $this->deleteJson($recordingPath)->assertUnauthorized();
+
+        $this->actingAs($other)->post("{$profile}/recordings", [
+            'title' => 'Someone else’s upload',
+            'audio' => $this->wavUpload(22),
+        ], ['Accept' => 'application/json'])->assertForbidden();
+        $this->patchJson($recordingPath, ['title' => 'Someone else’s edit'])->assertForbidden();
+        $this->deleteJson($recordingPath)->assertForbidden();
+
+        Auth::logout();
+        $this->getJson($profile)
+            ->assertOk()
+            ->assertJsonCount(1, 'data.recordings')
+            ->assertJsonPath('data.recordings.0.title', 'Original solo');
+        $this->assertPlayableAudio($mediaUrl, 21);
+
+        $this->actingAs($owner)->patchJson($recordingPath, ['title' => 'Renamed solo'])
+            ->assertOk();
+        Auth::logout();
+        $this->getJson($profile)
+            ->assertOk()
+            ->assertJsonPath('data.recordings.0.title', 'Renamed solo');
+
+        $this->actingAs($owner)->deleteJson($recordingPath)->assertNoContent();
+        Auth::logout();
+        $this->getJson($profile)->assertOk()->assertJsonCount(0, 'data.recordings');
+        $this->get($mediaUrl)->assertNotFound();
+    }
+
+    public function test_a_standalone_catalog_can_grow_without_replacing_earlier_recordings(): void
+    {
+        Storage::fake(config('filesystems.default'));
+        $owner = User::factory()->create(['username' => 'fretpilot']);
+        $recordings = [];
+
+        for ($take = 1; $take <= 26; $take++) {
+            $recordings[$take] = $this->publishRecording($owner, "Solo {$take}", $take)
+                ->assertJsonStructure(['data' => ['id', 'audio_url']])
+                ->json('data');
+        }
+
+        Auth::logout();
+
+        $this->assertCount(26, array_unique(array_column($recordings, 'id')));
+        $this->assertPlayableAudio($recordings[1]['audio_url'], 1);
+        $this->assertPlayableAudio($recordings[26]['audio_url'], 26);
+    }
+
+    private function publishRecording(User $owner, string $title, int $sample): TestResponse
+    {
+        return $this->actingAs($owner)
+            ->post("/guitarists/{$owner->username}/recordings", [
+                'title' => $title,
+                'audio' => $this->wavUpload($sample),
+            ], ['Accept' => 'application/json'])
             ->assertCreated();
     }
 
