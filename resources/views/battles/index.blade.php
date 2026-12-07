@@ -3,60 +3,84 @@
 @section('title', 'Battles')
 
 @section('content')
-    <div class="directory">
-        <section>
-            <header class="section-header directory-header">
-                <h1>Guitar battles</h1>
-                <p>Challenge a guitarist, trade two rounds of takes, and hear how the matchup plays out.</p>
-            </header>
+    <header class="section-header directory-header battle-directory-header">
+        <h1>Guitar battles</h1>
+        <button class="button button-primary" type="button" aria-expanded="false" aria-controls="challenge-panel" data-challenge-toggle>
+            Challenge a guitarist
+        </button>
+    </header>
 
-            <form method="get" action="{{ route('battles.index') }}" class="filters">
-                <label for="battle-status">Status</label>
-                <select id="battle-status" name="status">
-                    <option value="">All battles</option>
-                    @foreach ($statuses as $value => $label)
-                        <option value="{{ $value }}" @selected($status === $value)>{{ $label }}</option>
-                    @endforeach
-                </select>
-                <button class="button button-secondary" type="submit">Filter</button>
+    <section class="panel challenge-panel" id="challenge-panel" aria-label="Challenge a guitarist" hidden>
+        @if (filled(auth()->user()?->username))
+            <form method="post" action="{{ url('/battles') }}" class="stack" data-submit="challenge">
+                @csrf
+                <div class="form-errors" data-errors role="alert" tabindex="-1" hidden></div>
+                <div class="field">
+                    <label for="opponent-username">Opponent username</label>
+                    <input id="opponent-username" name="opponent_username" autocapitalize="none" spellcheck="false" maxlength="32" placeholder="e.g. stringpilot" required>
+                </div>
+                <button class="button button-primary" type="submit">Send challenge</button>
             </form>
+        @else
+            <p class="muted">Sign in with a guitarist profile to start a battle.</p>
+            <a class="button button-primary" href="{{ route('login') }}">Sign in to challenge</a>
+        @endif
+    </section>
 
-            <ul class="battle-list">
-                @forelse ($battles as $battle)
-                    @php($state = $battle->statusAt($time))
-                    <li class="battle-list-item">
-                        <a href="{{ route('battles.show', $battle) }}">{{ '@'.$battle->challenger->username }} vs {{ '@'.$battle->challenged->username }}</a>
-                        <span class="status status-{{ $state }}">{{ $statuses[$state] }}</span>
-                    </li>
-                @empty
-                    <li class="empty">No battles match this view.</li>
-                @endforelse
-            </ul>
-            @if ($battles->hasPages())
-                <nav aria-label="Battle pages" class="pagination">
-                    @if ($battles->previousPageUrl()) <a class="button button-secondary" href="{{ $battles->previousPageUrl() }}">Previous</a> @endif
-                    <span>Page {{ $battles->currentPage() }} of {{ $battles->lastPage() }}</span>
-                    @if ($battles->nextPageUrl()) <a class="button button-secondary" href="{{ $battles->nextPageUrl() }}">Next</a> @endif
-                </nav>
-            @endif
+    @if ($featured)
+        @php
+            $state = $featured->statusAt($time);
+        @endphp
+        <section class="directory-header" aria-labelledby="featured-battle-title">
+            <h2 class="section-title" id="featured-battle-title">Featured battle</h2>
+            <a class="panel featured-battle" href="{{ route('battles.show', $featured) }}"
+                aria-label="{{ '@'.$featured->challenger->username.' vs @'.$featured->challenged->username }}"
+                aria-describedby="featured-battle-status">
+                <span class="status status-{{ $state }}" id="featured-battle-status">{{ $statuses[$state] }}</span>
+                <x-battle-matchup :challenger="$featured->challenger" :opponent="$featured->challenged" :featured="true" />
+            </a>
         </section>
+    @endif
 
-        <aside class="panel challenge-panel" aria-labelledby="challenge-title">
-            <h2 id="challenge-title">Issue a challenge</h2>
-            @if (filled(auth()->user()?->username))
-                <form method="post" action="{{ url('/battles') }}" class="stack" data-submit="challenge">
-                    @csrf
-                    <div class="form-errors" data-errors role="alert" tabindex="-1" hidden></div>
-                    <div class="field">
-                        <label for="opponent-username">Opponent username</label>
-                        <input id="opponent-username" name="opponent_username" autocapitalize="none" spellcheck="false" maxlength="32" placeholder="e.g. stringpilot" required>
-                    </div>
-                    <button class="button button-primary" type="submit">Send challenge</button>
-                </form>
-            @else
-                <p class="muted">Sign in with a guitarist profile to start a battle.</p>
-                <a class="button button-primary" href="{{ route('login') }}">Sign in to challenge</a>
-            @endif
-        </aside>
-    </div>
+    <section aria-labelledby="all-battles-title">
+        <h2 class="section-title" id="all-battles-title">All battles</h2>
+        <nav class="filters" aria-label="Filter battles by status">
+            @foreach (['' => 'All', ...$statuses] as $value => $label)
+                <a class="button {{ $status === $value ? 'button-primary' : 'button-secondary' }}"
+                    href="{{ route('battles.index', $value === '' ? [] : ['status' => $value]) }}"
+                    @if ($status === $value) aria-current="page" @endif>{{ $label }}</a>
+            @endforeach
+        </nav>
+
+        <ul class="battle-list" aria-labelledby="all-battles-title">
+            @forelse ($battles as $battle)
+                @php
+                    $state = $battle->statusAt($time);
+                    $voteCount = $state === \App\Models\Battle::CONCLUDED ? $battle->ballots_count : null;
+                @endphp
+                <li>
+                    <a class="panel battle-list-item" href="{{ route('battles.show', $battle) }}"
+                        aria-label="{{ '@'.$battle->challenger->username.' vs @'.$battle->challenged->username }}"
+                        aria-describedby="battle-{{ $battle->id }}-status battle-{{ $battle->id }}-stats">
+                        <span class="status status-{{ $state }}" id="battle-{{ $battle->id }}-status">{{ $statuses[$state] }}</span>
+                        <x-battle-matchup :challenger="$battle->challenger" :opponent="$battle->challenged" />
+                        <span class="battle-stats muted" id="battle-{{ $battle->id }}-stats">
+                            <span>{{ $battle->submissions_count }}/4 takes</span>
+                            · <span>{{ $battle->comments_count }} {{ Str::plural('comment', $battle->comments_count) }}</span>
+                            · <span>{{ $voteCount ?? '—' }} {{ Str::plural('vote', $voteCount ?? 0) }}</span>
+                        </span>
+                    </a>
+                </li>
+            @empty
+                <li class="empty">No battles match this view.</li>
+            @endforelse
+        </ul>
+        @if ($battles->hasPages())
+            <nav aria-label="Battle pages" class="pagination">
+                @if ($battles->previousPageUrl()) <a class="button button-secondary" href="{{ $battles->previousPageUrl() }}">Previous</a> @endif
+                <span>Page {{ $battles->currentPage() }} of {{ $battles->lastPage() }}</span>
+                @if ($battles->nextPageUrl()) <a class="button button-secondary" href="{{ $battles->nextPageUrl() }}">Next</a> @endif
+            </nav>
+        @endif
+    </section>
 @endsection

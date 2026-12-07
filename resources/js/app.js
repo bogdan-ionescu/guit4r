@@ -101,3 +101,17 @@ for (const player of players) {
         updateLabel();
     });
 }
+
+const challengeToggle = document.querySelector('[data-challenge-toggle]');
+
+if (challengeToggle) {
+    const panel = document.getElementById(challengeToggle.getAttribute('aria-controls'));
+
+    challengeToggle.addEventListener('click', () => {
+        panel.hidden = !panel.hidden;
+        challengeToggle.setAttribute('aria-expanded', String(!panel.hidden));
+        if (!panel.hidden) {
+            panel.querySelector('input:not([type="hidden"]), a')?.focus();
+        }
+    });
+}

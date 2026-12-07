@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use DOMDocument;
-use DOMNode;
 use DOMXPath;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -407,10 +406,12 @@ class GuitarBattleTest extends TestCase
 
     public function test_battle_filters_use_the_current_status_without_a_job_or_detail_page_visit(): void
     {
+        $this->withoutVite();
         $this->travelTo(Carbon::parse('2030-01-01 12:00:00', 'UTC'));
         $concluded = $this->issueChallenge();
         $this->acceptChallenge($concluded);
         $this->finishPerformances($concluded);
+        $this->vote($concluded, $this->voter)->assertCreated();
 
         $this->travel(7)->days();
         $inProgress = $this->issueChallenge();
@@ -419,6 +420,9 @@ class GuitarBattleTest extends TestCase
         $voting = $this->issueChallenge($this->voter);
         $this->acceptChallenge($voting, $this->voter);
         $this->finishPerformances($voting, $this->voter);
+        $this->postJson("/battles/{$voting}/comments", ['body' => 'Good playing.'])->assertCreated();
+        $liveBallot = array_map(fn () => [$this->challenger->id => 4, $this->voter->id => 3], $this->ballot());
+        $this->vote($voting, $this->challenged, $liveBallot)->assertCreated();
         auth()->logout();
 
         foreach (['concluded' => $concluded, 'in_progress' => $inProgress, 'voting' => $voting] as $status => $battle) {
@@ -428,6 +432,30 @@ class GuitarBattleTest extends TestCase
                 ->assertJsonPath('data.0.id', $battle)
                 ->assertJsonPath('data.0.status', $status);
         }
+
+        $longHandle = User::factory()->create(['username' => 'listenerwithaverylongvoterhandle']);
+        $newest = $this->issueChallenge($longHandle);
+        $this->acceptChallenge($newest, $longHandle);
+        $this->finishPerformances($newest, $longHandle);
+        auth()->logout();
+
+        $homepage = $this->get('/battles', ['Accept' => 'text/html'])
+            ->assertOk()
+            ->assertSeeText('@'.$longHandle->username);
+        $xpath = $this->battleHtml($homepage);
+        $featured = $xpath->query("//*[@aria-labelledby='featured-battle-title']/a");
+        $this->assertCount(1, $featured);
+        $this->assertStringEndsWith("/battles/{$newest}", $featured->item(0)->getAttribute('href'));
+        $this->assertSame('4/4 takes · 0 comments · 1 vote', $xpath->evaluate("normalize-space(//*[@id='battle-{$concluded}-stats'])"));
+        $this->assertSame('0/4 takes · 0 comments · — votes', $xpath->evaluate("normalize-space(//*[@id='battle-{$inProgress}-stats'])"));
+        $this->assertSame('4/4 takes · 1 comment · — votes', $xpath->evaluate("normalize-space(//*[@id='battle-{$voting}-stats'])"));
+
+        $filtered = $this->get('/battles?status=concluded', ['Accept' => 'text/html'])
+            ->assertOk()
+            ->assertDontSeeText('Featured battle');
+        $rows = $this->battleHtml($filtered)->query("//ul[@aria-labelledby='all-battles-title']/li/a");
+        $this->assertCount(1, $rows);
+        $this->assertStringEndsWith("/battles/{$concluded}", $rows->item(0)->getAttribute('href'));
     }
 
     public function test_results_sum_scores_and_ignore_duplicate_ballots(): void
@@ -571,24 +599,43 @@ class GuitarBattleTest extends TestCase
             $back = $xpath->query("//a[normalize-space(.)='Back to battle' and @href='{$battleUrl}']");
             $this->assertCount(1, $back);
 
+            $tables = $xpath->query('//table');
+            $this->assertCount(1, $tables, 'All public ballots share one table.');
+            $table = $tables->item(0);
+            $this->assertCount(2, $xpath->query('./thead/tr', $table));
+            $groups = $xpath->query('./thead/tr[1]/th', $table);
+            $this->assertCount(3, $groups);
+            $this->assertSame('Voter', trim($groups->item(0)->textContent));
+            $this->assertSame('2', $groups->item(0)->getAttribute('rowspan'));
+
+            foreach ([$this->challenger, $this->challenged] as $index => $guitarist) {
+                $header = $groups->item($index + 1);
+                $this->assertSame('@'.$guitarist->username, trim($header->textContent));
+                $this->assertSame('6', $header->getAttribute('colspan'));
+            }
+
+            $columns = $xpath->query('./thead/tr[2]/th', $table);
+            $criteria = ['Precision', 'Rhythm', 'Phrasing', 'Originality', 'Response', 'Total'];
+            $this->assertSame(
+                [...$criteria, ...$criteria],
+                array_map(fn ($column) => $column->getAttribute('aria-label') ?: trim($column->textContent), iterator_to_array($columns)),
+            );
+
+            $this->assertCount(2, $xpath->query('./tbody/tr', $table));
             foreach ($ballots as [$voter, $scores, $subtotals]) {
-                $articles = $xpath->query("//article[.//*[self::h2 or self::h3 or self::h4][normalize-space(.)='@{$voter->username}']]");
-                $this->assertCount(1, $articles, "Missing scorecard for @{$voter->username}");
-                $article = $articles->item(0);
-                $columnHeaders = $xpath->query('(.//table//tr[th])[1]/th', $article);
-                $playerColumns = [];
+                $rows = $xpath->query("./tbody/tr[th[normalize-space(.)='@{$voter->username}']]", $table);
+                $this->assertCount(1, $rows, "Expected one row for @{$voter->username}.");
+                $cells = $xpath->query('./th | ./td', $rows->item(0));
+                $this->assertCount(13, $cells);
 
-                foreach ($columnHeaders as $header) {
-                    $playerColumns[] = trim($header->textContent);
+                $expected = ['@'.$voter->username];
+                foreach ([$challenger, $opponent] as $player) {
+                    foreach ($scores as $marks) {
+                        $expected[] = (string) $marks[$player];
+                    }
+                    $expected[] = (string) $subtotals[$player];
                 }
-
-                $this->assertContains('@'.$this->challenger->username, $playerColumns);
-                $this->assertContains('@'.$this->challenged->username, $playerColumns);
-
-                foreach ($scores as $skill => $marks) {
-                    $this->assertScorecardRow($xpath, $article, ucfirst($skill), $playerColumns, $marks);
-                }
-                $this->assertScorecardRow($xpath, $article, 'Subtotal', $playerColumns, $subtotals);
+                $this->assertSame($expected, array_map(fn ($cell) => trim($cell->textContent), iterator_to_array($cells)));
             }
         }
 
@@ -703,20 +750,6 @@ class GuitarBattleTest extends TestCase
         $document->loadHTML('<?xml encoding="UTF-8">'.$response->getContent(), LIBXML_NOERROR | LIBXML_NOWARNING);
 
         return new DOMXPath($document);
-    }
-
-    private function assertScorecardRow(DOMXPath $xpath, DOMNode $article, string $label, array $columns, array $scores): void
-    {
-        $rows = $xpath->query(".//table//tr[th[normalize-space(.)='{$label}']]", $article);
-        $this->assertCount(1, $rows, "Missing {$label} scorecard row.");
-        $row = $rows->item(0);
-        $cells = $xpath->query('./th | ./td', $row);
-
-        foreach ($scores as $guitarist => $score) {
-            $handle = '@'.($guitarist === $this->challenger->id ? $this->challenger->username : $this->challenged->username);
-            $index = array_search($handle, $columns, true);
-            $this->assertSame((string) $score, trim($cells->item($index)?->textContent ?? ''), "{$label} for {$handle}");
-        }
     }
 
     private function completeBattle(): int

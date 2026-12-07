@@ -1,41 +1,57 @@
 <section class="panel scorecards" aria-labelledby="scorecards-title">
     <h2 id="scorecards-title">Voter scorecards</h2>
 
-    <div class="scorecard-list">
-        @forelse ($scorecards as $card)
-            <article class="scorecard">
-                <h3 id="scorecard-voter-{{ $loop->iteration }}">{{ '@'.$card['voter']['username'] }}</h3>
-                <table aria-labelledby="scorecard-voter-{{ $loop->iteration }}">
-                    <thead>
-                        <tr>
-                            <th scope="col">Category</th>
-                            @foreach ($names as $handle)
-                                <th scope="col">{{ $handle }}</th>
-                            @endforeach
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach ($skills as $skill)
-                            <tr>
-                                <th scope="row">{{ ucfirst($skill) }}</th>
-                                @foreach (array_keys($names) as $id)
-                                    <td>{{ $card['skills'][$skill][$id] }}</td>
-                                @endforeach
-                            </tr>
+    @if ($scorecards->isEmpty())
+        <p class="empty">No ballots were cast for this battle.</p>
+    @else
+        @php
+            $groups = [...$skills, 'total'];
+            $shortLabels = [
+                'precision' => 'Prec.',
+                'rhythm' => 'Rhy.',
+                'phrasing' => 'Phr.',
+                'originality' => 'Orig.',
+                'response' => 'Resp.',
+            ];
+            $players = array_keys($names);
+        @endphp
+
+        <table class="scorecard-table" aria-labelledby="scorecards-title">
+            <colgroup><col class="scorecard-voter-column"></colgroup>
+            @foreach ($names as $handle)
+                <colgroup span="{{ count($groups) }}"></colgroup>
+            @endforeach
+            <thead>
+                <tr>
+                    <th scope="col" rowspan="2" class="scorecard-voter">Voter</th>
+                    @foreach ($names as $handle)
+                        <th scope="colgroup" colspan="{{ count($groups) }}" class="scorecard-player">{{ $handle }}</th>
+                    @endforeach
+                </tr>
+                <tr>
+                    @foreach ($names as $handle)
+                        @foreach ($groups as $group)
+                            <th scope="col" aria-label="{{ ucfirst($group) }}">
+                                <span class="scorecard-label-full">{{ ucfirst($group) }}</span>
+                                <span class="scorecard-label-short" aria-hidden="true">{{ $shortLabels[$group] ?? ucfirst($group) }}</span>
+                            </th>
                         @endforeach
-                    </tbody>
-                    <tfoot>
-                        <tr>
-                            <th scope="row">Subtotal</th>
-                            @foreach (array_keys($names) as $id)
-                                <td>{{ $card['totals'][$id] }}</td>
+                    @endforeach
+                </tr>
+            </thead>
+            <tbody>
+                @foreach ($scorecards as $card)
+                    <tr>
+                        <th scope="row" class="scorecard-voter">{{ '@'.$card['voter']['username'] }}</th>
+                        @foreach ($players as $id)
+                            @foreach ($skills as $skill)
+                                <td>{{ $card['skills'][$skill][$id] }}</td>
                             @endforeach
-                        </tr>
-                    </tfoot>
-                </table>
-            </article>
-        @empty
-            <p class="empty">No ballots were cast for this battle.</p>
-        @endforelse
-    </div>
+                            <td class="scorecard-total">{{ $card['totals'][$id] }}</td>
+                        @endforeach
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+    @endif
 </section>

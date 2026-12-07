@@ -14,6 +14,7 @@ const baseUrl = `http://127.0.0.1:${port}`;
 const start = '2030-01-01T12:00:00Z';
 const matchup = '@riffmaker vs @stringpilot';
 const comment = 'The first phrase sets up the response nicely.';
+const voterHandle = '@listenerwithaverylongvoterhandle';
 
 test('a challenge becomes a public, playable and scored battle', { timeout: 90_000 }, async (t) => {
     const work = await mkdtemp(join(tmpdir(), 'guit4r-browser-'));
@@ -85,6 +86,23 @@ test('a challenge becomes a public, playable and scored battle', { timeout: 90_0
     await challenger.goto('/');
     await challenger.getByRole('link', { name: 'Sign in', exact: true }).click();
     await signIn(challenger, 'riffmaker');
+    await t.test('the battle directory filters with one link click', async () => {
+        const directory = challenger.getByRole('list', { name: 'All battles' });
+        const filters = challenger.getByRole('navigation', { name: 'Filter battles by status' });
+        assert.equal(await challenger.getByRole('region', { name: 'Featured battle' }).count(), 0);
+        assert.equal(await directory.getByRole('link').count(), 2);
+        await filters.getByRole('link', { name: 'Declined', exact: true }).click();
+        await directory.getByRole('link', { name: `${voterHandle} vs @riffmaker`, exact: true }).waitFor();
+        assert.equal(await directory.getByRole('link').count(), 1);
+        assert.equal(await filters.getByRole('link', { name: 'Declined', exact: true }).getAttribute('aria-current'), 'page');
+        await filters.getByRole('link', { name: 'All', exact: true }).click();
+        assert.equal(await directory.getByRole('link').count(), 2);
+    });
+    const challenge = challenger.getByRole('button', { name: 'Challenge a guitarist', exact: true });
+    assert.equal(await challenger.getByLabel('Opponent username').isVisible(), false);
+    await challenge.click();
+    assert.equal(await challenge.getAttribute('aria-expanded'), 'true');
+    assert.ok(await challenger.getByLabel('Opponent username').isVisible());
     await challenger.getByLabel('Opponent username').fill('unknown-player');
     await challenger.getByRole('button', { name: 'Send challenge' }).click();
     await challenger.getByRole('alert').getByText('Choose another guitarist with a public profile.').waitFor();
@@ -98,7 +116,7 @@ test('a challenge becomes a public, playable and scored battle', { timeout: 90_0
     await opponent.goto('/');
     await opponent.getByRole('link', { name: 'Sign in', exact: true }).click();
     await signIn(opponent, 'stringpilot');
-    await opponent.getByRole('link', { name: matchup, exact: true }).click();
+    await opponent.getByRole('list', { name: 'All battles' }).getByRole('link', { name: matchup, exact: true }).click();
     await opponent.getByRole('button', { name: 'Accept challenge' }).click();
     await opponent.getByText('Next turn: @riffmaker · Round 1', { exact: true }).waitFor();
     assert.equal(await opponent.getByLabel('Audio file').count(), 0);
@@ -151,6 +169,41 @@ test('a challenge becomes a public, playable and scored battle', { timeout: 90_0
     await t.test('desktop pairs the challenger and opponent takes by round', async () => {
         await assertRoundPairing(challenger);
     });
+    await t.test('the featured link and centered rows work on desktop and mobile', async () => {
+        for (const page of [challenger, spectator]) {
+            await page.getByRole('link', { name: 'Battles', exact: true }).click();
+            const featured = page.getByRole('region', { name: 'Featured battle' });
+            const featuredLink = featured.getByRole('link', { name: matchup, exact: true });
+            assert.equal(await featured.getByRole('link').count(), 1);
+            assert.equal(await featuredLink.getByText('Voting open', { exact: true }).count(), 1);
+
+            const directory = page.getByRole('list', { name: 'All battles' });
+            const rows = directory.getByRole('link');
+            assert.equal(await rows.count(), 3);
+            assert.ok(await directory.getByRole('link', { name: `${voterHandle} vs @stringpilot`, exact: true }).isVisible());
+            assert.ok(await directory.getByRole('link', { name: `${voterHandle} vs @riffmaker`, exact: true }).isVisible());
+            const votingRow = directory.getByRole('link', { name: matchup, exact: true });
+            assert.ok(await votingRow.getByText('4/4 takes', { exact: true }).isVisible());
+            assert.ok(await votingRow.getByText('1 comment', { exact: true }).isVisible());
+            assert.ok(await votingRow.getByText('— votes', { exact: true }).isVisible());
+
+            for (const row of await rows.all()) {
+                const bounds = await row.boundingBox();
+                const versus = await row.getByText('VS', { exact: true }).boundingBox();
+                assert.ok(bounds && versus);
+                assert.ok(Math.abs((bounds.x + bounds.width / 2) - (versus.x + versus.width / 2)) <= 1,
+                    'VS stays at the midpoint of the full row');
+            }
+            assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+                'Long handles and stats fit without horizontal scrolling');
+            await featuredLink.click();
+            assert.equal(page.url(), battleUrl);
+        }
+    });
+    // Keep the remaining battle checks independent of a homepage assertion failure.
+    for (const page of [challenger, spectator]) {
+        if (page.url() !== battleUrl) await page.goto(battleUrl);
+    }
     await t.test('the ballot form discloses that the voter handle and scores become public', async () => {
         const voting = spectator.getByRole('region', { name: 'Score this battle' });
         const notice = voting.getByText(/(?=.*(?:handle|username))(?=.*scores)(?=.*public)(?=.*(?:closes?|ends?))/i);
@@ -203,19 +256,52 @@ test('a challenge becomes a public, playable and scored battle', { timeout: 90_0
     await t.test('a guest opens individual votes from the result and returns to the battle', async () => {
         assert.ok(await spectator.getByRole('heading', { name: 'Battle result' }).isVisible());
         const votes = spectator.getByRole('link', { name: 'View individual votes (1)', exact: true });
-        const card = spectator.getByRole('article').filter({
-            has: spectator.getByRole('heading', { name: '@listener', exact: true }),
-        });
-        assert.equal(await card.count(), 0, 'Individual scorecards are absent from the battle page');
+        const table = spectator.getByRole('table', { name: 'Voter scorecards' });
+        assert.equal(await table.count(), 0, 'Individual scorecards are absent from the battle page');
         assert.equal(await spectator.getByRole('heading', { name: 'Voter scorecards' }).count(), 0);
         await votes.click();
         assert.equal(spectator.url(), `${battleUrl}/votes`);
         await spectator.getByRole('heading', { name: matchup, exact: true }).waitFor();
-        assert.ok(await card.isVisible(), 'The votes page shows an identifiable scorecard to a guest');
-        const precision = card.getByRole('row').filter({ has: spectator.getByRole('rowheader', { name: 'Precision', exact: true }) });
-        assert.deepEqual(await precision.getByRole('cell').allTextContents(), ['4', '3']);
-        const subtotal = card.getByRole('row').filter({ has: spectator.getByRole('rowheader', { name: 'Subtotal', exact: true }) });
-        assert.deepEqual(await subtotal.getByRole('cell').allTextContents(), ['14', '16']);
+        await table.waitFor();
+        assert.equal(await spectator.getByRole('table').count(), 1);
+        const ballots = table.locator('tbody').getByRole('row');
+        assert.equal(await ballots.count(), 1, 'There is one row for the one accepted ballot');
+        const ballot = ballots.first();
+        assert.equal(await ballot.getByRole('rowheader', { name: voterHandle, exact: true }).count(), 1);
+        assert.deepEqual(await ballot.getByRole('cell').allTextContents(), [
+            '4', '4', '4', '1', '1', '14', '3', '3', '3', '3', '4', '16',
+        ]);
+        assert.equal(await ballot.locator('th, td').count(), 13);
+        const playerHeaders = table.locator('thead tr').first().getByRole('columnheader');
+        assert.deepEqual(await playerHeaders.allTextContents(), ['Voter', '@riffmaker', '@stringpilot']);
+        assert.equal(await playerHeaders.nth(1).getAttribute('colspan'), '6');
+        assert.equal(await playerHeaders.nth(2).getAttribute('colspan'), '6');
+
+        const criteria = table.locator('thead tr').nth(1).getByRole('columnheader');
+        assert.deepEqual(await criteria.evaluateAll((headers) => headers.map((header) => header.getAttribute('aria-label'))),
+            ['Precision', 'Rhythm', 'Phrasing', 'Originality', 'Response', 'Total',
+                'Precision', 'Rhythm', 'Phrasing', 'Originality', 'Response', 'Total']);
+
+        const precision = table.getByRole('columnheader', { name: 'Precision', exact: true }).first();
+        assert.ok(await precision.isVisible(), 'The abbreviated mobile label keeps its full accessible name');
+        assert.notEqual((await precision.innerText()).trim(), 'Precision');
+
+        const layout = await table.evaluate((element) => {
+            const rect = element.getBoundingClientRect();
+            const [voter, ...numericCells] = element.tBodies[0].rows[0].cells;
+            const widths = numericCells.map((cell) => cell.getBoundingClientRect().width);
+            return {
+                viewport: window.innerWidth,
+                fits: rect.left >= 0 && rect.right <= window.innerWidth
+                    && document.documentElement.scrollWidth <= window.innerWidth,
+                voterFits: voter.scrollWidth <= voter.clientWidth,
+                numericWidthSpread: Math.max(...widths) - Math.min(...widths),
+            };
+        });
+        assert.equal(layout.viewport, 390);
+        assert.ok(layout.fits, 'The full table fits without horizontal scrolling');
+        assert.ok(layout.voterFits, 'The long voter handle wraps within its column');
+        assert.ok(layout.numericWidthSpread <= 1, 'The numeric columns have equal widths, allowing for rounding');
 
         await spectator.getByRole('link', { name: 'Back to battle', exact: true }).click();
         assert.equal(spectator.url(), battleUrl);
