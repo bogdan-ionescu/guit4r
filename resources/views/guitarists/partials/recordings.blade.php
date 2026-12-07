@@ -1,14 +1,20 @@
 <section class="panel" aria-labelledby="recordings-title">
     <h2 id="recordings-title">Recordings</h2>
 
-    <ul class="profile-list recording-list">
+    <ul class="profile-list">
         @forelse ($profile['recordings'] as $recording)
             <li class="profile-recording">
-                <h3>{{ $recording['title'] }}</h3>
-                <audio controls preload="none" src="{{ $recording['audio_url'] }}" aria-label="{{ $recording['title'] }}"></audio>
-                @if (filled($recording['description']) || filled($recording['tuning']) || filled($recording['gear']))
+                <div class="recording-header">
+                    <h3>{{ $recording['title'] }}</h3>
+                    <audio controls preload="{{ $loop->first ? 'metadata' : 'none' }}"
+                        src="{{ $recording['audio_url'] }}" aria-label="{{ $recording['title'] }}"></audio>
+                </div>
+                @if (filled($recording['description']))
+                    <p class="recording-description profile-copy">{{ $recording['description'] }}</p>
+                @endif
+                @if (filled($recording['tuning']) || filled($recording['gear']))
                     <dl class="recording-metadata">
-                        @foreach (['description' => 'Description', 'tuning' => 'Tuning', 'gear' => 'Gear'] as $field => $label)
+                        @foreach (['tuning' => 'Tuning', 'gear' => 'Gear'] as $field => $label)
                             @if (filled($recording[$field]))
                                 <div>
                                     <dt>{{ $label }}</dt>

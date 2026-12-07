@@ -33,17 +33,50 @@
         @endif
     </header>
     <div class="stack">
-        @include('guitarists.partials.recordings')
-        <section class="panel" aria-labelledby="completed-title">
-            <h2 id="completed-title">Completed battles</h2>
-            <ul class="profile-list">
-                @forelse ($profile['completed_battles'] as $completed)
-                    <li><a href="{{ $completed['url'] }}">Battle #{{ $completed['id'] }}</a></li>
+        <section class="panel" aria-labelledby="profile-battles-title">
+            <h2 id="profile-battles-title">Battles</h2>
+            <ul class="profile-list profile-battle-list">
+                @forelse ($profile['battles'] as $battle)
+                    @php
+                        $status = $battle['status'];
+                        $result = $battle['result'];
+                    @endphp
+                    <li>
+                        <a class="profile-battle-link" href="{{ $battle['url'] }}">
+                            <span class="profile-battle-meta">
+                                <span class="status status-{{ $status }}">{{ $result ? 'Completed' : \App\Models\Battle::STATUS_LABELS[$status] }}</span>
+                                @if (in_array($result['outcome'] ?? null, ['draw', 'no_votes'], true))
+                                    <span class="muted hint">{{ $result['outcome'] === 'draw' ? 'Draw' : 'No votes' }}</span>
+                                @endif
+                                <span class="profile-battle-arrow" aria-hidden="true">→</span>
+                            </span>
+                            <span class="profile-battle-matchup">
+                                @foreach ([$guitarist, $battle['opponent_profile']] as $player)
+                                    @unless ($loop->first)
+                                        <span class="profile-battle-versus">VS</span>
+                                    @endunless
+                                    <span class="profile-battle-player">
+                                        <x-player-avatar :guitarist="$player" />
+                                        <strong>{{ '@'.$player->username }}</strong>
+                                        @if ($result && $result['outcome'] !== 'no_votes')
+                                            <span class="profile-battle-score">
+                                                <strong>{{ $result['totals'][$player->id] }}</strong> pts
+                                                @if ($result['winner_id'] === $player->id)
+                                                    <span class="winner-mark">Winner</span>
+                                                @endif
+                                            </span>
+                                        @endif
+                                    </span>
+                                @endforeach
+                            </span>
+                        </a>
+                    </li>
                 @empty
-                    <li class="empty">No completed battles yet.</li>
+                    <li class="empty">No accepted battles yet.</li>
                 @endforelse
             </ul>
         </section>
+        @include('guitarists.partials.recordings')
         @include('guitarists.partials.attribution')
     </div>
 @endsection

@@ -9,6 +9,10 @@
     @endphp
     <header class="section-header directory-header battle-directory-header">
         <h1>Guitar battles</h1>
+        <details class="mobile-battle-filters">
+            <summary><strong>{{ $status === '' ? 'All battles' : $statuses[$status] }}</strong></summary>
+            @include('battles.partials.filters', ['filterClass' => 'mobile-battle-filter-options'])
+        </details>
         <button class="button button-primary" type="button" aria-expanded="{{ $challengeOpen ? 'true' : 'false' }}" aria-controls="challenge-panel" data-challenge-toggle>
             Challenge a guitarist
         </button>
@@ -57,17 +61,19 @@
         </section>
     @endif
 
-    <section aria-labelledby="all-battles-title">
-        <h2 class="section-title" id="all-battles-title">All battles</h2>
-        <nav class="filters" aria-label="Filter battles by status">
-            @foreach (['' => 'All', ...$statuses] as $value => $label)
-                <a class="button {{ $status === $value ? 'button-primary' : 'button-secondary' }}"
-                    href="{{ route('battles.index', $value === '' ? [] : ['status' => $value]) }}"
-                    @if ($status === $value) aria-current="page" @endif>{{ $label }}</a>
-            @endforeach
-        </nav>
+    @php
+        $listTitle = match ($status) {
+            '' => 'All battles',
+            \App\Models\Battle::IN_PROGRESS => 'Battles in progress',
+            \App\Models\Battle::VOTING => 'Battles open for voting',
+            \App\Models\Battle::CONCLUDED => 'Completed battles',
+            default => $statuses[$status].' battles',
+        };
+    @endphp
+    <section class="battle-directory" aria-label="Battle directory">
+        @include('battles.partials.filters', ['filterClass' => 'desktop-battle-filters'])
 
-        <ul class="battle-list" aria-labelledby="all-battles-title">
+        <ul class="battle-list" aria-label="{{ $listTitle }}">
             @forelse ($battles as $battle)
                 @php
                     $state = $battle->statusAt($time);

@@ -453,7 +453,7 @@ class GuitarBattleTest extends TestCase
         $filtered = $this->get('/battles?status=concluded', ['Accept' => 'text/html'])
             ->assertOk()
             ->assertDontSeeText('Featured battle');
-        $rows = $this->battleHtml($filtered)->query("//ul[@aria-labelledby='all-battles-title']/li/a");
+        $rows = $this->battleHtml($filtered)->query("//ul[@aria-label='Completed battles']/li/a");
         $this->assertCount(1, $rows);
         $this->assertStringEndsWith("/battles/{$concluded}", $rows->item(0)->getAttribute('href'));
     }
@@ -691,6 +691,46 @@ class GuitarBattleTest extends TestCase
 
         $this->assertBattleOnProfile($this->challenger->username, $battle, $result);
         $this->assertBattleOnProfile($this->challenged->username, $battle, $result);
+    }
+
+    public function test_public_profiles_list_only_accepted_battles_with_their_current_status(): void
+    {
+        $completed = $this->completeBattle();
+        $voting = $this->issueChallenge();
+        $this->acceptChallenge($voting);
+        $this->finishPerformances($voting);
+        $inProgress = $this->issueChallenge();
+        $this->acceptChallenge($inProgress);
+        $pending = $this->issueChallenge();
+        $declined = $this->issueChallenge();
+        $this->actingAs($this->challenged)->postJson("/battles/{$declined}/decline")->assertOk();
+        auth()->logout();
+
+        $this->withoutVite();
+        foreach ([$this->challenger, $this->challenged] as $player) {
+            $profile = "/guitarists/{$player->username}";
+
+            $this->getJson($profile)
+                ->assertOk()
+                ->assertJsonCount(3, 'data.battles')
+                ->assertJsonPath('data.battles.0.id', $voting)
+                ->assertJsonPath('data.battles.0.status', 'voting')
+                ->assertJsonPath('data.battles.0.result', null)
+                ->assertJsonPath('data.battles.1.id', $inProgress)
+                ->assertJsonPath('data.battles.1.status', 'in_progress')
+                ->assertJsonPath('data.battles.2.id', $completed)
+                ->assertJsonPath('data.battles.2.status', 'concluded');
+
+            $this->get($profile)
+                ->assertOk()
+                ->assertSeeInOrder([
+                    'href="/battles/'.$voting.'"', 'Voting open',
+                    'href="/battles/'.$inProgress.'"', 'In progress',
+                    'href="/battles/'.$completed.'"', 'Completed',
+                ], false)
+                ->assertDontSee('href="/battles/'.$pending.'"', false)
+                ->assertDontSee('href="/battles/'.$declined.'"', false);
+        }
     }
 
     public function test_profile_deletion_removes_standalone_audio_but_preserves_the_completed_battle(): void

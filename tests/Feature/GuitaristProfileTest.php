@@ -129,7 +129,7 @@ class GuitaristProfileTest extends TestCase
         Auth::logout();
         $this->patchJson($edit, ['tuning' => 'Drop C'])->assertUnauthorized();
         $this->get($profile, self::HTML)->assertOk()
-            ->assertSeeInOrder(['Recordings', 'Room take', ...array_values($metadata), 'Completed battles'])
+            ->assertSeeInOrder(['id="profile-battles-title"', 'Recordings', 'Room take', ...array_values($metadata)], false)
             ->assertDontSeeText('Upload recording');
 
         $this->actingAs($owner)->patchJson($edit, ['tuning' => 'Drop D', 'gear' => ''])

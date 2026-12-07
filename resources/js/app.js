@@ -112,7 +112,9 @@ const players = [...document.querySelectorAll('[data-play]')].map((button) => ({
 for (const player of players) {
     const { audio, button, number, error } = player;
     const updateLabel = () => {
-        button.textContent = `${audio.paused ? 'Play' : 'Pause'} take ${number}`;
+        const action = audio.paused ? 'Play' : 'Pause';
+        button.textContent = action;
+        button.setAttribute('aria-label', `${action} take ${number}`);
     };
 
     for (const name of ['play', 'pause', 'ended']) audio.addEventListener(name, updateLabel);

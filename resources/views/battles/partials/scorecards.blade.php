@@ -17,7 +17,7 @@
         @endphp
 
         <table class="scorecard-table" aria-labelledby="scorecards-title">
-            <colgroup><col class="scorecard-voter-column"></colgroup>
+            <colgroup class="scorecard-voter-column" span="1"></colgroup>
             @foreach ($names as $handle)
                 <colgroup span="{{ count($groups) }}"></colgroup>
             @endforeach

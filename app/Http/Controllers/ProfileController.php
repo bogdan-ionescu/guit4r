@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -36,22 +37,40 @@ class ProfileController extends Controller
                 : response()->json(['data' => $attribution]);
         }
 
-        $completed = Battle::query()
+        $time = now();
+        $battles = Battle::query()
             ->where(fn (Builder $query) => $query
                 ->where('challenger_id', $guitarist->id)
                 ->orWhere('challenged_id', $guitarist->id))
-            ->withStatus(Battle::CONCLUDED, now())
+            ->whereIn('status', [Battle::IN_PROGRESS, Battle::VOTING])
+            ->with(['challenger', 'challenged'])
             ->withResultTotals()
             ->latest('id')
-            ->get();
+            ->get()
+            ->map(function (Battle $battle) use ($guitarist, $time, $html) {
+                $status = $battle->statusAt($time);
+                $opponent = $battle->challenger_id === $guitarist->id ? $battle->challenged : $battle->challenger;
+
+                return [
+                    'id' => $battle->id,
+                    'url' => route('battles.show', $battle, absolute: false),
+                    'opponent' => $opponent->username,
+                    'status' => $status,
+                    'result' => $status === Battle::CONCLUDED ? $battle->result() : null,
+                ] + ($html ? ['opponent_profile' => $opponent] : []);
+            })
+            ->sortBy(fn (array $battle) => match ($battle['status']) {
+                Battle::VOTING => 0,
+                Battle::IN_PROGRESS => 1,
+                Battle::CONCLUDED => 2,
+            })
+            ->values();
 
         $data = $attribution + $this->details($guitarist) + [
             'recordings' => $this->recordings($guitarist),
-            'completed_battles' => $completed->map(fn (Battle $battle) => [
-                'id' => $battle->id,
-                'url' => route('battles.show', $battle, absolute: false),
-                'result' => $battle->result(),
-            ]),
+            'battles' => $battles,
+            'completed_battles' => $battles->where('status', Battle::CONCLUDED)
+                ->map(fn (array $battle) => Arr::only($battle, ['id', 'url', 'result']))->values(),
         ];
 
         if ($html) {

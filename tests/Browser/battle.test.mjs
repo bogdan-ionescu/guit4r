@@ -93,8 +93,10 @@ test('a challenge becomes a public, playable and scored battle', { timeout: 90_0
         assert.equal(await challenger.getByRole('region', { name: 'Featured battle' }).count(), 0);
         assert.equal(await directory.getByRole('link').count(), 2);
         await filters.getByRole('link', { name: 'Declined', exact: true }).click();
-        await directory.getByRole('link', { name: `${voterHandle} vs @riffmaker`, exact: true }).waitFor();
-        assert.equal(await directory.getByRole('link').count(), 1);
+        const declined = challenger.getByRole('list', { name: 'Declined battles', exact: true });
+        await declined.getByRole('link', { name: `${voterHandle} vs @riffmaker`, exact: true }).waitFor();
+        assert.equal(await declined.getByRole('link').count(), 1);
+        assert.equal(await challenger.getByRole('heading', { name: 'All battles', exact: true }).count(), 0);
         assert.equal(await filters.getByRole('link', { name: 'Declined', exact: true }).getAttribute('aria-current'), 'page');
         await filters.getByRole('link', { name: 'All', exact: true }).click();
         assert.equal(await directory.getByRole('link').count(), 2);
@@ -228,6 +230,33 @@ test('a challenge becomes a public, playable and scored battle', { timeout: 90_0
             assert.equal(page.url(), battleUrl);
         }
     });
+    await t.test('the mobile battle directory fits and remains usable at narrow widths', async () => {
+        for (const width of [320, 390]) {
+            await spectator.setViewportSize({ width, height: 844 });
+            await spectator.goto('/battles');
+            assert.equal(await spectator.getByRole('link', { name: 'Battles', exact: true }).count(), 0);
+            const directory = spectator.getByRole('list', { name: 'All battles', exact: true });
+            assert.equal(await directory.getByRole('link').count(), 3);
+            for (const row of await directory.getByRole('link').all()) {
+                const bounds = await row.boundingBox();
+                const versus = await row.getByText('VS', { exact: true }).boundingBox();
+                assert.ok(Math.abs((bounds.x + bounds.width / 2) - (versus.x + versus.width / 2)) <= 1);
+            }
+            const challengeButton = spectator.getByRole('button', { name: 'Challenge a guitarist', exact: true });
+            await challengeButton.click();
+            await spectator.getByRole('link', { name: 'Sign in to challenge' }).waitFor();
+            await challengeButton.click();
+            await spectator.locator('summary').getByText('All battles', { exact: true }).click();
+            const filters = spectator.getByRole('navigation', { name: 'Filter battles by status' });
+            await filters.getByRole('link', { name: 'Pending', exact: true }).waitFor();
+            assert.deepEqual(await spectator.evaluate(() => [window.innerWidth, document.documentElement.scrollWidth]), [width, width]);
+            await filters.getByRole('link', { name: 'Voting open', exact: true }).click();
+            const votingRow = spectator.getByRole('list', { name: 'Battles open for voting' })
+                .getByRole('link', { name: matchup, exact: true });
+            await votingRow.click();
+            assert.equal(spectator.url(), battleUrl);
+        }
+    });
     // Keep the remaining battle checks independent of a homepage assertion failure.
     for (const page of [challenger, spectator]) {
         if (page.url() !== battleUrl) await page.goto(battleUrl);
@@ -272,6 +301,11 @@ test('a challenge becomes a public, playable and scored battle', { timeout: 90_0
     await t.test('on mobile each round plays in challenger then opponent order', async () => {
         const rounds = await assertRoundPairing(spectator);
         for (const [index, round] of rounds.entries()) {
+            const takes = round.getByRole('article');
+            const left = await takes.nth(0).boundingBox();
+            const right = await takes.nth(1).boundingBox();
+            assert.ok(left && right && left.x < right.x && Math.abs(left.y - right.y) <= 1,
+                'Both takes share a row in player order');
             await play(spectator, index * 2 + 1, round);
             await play(spectator, index * 2 + 2, round);
         }
@@ -458,7 +492,9 @@ async function assertRoundPairing(page) {
         assert.ok(await round.isVisible(), `Round ${index + 1} has a visible group`);
         const first = index * 2 + 1;
         const takes = round.getByRole('button', { name: /^Play take \d+$/ });
-        assert.deepEqual((await takes.allTextContents()).map((text) => text.trim()), [`Play take ${first}`, `Play take ${first + 1}`]);
+        assert.deepEqual((await takes.allTextContents()).map((text) => text.trim()), ['Play', 'Play']);
+        assert.deepEqual(await takes.evaluateAll((buttons) => buttons.map((button) => button.getAttribute('aria-label'))),
+            [`Play take ${first}`, `Play take ${first + 1}`]);
         for (const [offset, handle] of ['@riffmaker', '@stringpilot'].entries()) {
             const take = round.getByRole('article').filter({ has: page.getByText(handle, { exact: true }) });
             assert.ok(await take.getByRole('button', { name: `Play take ${first + offset}`, exact: true }).isVisible(),

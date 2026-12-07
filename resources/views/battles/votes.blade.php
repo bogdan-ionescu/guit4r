@@ -5,9 +5,19 @@
 @section('title', 'Votes · '.$matchup)
 
 @section('content')
-    <header class="section-header directory-header">
+    <header class="votes-header">
         <a class="back-link" href="{{ route('battles.show', $battle, absolute: false) }}">Back to battle</a>
-        <h1>{{ $matchup }}</h1>
+        <h1 class="votes-matchup" aria-label="{{ $matchup }}">
+            <span class="votes-player">
+                <span aria-hidden="true"><x-player-avatar :guitarist="$battle->challenger" /></span>
+                <span>{{ $names[$battle->challenger_id] }}</span>
+            </span>
+            <span class="votes-versus">VS</span>
+            <span class="votes-player">
+                <span aria-hidden="true"><x-player-avatar :guitarist="$battle->challenged" /></span>
+                <span>{{ $names[$battle->challenged_id] }}</span>
+            </span>
+        </h1>
     </header>
 
     @include('battles.partials.scorecards')

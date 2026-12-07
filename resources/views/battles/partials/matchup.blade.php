@@ -26,21 +26,23 @@
             @endif
 
             <section @class(['faceoff-player', 'faceoff-winner' => $winner === $id]) aria-labelledby="{{ $role }}-role {{ $role }}-handle">
-                <p class="player-role" id="{{ $role }}-role">{{ $label }}</p>
                 <x-player-avatar :guitarist="$guitarist" />
-                <h2 class="player-handle" id="{{ $role }}-handle">
-                    @if ($participant['profile_url'])
-                        <a href="{{ $participant['profile_url'] }}">{{ $names[$id] }}</a>
-                    @else
-                        {{ $names[$id] }}
+                <div class="faceoff-player-details">
+                    <p class="player-role" id="{{ $role }}-role">{{ $label }}</p>
+                    <h2 class="player-handle" id="{{ $role }}-handle">
+                        @if ($participant['profile_url'])
+                            <a href="{{ $participant['profile_url'] }}">{{ $names[$id] }}</a>
+                        @else
+                            {{ $names[$id] }}
+                        @endif
+                    </h2>
+                    @if ($total !== null)
+                        <p class="player-points">{{ $total }} {{ $total === 1 ? 'point' : 'points' }}</p>
+                        @if ($winner === $id)
+                            <p><span class="winner-mark">Winner</span></p>
+                        @endif
                     @endif
-                </h2>
-                @if ($total !== null)
-                    <p class="player-points">{{ $total }} {{ $total === 1 ? 'point' : 'points' }}</p>
-                    @if ($winner === $id)
-                        <p class="winner-mark">Winner</p>
-                    @endif
-                @endif
+                </div>
             </section>
         @endforeach
     </div>
@@ -63,7 +65,7 @@
                             @if ($take)
                                 <div class="take-controls">
                                     <audio id="take-audio-{{ $number }}" preload="none" src="{{ $take['audio_url'] }}"></audio>
-                                    <button class="button button-secondary play" type="button" aria-controls="take-audio-{{ $number }}" data-play="{{ $number }}">Play take {{ $number }}</button>
+                                    <button class="button button-secondary play" type="button" aria-label="Play take {{ $number }}" aria-controls="take-audio-{{ $number }}" data-play="{{ $number }}">Play</button>
                                 </div>
                                 <p class="audio-error hint" role="status" hidden></p>
                             @endif
