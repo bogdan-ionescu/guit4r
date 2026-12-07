@@ -188,7 +188,10 @@ input[type=file]::file-selector-button { margin-inline-end: 8px; border: 0; bord
     background: #191b24;
     text-align: center;
 }
-.faceoff-player .battle-avatar { --avatar-size: clamp(36px, 6vw, 58px); }
+.faceoff-player .battle-avatar {
+    --avatar-size: clamp(64px, 10vw, 112px);
+    font-size: clamp(1.25rem, 3vw, 2rem);
+}
 .faceoff-winner { border-color: #70864b; background: #20271c; }
 .player-role {
     color: var(--muted);
