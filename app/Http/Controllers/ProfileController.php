@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Battle;
 use App\Models\User;
 use App\Services\AudioStorage;
+use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -14,7 +15,7 @@ use Illuminate\Support\Facades\DB;
 
 class ProfileController extends Controller
 {
-    public function show(User $guitarist): JsonResponse
+    public function show(Request $request, User $guitarist): JsonResponse|View
     {
         $completed = Battle::query()
             ->where(fn (Builder $query) => $query
@@ -25,7 +26,7 @@ class ProfileController extends Controller
             ->latest('id')
             ->get();
 
-        return response()->json(['data' => [
+        $data = [
             'username' => $guitarist->username,
             'recordings' => $guitarist->recordings()->latest('id')->get()->map->publicData(),
             'completed_battles' => $completed->map(fn (Battle $battle) => [
@@ -33,7 +34,13 @@ class ProfileController extends Controller
                 'url' => route('battles.show', $battle, absolute: false),
                 'result' => $battle->result(),
             ]),
-        ]]);
+        ];
+
+        if ($request->prefers(['application/json', 'text/html']) === 'text/html') {
+            return view('guitarists.show', ['profile' => $data]);
+        }
+
+        return response()->json(['data' => $data]);
     }
 
     public function destroy(Request $request, User $guitarist, AudioStorage $audio): Response

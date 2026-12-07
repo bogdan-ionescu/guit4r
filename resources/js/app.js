@@ -1,1 +1,103 @@
-//
+document.addEventListener('submit', async (event) => {
+    const form = event.target;
+    if (!form.matches('form[data-submit]')) return;
+
+    event.preventDefault();
+    const mode = form.dataset.submit;
+    const endpoint = event.submitter?.getAttribute('formaction') ?? form.action;
+    const errorBox = form.querySelector('[data-errors]');
+    const buttons = [...form.querySelectorAll('button[type="submit"]')];
+    const headers = { Accept: 'application/json' };
+    let body = new FormData(form);
+
+    if (mode === 'ballot') {
+        const skills = {};
+        for (const input of form.querySelectorAll('[data-skill]')) {
+            skills[input.dataset.skill] ??= {};
+            skills[input.dataset.skill][input.dataset.guitarist] = Number(input.value);
+        }
+        headers['Content-Type'] = 'application/json';
+        headers['X-CSRF-TOKEN'] = body.get('_token');
+        body = JSON.stringify({ skills });
+    }
+
+    errorBox.hidden = true;
+    form.querySelectorAll('[aria-invalid]').forEach((input) => input.removeAttribute('aria-invalid'));
+    buttons.forEach((button) => button.disabled = true);
+
+    try {
+        const response = await fetch(endpoint, { method: 'POST', headers, body });
+        const payload = await response.json().catch(() => ({}));
+
+        if (!response.ok) {
+            const errors = payload.errors ?? {};
+            const messages = Object.values(errors).flat();
+            const fallback = response.status === 413 ? 'This audio file exceeds the server upload limit.' : 'The request could not be completed.';
+            for (const name of Object.keys(errors)) {
+                form.elements.namedItem(name)?.setAttribute('aria-invalid', 'true');
+            }
+            showErrors(errorBox, messages.length ? messages : [payload.message ?? fallback]);
+            return;
+        }
+
+        if (mode === 'profile') {
+            window.location.assign('/guitarists/' + encodeURIComponent(payload.data.username));
+        } else if (mode === 'challenge') {
+            window.location.assign('/battles/' + payload.data.id);
+        } else {
+            window.location.reload();
+        }
+    } catch {
+        showErrors(errorBox, ['The request could not be completed. Try again.']);
+    } finally {
+        buttons.forEach((button) => button.disabled = false);
+    }
+});
+
+function showErrors(box, messages) {
+    const list = document.createElement('ul');
+    for (const message of messages) {
+        const item = document.createElement('li');
+        item.textContent = message;
+        list.append(item);
+    }
+    box.replaceChildren(list);
+    box.hidden = false;
+    box.focus();
+}
+
+const players = [...document.querySelectorAll('[data-play]')].map((button) => ({
+    button,
+    audio: document.getElementById(button.getAttribute('aria-controls')),
+    number: button.dataset.play,
+    error: button.closest('.take').querySelector('.audio-error'),
+}));
+
+for (const player of players) {
+    const { audio, button, number, error } = player;
+    const updateLabel = () => {
+        button.textContent = `${audio.paused ? 'Play' : 'Pause'} take ${number}`;
+    };
+
+    for (const name of ['play', 'pause', 'ended']) audio.addEventListener(name, updateLabel);
+    button.addEventListener('click', async () => {
+        error.hidden = true;
+        if (!audio.paused) {
+            audio.pause();
+            return;
+        }
+
+        for (const other of players) {
+            if (other !== player) other.audio.pause();
+        }
+        try {
+            await audio.play();
+        } catch {
+            if (audio.error) {
+                error.textContent = 'This take could not be played.';
+                error.hidden = false;
+            }
+        }
+        updateLabel();
+    });
+}

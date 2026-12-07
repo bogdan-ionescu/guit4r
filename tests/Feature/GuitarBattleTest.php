@@ -25,6 +25,7 @@ class GuitarBattleTest extends TestCase
     {
         parent::setUp();
 
+        config(['battles.voting_minutes' => 10_080]);
         Storage::fake(config('filesystems.default'));
 
         $this->challenger = User::factory()->create(['username' => 'challenger']);
@@ -380,6 +381,24 @@ class GuitarBattleTest extends TestCase
         $this->getJson("/battles/{$battle}")
             ->assertOk()
             ->assertJsonPath('data.status', 'concluded');
+    }
+
+    public function test_new_voting_windows_use_the_configured_duration_and_keep_their_saved_deadline(): void
+    {
+        config(['battles.voting_minutes' => 1]);
+        $finalTurn = Carbon::parse('2030-01-01 12:00:00', 'UTC');
+        $this->travelTo($finalTurn);
+        $battle = $this->issueChallenge();
+        $this->acceptChallenge($battle);
+        $this->finishPerformances($battle);
+
+        config(['battles.voting_minutes' => 10_080]);
+        $this->travelTo($finalTurn->copy()->addSeconds(59));
+        $this->publicBattle($battle)->assertJsonPath('data.status', 'voting');
+
+        $this->travelTo($finalTurn->copy()->addMinute());
+        $this->vote($battle, $this->voter)->assertConflict();
+        $this->publicBattle($battle)->assertJsonPath('data.status', 'concluded');
     }
 
     public function test_battle_filters_use_the_current_status_without_a_job_or_detail_page_visit(): void

@@ -9,6 +9,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
@@ -74,7 +75,7 @@ class RecordingController extends Controller
         return response()->noContent();
     }
 
-    public function show(Recording $recording, AudioStorage $audio): StreamedResponse
+    public function show(Recording $recording, AudioStorage $audio): BinaryFileResponse|StreamedResponse
     {
         abort_unless($recording->owner()->exists(), 404);
 

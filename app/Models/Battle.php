@@ -26,6 +26,14 @@ class Battle extends Model
 
     public const CONCLUDED = 'concluded';
 
+    public const STATUS_LABELS = [
+        self::PENDING => 'Pending',
+        self::DECLINED => 'Declined',
+        self::IN_PROGRESS => 'In progress',
+        self::VOTING => 'Voting open',
+        self::CONCLUDED => 'Voting closed',
+    ];
+
     public function challenger(): BelongsTo
     {
         return $this->belongsTo(User::class, 'challenger_id')->withTrashed();

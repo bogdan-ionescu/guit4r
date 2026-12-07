@@ -8,6 +8,7 @@ use App\Services\AudioStorage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
@@ -46,7 +47,7 @@ class BattleSubmissionController extends Controller
                 if ($turn === 4) {
                     $lockedBattle->update([
                         'status' => Battle::VOTING,
-                        'voting_ends_at' => $submission->created_at->copy()->addDays(7),
+                        'voting_ends_at' => $submission->created_at->copy()->addMinutes(config('battles.voting_minutes')),
                     ]);
                 }
 
@@ -63,7 +64,7 @@ class BattleSubmissionController extends Controller
         return response()->json(['data' => $submission->publicData()], 201);
     }
 
-    public function show(BattleSubmission $submission, AudioStorage $audio): StreamedResponse
+    public function show(BattleSubmission $submission, AudioStorage $audio): BinaryFileResponse|StreamedResponse
     {
         return $audio->play($submission->audio_path, $submission->audio_type);
     }

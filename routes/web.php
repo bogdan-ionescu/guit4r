@@ -4,15 +4,20 @@ use App\Http\Controllers\BattleBallotController;
 use App\Http\Controllers\BattleCommentController;
 use App\Http\Controllers\BattleController;
 use App\Http\Controllers\BattleSubmissionController;
+use App\Http\Controllers\BrowserAuthController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RecordingController;
 use App\Http\Controllers\SignupController;
 use App\Http\Middleware\EnsureGuitarist;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
-});
+Route::redirect('/', '/battles');
+
+Route::get('/sign-in', [BrowserAuthController::class, 'showLogin'])->name('login');
+Route::post('/sign-in', [BrowserAuthController::class, 'login'])->middleware(['guest', 'throttle:10,1'])->name('login.store');
+Route::get('/sign-up', [BrowserAuthController::class, 'showSignup'])->name('signup');
+Route::post('/sign-out', [BrowserAuthController::class, 'logout'])->middleware('auth')->name('logout');
+Route::get('/onboarding/username', [BrowserAuthController::class, 'showOnboarding']);
 
 Route::post('/register', [SignupController::class, 'register']);
 Route::get('/auth/google/redirect', [SignupController::class, 'redirectToGoogle']);
@@ -28,7 +33,7 @@ Route::middleware(['auth', 'can:manage,guitarist'])->prefix('/guitarists/{guitar
     Route::delete('/recordings/{recording}', [RecordingController::class, 'destroy'])->whereNumber('recording');
 });
 
-Route::get('/battles', [BattleController::class, 'index']);
+Route::get('/battles', [BattleController::class, 'index'])->name('battles.index');
 Route::get('/battles/{battle}', [BattleController::class, 'show'])->name('battles.show');
 Route::get('/battles/{battle}/comments', [BattleCommentController::class, 'index']);
 Route::get('/media/battle-submissions/{submission}', [BattleSubmissionController::class, 'show'])->name('battle-audio.show');

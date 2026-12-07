@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\Battle;
+use App\Models\BattleBallot;
 use App\Models\User;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -11,10 +13,13 @@ use Illuminate\Validation\ValidationException;
 
 class BattleController extends Controller
 {
-    public function index(Request $request): JsonResponse
+    public function index(Request $request): JsonResponse|View
     {
+        $html = $request->prefers(['application/json', 'text/html']) === 'text/html';
         $filters = $request->validate([
-            'status' => [Rule::in([Battle::PENDING, Battle::DECLINED, Battle::IN_PROGRESS, Battle::VOTING, Battle::CONCLUDED])],
+            'status' => $html
+                ? ['nullable', Rule::in(array_keys(Battle::STATUS_LABELS))]
+                : [Rule::in(array_keys(Battle::STATUS_LABELS))],
         ]);
         $time = now();
         $query = Battle::query();
@@ -23,7 +28,18 @@ class BattleController extends Controller
             $query->withStatus($filters['status'], $time);
         }
 
-        $battles = $query->latest('id')->get()->map(fn (Battle $battle) => [
+        $query->latest('id');
+
+        if ($html) {
+            return view('battles.index', [
+                'battles' => $query->with(['challenger', 'challenged'])->paginate(20)->withQueryString(),
+                'statuses' => Battle::STATUS_LABELS,
+                'status' => $filters['status'] ?? '',
+                'time' => $time,
+            ]);
+        }
+
+        $battles = $query->get()->map(fn (Battle $battle) => [
             'id' => $battle->id,
             'status' => $battle->statusAt($time),
         ]);
@@ -52,7 +68,7 @@ class BattleController extends Controller
         return response()->json(['data' => $this->summary($battle)], 201);
     }
 
-    public function show(Battle $battle): JsonResponse
+    public function show(Request $request, Battle $battle): JsonResponse|View
     {
         // A later upload cannot change the turn history in this response.
         $battle = Battle::whereKey($battle->id)->with(['challenger', 'challenged'])->withCount('submissions')->firstOrFail();
@@ -65,7 +81,7 @@ class BattleController extends Controller
             ? Battle::whereKey($battle->id)->withResultTotals()->firstOrFail()->result()
             : null;
 
-        return response()->json(['data' => $summary + [
+        $data = $summary + [
             'participants' => [
                 'challenger' => $this->credit($battle->challenger),
                 'challenged' => $this->credit($battle->challenged),
@@ -73,7 +89,29 @@ class BattleController extends Controller
             'submissions' => $submissions->map->publicData(),
             'next_turn' => $nextTurn,
             'result' => $result,
-        ]]);
+        ];
+
+        if ($request->prefers(['application/json', 'text/html']) === 'text/html') {
+            $viewer = $request->user();
+            $canVote = $summary['status'] === Battle::VOTING
+                && filled($viewer?->username)
+                && ! $battle->hasParticipant($viewer->id);
+
+            return view('battles.show', [
+                'battle' => $battle,
+                'data' => $data,
+                'comments' => $battle->comments()->with('author')->orderBy('id')->get(),
+                'names' => [
+                    $battle->challenger_id => '@'.$battle->challenger->username,
+                    $battle->challenged_id => '@'.$battle->challenged->username,
+                ],
+                'canVote' => $canVote,
+                'hasVoted' => $canVote && $battle->ballots()->where('voter_id', $viewer->id)->exists(),
+                'skills' => BattleBallot::SKILLS,
+            ]);
+        }
+
+        return response()->json(['data' => $data]);
     }
 
     public function accept(Request $request, Battle $battle): JsonResponse

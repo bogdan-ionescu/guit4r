@@ -1,0 +1,36 @@
+# GUIT4R
+
+GUIT4R is a Laravel app for two-round guitar battles. Public battle pages show each take as it lands. Signed-in spectators can discuss the battle and score it after the fourth take.
+
+## Local development
+
+With PHP 8.3+, Composer, Node 22.12+, and PHP's SQLite extension installed:
+
+```sh
+composer install
+cp -n .env.example .env
+php artisan key:generate
+touch database/database.sqlite
+php artisan migrate
+npm ci
+npm run build
+php artisan serve
+```
+
+Open http://localhost:8000. During frontend development, run `npm run dev` in a separate terminal for Vite's development server.
+
+Email sign-in and signup work locally. For live Google sign-in, set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env`. Set `GOOGLE_REDIRECT_URI=http://localhost:8000/auth/google/callback` for local development and register that exact URL with Google. Start sign-in on `localhost:8000` so Laravel receives the same session cookie on the callback. A sign-in started on `127.0.0.1:8000` uses a different cookie. New Google users choose a public username on the onboarding page after authorization.
+
+## Tests
+
+For manual testing, set `BATTLE_VOTING_MINUTES=1` in your local `.env` and run `php artisan config:clear`. Voting opens on the fourth take, and each battle saves its deadline at that moment. The default is 10080 minutes (seven days).
+
+```sh
+php artisan test
+npx playwright install chromium
+npm run test:browser
+```
+
+The browser command builds the frontend, then runs the full challenge-to-result flow in Chromium. It requires permission to launch Chromium and bind a loopback listener on port 8765. Set `BROWSER_TEST_PORT` to use another free port. Stop any running Vite dev server before running the browser tests so Laravel uses the built assets.
+
+The browser test seeds its own accounts and uses a temporary SQLite database, media directory, and application clock. It exercises email sign-in and leaves live Google OAuth outside the test.

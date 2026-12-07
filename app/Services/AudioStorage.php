@@ -5,7 +5,9 @@ namespace App\Services;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use League\Flysystem\FilesystemException;
+use League\Flysystem\Local\LocalFilesystemAdapter;
 use RuntimeException;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AudioStorage
@@ -20,16 +22,22 @@ class AudioStorage
         return $path;
     }
 
-    public function play(string $path, string $type): StreamedResponse
+    public function play(string $path, string $type): BinaryFileResponse|StreamedResponse
     {
         $disk = Storage::disk();
         abort_unless($disk->exists($path), 404);
 
-        return $disk->response($path, headers: [
+        $headers = [
             'Content-Type' => $type,
             'Cache-Control' => 'no-store',
             'X-Content-Type-Options' => 'nosniff',
-        ]);
+        ];
+
+        if ($disk->getAdapter() instanceof LocalFilesystemAdapter) {
+            return response()->file($disk->path($path), $headers);
+        }
+
+        return $disk->response($path, headers: $headers);
     }
 
     public function delete(string|array $paths): void
