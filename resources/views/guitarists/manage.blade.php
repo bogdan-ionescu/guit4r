@@ -32,6 +32,9 @@
                 @case('invitations')
                     @include('guitarists.partials.invitations')
                     @break
+                @case('password')
+                    @include('guitarists.partials.password')
+                    @break
                 @default
                     @include('guitarists.partials.edit-profile')
             @endswitch

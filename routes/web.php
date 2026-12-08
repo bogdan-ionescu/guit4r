@@ -21,9 +21,9 @@ Route::post('/sign-in', [BrowserAuthController::class, 'login'])->middleware(['g
 Route::middleware('guest')->group(function () {
     Route::get('/forgot-password', [PasswordResetController::class, 'showRequest'])->name('password.request');
     Route::post('/forgot-password', [PasswordResetController::class, 'send'])->middleware('throttle:5,1')->name('password.email');
-    Route::get('/reset-password/{token}', [PasswordResetController::class, 'showReset'])->name('password.reset');
-    Route::post('/reset-password', [PasswordResetController::class, 'reset'])->middleware('throttle:10,1')->name('password.update');
 });
+Route::get('/reset-password/{token}', [PasswordResetController::class, 'showReset'])->name('password.reset');
+Route::post('/reset-password', [PasswordResetController::class, 'reset'])->middleware('throttle:10,1')->name('password.update');
 Route::get('/sign-up', [BrowserAuthController::class, 'showSignup'])->name('signup');
 Route::post('/sign-out', [BrowserAuthController::class, 'logout'])->middleware('auth')->name('logout');
 Route::get('/onboarding/username', [BrowserAuthController::class, 'showOnboarding']);
@@ -39,6 +39,8 @@ Route::get('/media/recordings/{recording}', [RecordingController::class, 'show']
 
 Route::middleware(['auth', 'can:manage,guitarist'])->prefix('/guitarists/{guitarist:username}')->group(function () {
     Route::get('/manage', [ProfileController::class, 'manage'])->name('guitarists.manage');
+    Route::patch('/password', [PasswordResetController::class, 'change'])->middleware('throttle:10,1')->name('guitarists.password.change');
+    Route::post('/password/reset-link', [PasswordResetController::class, 'sendFromProfile'])->middleware('throttle:5,1')->name('guitarists.password.email');
     Route::patch('/', [ProfileController::class, 'update'])->name('guitarists.update');
     Route::delete('/', [ProfileController::class, 'destroy']);
     Route::post('/avatar', [AvatarController::class, 'store'])->name('guitarists.avatar.store');

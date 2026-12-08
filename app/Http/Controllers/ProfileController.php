@@ -97,6 +97,7 @@ class ProfileController extends Controller
             'photo' => 'Photo',
             'recordings' => 'Recordings',
             'invitations' => 'Invitations',
+            'password' => 'Password',
         ];
         $section = $request->query('section', 'profile');
         abort_unless(is_string($section) && isset($sections[$section]), 404);
@@ -105,6 +106,7 @@ class ProfileController extends Controller
             'recordings' => ['profile' => ['recordings' => $this->recordings($guitarist)]],
             'invitations' => ['pendingInvitations' => $guitarist->sentInvitations()
                 ->whereNull('redeemed_by_id')->latest('id')->get()],
+            'password' => [],
             default => ['profile' => $this->details($guitarist)],
         };
 
