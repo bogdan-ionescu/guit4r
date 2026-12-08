@@ -20,13 +20,15 @@ class AudioStorage
 {
     public const RULES = ['required', 'file', 'mimetypes:audio/*', 'max:20480'];
 
+    private const WAV_TYPES = ['audio/wav', 'audio/x-wav', 'audio/wave', 'audio/vnd.wave'];
+
     public function __construct(private OriginalMediaStorage $originals) {}
 
     /** @return array{path: string, type: string} */
     public function store(UploadedFile $audio, string $directory): array
     {
         $type = $audio->getMimeType();
-        if (in_array($type, ['audio/wav', 'audio/x-wav', 'audio/wave', 'audio/vnd.wave'], true)) {
+        if (in_array($type, self::WAV_TYPES, true)) {
             return ['path' => $this->storeMp3($audio, $directory), 'type' => 'audio/mpeg'];
         }
 
@@ -63,7 +65,7 @@ class AudioStorage
             $stream = fopen($output, 'rb');
             abort_unless(is_resource($stream), 503, 'The converted audio could not be read.');
             try {
-                $this->originals->store(Str::beforeLast($path, '.mp3').'.wav', $audio);
+                $this->originals->store($this->wavPath($path), $audio);
                 abort_unless(Storage::disk()->put($path, $stream, ['visibility' => 'private']), 503, 'The converted audio could not be stored.');
             } catch (Throwable $exception) {
                 $this->delete($path);
@@ -96,6 +98,39 @@ class AudioStorage
         return $disk->response($path, headers: $headers);
     }
 
+    public function hasOriginalWav(string $path, string $type): bool
+    {
+        [$disk, $source] = $this->wavSource($path, $type);
+
+        return $source !== null && $disk->exists($source);
+    }
+
+    public function downloadWav(string $path, string $type, string $filename): StreamedResponse
+    {
+        [$disk, $source] = $this->wavSource($path, $type);
+        abort_unless($source !== null && $disk->exists($source), 404);
+
+        return $disk->download($source, $filename, [
+            'Content-Type' => 'audio/wav',
+            'Cache-Control' => 'no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    private function wavSource(string $path, string $type): array
+    {
+        if (in_array($type, self::WAV_TYPES, true)) {
+            return [Storage::disk(), $path];
+        }
+
+        return [Storage::disk('local'), str_ends_with($path, '.mp3') ? 'originals/'.$this->wavPath($path) : null];
+    }
+
+    private function wavPath(string $mp3): string
+    {
+        return Str::beforeLast($mp3, '.mp3').'.wav';
+    }
+
     public function delete(string|array $paths): void
     {
         try {
@@ -108,7 +143,7 @@ class AudioStorage
 
         foreach ((array) $paths as $path) {
             if (str_ends_with($path, '.mp3')) {
-                $this->originals->delete(Str::beforeLast($path, '.mp3').'.wav');
+                $this->originals->delete($this->wavPath($path));
             }
         }
     }

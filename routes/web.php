@@ -36,6 +36,7 @@ Route::get('/guitarists', [ProfileController::class, 'index'])->name('guitarists
 Route::get('/guitarists/{guitarist:username}', [ProfileController::class, 'show'])->withTrashed()->name('guitarists.show');
 Route::get('/media/avatars/{guitarist:username}/{image}', [AvatarController::class, 'show'])->name('avatars.show');
 Route::get('/media/recordings/{recording}', [RecordingController::class, 'show'])->name('recording-audio.show');
+Route::get('/media/recordings/{recording}/original', [RecordingController::class, 'downloadOriginal'])->name('recording-audio.original');
 
 Route::middleware(['auth', 'can:manage,guitarist'])->prefix('/guitarists/{guitarist:username}')->group(function () {
     Route::get('/manage', [ProfileController::class, 'manage'])->name('guitarists.manage');
@@ -55,6 +56,7 @@ Route::get('/battles/{battle}', [BattleController::class, 'show'])->name('battle
 Route::get('/battles/{battle}/votes', [BattleBallotController::class, 'index'])->name('battles.votes');
 Route::get('/battles/{battle}/comments', [BattleCommentController::class, 'index']);
 Route::get('/media/battle-submissions/{submission}', [BattleSubmissionController::class, 'show'])->name('battle-audio.show');
+Route::get('/media/battle-submissions/{submission}/original', [BattleSubmissionController::class, 'downloadOriginal'])->name('battle-audio.original');
 
 Route::middleware(['auth', EnsureGuitarist::class])->group(function () {
     Route::post('/invitations', [InvitationController::class, 'store'])->name('invitations.store');

@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
@@ -88,5 +89,13 @@ class RecordingController extends Controller
         abort_unless($recording->owner()->exists(), 404);
 
         return $audio->play($recording->audio_path, $recording->audio_type);
+    }
+
+    public function downloadOriginal(Recording $recording, AudioStorage $audio): StreamedResponse
+    {
+        abort_unless($recording->owner()->exists(), 404);
+        $filename = Str::slug($recording->title) ?: 'recording';
+
+        return $audio->downloadWav($recording->audio_path, $recording->audio_type, $filename.'.wav');
     }
 }

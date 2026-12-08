@@ -61,8 +61,13 @@ class MediaOptimizationTest extends TestCase
 
         $this->assertPublicMp3($this->publicMedia($response), $disk->get($recording->audio_path));
         $this->assertOriginalIsRetained($disk, $recording->audio_path, $this->wavBytes(1200));
+        $downloadUrl = $response->json('data.audio_url').'/original';
+        $this->withoutVite()->get('/guitarists/fretpilot')->assertOk()->assertSee('href="'.$downloadUrl.'"', false);
+        $download = $this->get($downloadUrl)->assertOk()->assertDownload('wav-original.wav')->assertHeader('Content-Type', 'audio/wav');
+        $this->assertSame($this->wavBytes(1200), $download->streamedContent());
         $this->actingAs($owner)->deleteJson("/guitarists/fretpilot/recordings/{$recording->id}")->assertNoContent();
         $this->assertSame([], $disk->allFiles());
+        $this->get($downloadUrl)->assertNotFound();
     }
 
     public function test_a_battle_wav_is_stored_and_served_as_mp3(): void
@@ -92,6 +97,15 @@ class MediaOptimizationTest extends TestCase
         $this->assertPublicMp3($this->publicMedia($response), $disk->get($submission->audio_path));
         $this->getJson("/battles/{$battle->id}")->assertJsonPath('data.next_turn.guitarist_id', $opponent->id);
         $this->assertOriginalIsRetained($disk, $submission->audio_path, $this->wavBytes(2400));
+        $downloadUrl = $response->json('data.audio_url').'/original';
+        $this->withoutVite()->get(route('battles.show', $battle))->assertOk()->assertSee('href="'.$downloadUrl.'"', false);
+        $download = $this->get($downloadUrl)->assertOk()->assertDownload('take-1.wav')->assertHeader('Content-Type', 'audio/wav');
+        $this->assertSame($this->wavBytes(2400), $download->streamedContent());
+
+        $original = $disk->allFiles('originals/battle-submissions')[0];
+        $disk->delete($original);
+        $this->get($downloadUrl)->assertNotFound();
+        $this->get(route('battles.show', $battle))->assertOk()->assertDontSee('href="'.$downloadUrl.'"', false);
     }
 
     private function assertOriginalIsRetained(FilesystemAdapter $disk, string $optimizedPath, string $originalBytes): void

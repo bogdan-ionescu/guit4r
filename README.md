@@ -27,7 +27,7 @@ New accounts require an email invitation. On a fresh database, provision the fir
 
 Avatar processing requires PHP GD with JPEG, PNG, and WebP support. New avatars are resized to fit within 512 × 512 pixels. New PCM WAV uploads for battles and profile recordings are converted to MP3 using the LAME executable. Other accepted audio formats and existing recordings retain their original format.
 
-The original avatar and WAV uploads are kept under `originals/` on the private local disk. Public media URLs serve the processed files. Replacing or deleting an avatar or deleting a standalone recording removes both copies. Completed battles retain both copies after a player deletes their profile.
+The original avatar and WAV uploads are kept under `originals/` on the private local disk. Playback URLs serve the processed files. Public battle and recording pages offer an original WAV download when available. Replacing or deleting an avatar or deleting a standalone recording removes both copies. Completed battles retain both copies after a player deletes their profile.
 
 Install LAME on the test and deployment hosts. The PHP web process must be able to run it. Set `MEDIA_LAME_BINARY` to an absolute executable path if `lame` is absent from the web process's PATH. After changing the setting in production, rebuild Laravel's config cache with `php artisan config:cache`.
 

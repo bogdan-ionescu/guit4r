@@ -68,4 +68,9 @@ class BattleSubmissionController extends Controller
     {
         return $audio->play($submission->audio_path, $submission->audio_type);
     }
+
+    public function downloadOriginal(BattleSubmission $submission, AudioStorage $audio): StreamedResponse
+    {
+        return $audio->downloadWav($submission->audio_path, $submission->audio_type, "take-{$submission->turn}.wav");
+    }
 }

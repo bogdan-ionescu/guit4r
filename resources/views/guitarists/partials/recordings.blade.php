@@ -6,8 +6,13 @@
             <li class="profile-recording">
                 <div class="recording-header">
                     <h3>{{ $recording['title'] }}</h3>
-                    <audio controls preload="{{ $loop->first ? 'metadata' : 'none' }}"
-                        src="{{ $recording['audio_url'] }}" aria-label="{{ $recording['title'] }}"></audio>
+                    <div class="recording-controls">
+                        <audio controls preload="{{ $loop->first ? 'metadata' : 'none' }}"
+                            src="{{ $recording['audio_url'] }}" aria-label="{{ $recording['title'] }}"></audio>
+                        @if ($recording['wav_url'] ?? null)
+                            <a class="button button-quiet wav-download" href="{{ $recording['wav_url'] }}" aria-label="Download WAV for {{ $recording['title'] }}">Download WAV</a>
+                        @endif
+                    </div>
                 </div>
                 @if (filled($recording['description']))
                     <p class="recording-description profile-copy">{{ $recording['description'] }}</p>

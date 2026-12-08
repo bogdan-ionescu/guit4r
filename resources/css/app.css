@@ -306,6 +306,8 @@ input[type=file]::file-selector-button { margin-inline-end: 8px; border: 0; bord
 .take-description h3 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .take-description p { color: var(--muted); margin-top: 4px; font-size: .85rem; }
 .faceoff .play { border-radius: 6px; }
+.take-controls, .recording-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.wav-download { font-size: .82rem; padding-inline: 8px; }
 .faceoff .play:hover { border-color: var(--accent); color: var(--accent); }
 .audio-error { width: 100%; color: var(--danger); }
 
@@ -405,6 +407,7 @@ input[type=file]::file-selector-button { margin-inline-end: 8px; border: 0; bord
 .recording-header { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 28rem); align-items: center; gap: 8px 16px; }
 .recording-header h3 { font-size: 1.1rem; }
 .recording-header audio { width: 100%; max-width: 28rem; height: 42px; }
+.recording-controls audio { flex: 1 1 210px; min-width: 0; }
 .recording-description { margin-top: 8px; }
 .recording-metadata { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; font-size: .88rem; }
 .recording-metadata > div { display: flex; gap: 6px; min-width: 0; }
@@ -509,5 +512,6 @@ input[type=file]::file-selector-button { margin-inline-end: 8px; border: 0; bord
 
 @media (max-width: 520px) {
     .round-takes .take-controls { flex-basis: 100%; min-width: 0; }
-    .round-takes .play { width: 100%; padding-inline: 5px; font-size: .85rem; }
+    .round-takes .play, .round-takes .wav-download { flex: 1 0 auto; padding-inline: 5px; }
+    .round-takes .play { font-size: .85rem; }
 }

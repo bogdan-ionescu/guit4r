@@ -66,6 +66,9 @@
                                 <div class="take-controls">
                                     <audio id="take-audio-{{ $number }}" preload="none" src="{{ $take['audio_url'] }}"></audio>
                                     <button class="button button-secondary play" type="button" aria-label="Play take {{ $number }}" aria-controls="take-audio-{{ $number }}" data-play="{{ $number }}">Play</button>
+                                    @if ($take['wav_url'])
+                                        <a class="button button-quiet wav-download" href="{{ $take['wav_url'] }}" aria-label="Download WAV for take {{ $number }}">Download WAV</a>
+                                    @endif
                                 </div>
                                 <p class="audio-error hint" role="status" hidden></p>
                             @endif

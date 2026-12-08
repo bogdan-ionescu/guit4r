@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Battle;
+use App\Models\Recording;
 use App\Models\User;
 use App\Services\AudioStorage;
 use App\Services\AvatarStorage;
@@ -25,7 +26,7 @@ class ProfileController extends Controller
         ]);
     }
 
-    public function show(Request $request, User $guitarist): JsonResponse|View
+    public function show(Request $request, User $guitarist, AudioStorage $audio): JsonResponse|View
     {
         $html = $request->prefers(['application/json', 'text/html']) === 'text/html';
         $inviter = $guitarist->receivedInvitation()->with('sender')->first()?->sender;
@@ -74,7 +75,7 @@ class ProfileController extends Controller
             ->values();
 
         $data = $attribution + $this->details($guitarist) + [
-            'recordings' => $this->recordings($guitarist),
+            'recordings' => $this->recordings($guitarist, $html ? $audio : null),
             'battles' => $battles,
             'completed_battles' => $battles->where('status', Battle::CONCLUDED)
                 ->map(fn (array $battle) => Arr::only($battle, ['id', 'url', 'result']))->values(),
@@ -90,7 +91,7 @@ class ProfileController extends Controller
         return response()->json(['data' => $data]);
     }
 
-    public function manage(Request $request, User $guitarist): View
+    public function manage(Request $request, User $guitarist, AudioStorage $audio): View
     {
         $sections = [
             'profile' => 'Profile',
@@ -103,7 +104,7 @@ class ProfileController extends Controller
         abort_unless(is_string($section) && isset($sections[$section]), 404);
 
         $data = match ($section) {
-            'recordings' => ['profile' => ['recordings' => $this->recordings($guitarist)]],
+            'recordings' => ['profile' => ['recordings' => $this->recordings($guitarist, $audio)]],
             'invitations' => ['pendingInvitations' => $guitarist->sentInvitations()
                 ->whereNull('redeemed_by_id')->latest('id')->get()],
             'password' => [],
@@ -123,9 +124,12 @@ class ProfileController extends Controller
         ];
     }
 
-    private function recordings(User $guitarist): Collection
+    private function recordings(User $guitarist, ?AudioStorage $audio): Collection
     {
-        return $guitarist->recordings()->latest('id')->get()->map->publicData();
+        return $guitarist->recordings()->latest('id')->get()->map(fn (Recording $recording) => $recording->publicData()
+            + ($audio && $audio->hasOriginalWav($recording->audio_path, $recording->audio_type) ? [
+                'wav_url' => route('recording-audio.original', $recording, absolute: false),
+            ] : []));
     }
 
     private function profileLink(User $guitarist): array

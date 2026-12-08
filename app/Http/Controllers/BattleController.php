@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Mail\BattleChallengeMail;
 use App\Models\Battle;
 use App\Models\BattleBallot;
+use App\Models\BattleSubmission;
 use App\Models\User;
+use App\Services\AudioStorage;
 use App\Services\GuitaristInvitations;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
@@ -85,7 +87,7 @@ class BattleController extends Controller
         return response()->json(['data' => $this->summary($battle) + ['battle_url' => $link, 'mail_sent' => $sent]], 201);
     }
 
-    public function show(Request $request, Battle $battle): JsonResponse|View
+    public function show(Request $request, Battle $battle, AudioStorage $audio): JsonResponse|View
     {
         // A later upload cannot change the turn history in this response.
         $battle = Battle::whereKey($battle->id)->with(['challenger', 'challenged'])->withCount('submissions')->firstOrFail();
@@ -111,6 +113,11 @@ class BattleController extends Controller
         }
 
         if ($request->prefers(['application/json', 'text/html']) === 'text/html') {
+            $data['submissions'] = $submissions->map(fn (BattleSubmission $take) => $take->publicData() + [
+                'wav_url' => $audio->hasOriginalWav($take->audio_path, $take->audio_type)
+                    ? route('battle-audio.original', $take, absolute: false)
+                    : null,
+            ]);
             $viewer = $request->user();
             $canVote = $summary['status'] === Battle::VOTING
                 && filled($viewer?->username)
