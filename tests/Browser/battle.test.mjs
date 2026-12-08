@@ -201,7 +201,7 @@ test('a challenge becomes a public, playable and scored battle', { timeout: 90_0
     });
     await t.test('the featured link and centered rows work on desktop and mobile', async () => {
         for (const page of [challenger, spectator]) {
-            await page.getByRole('link', { name: 'Battles', exact: true }).click();
+            await page.getByRole('link', { name: 'GUIT4R battles', exact: true }).click();
             const featured = page.getByRole('region', { name: 'Featured battle' });
             const featuredLink = featured.getByRole('link', { name: matchup, exact: true });
             assert.equal(await featured.getByRole('link').count(), 1);

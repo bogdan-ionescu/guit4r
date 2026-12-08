@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Battle;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -9,6 +10,17 @@ use Tests\TestCase;
 class GuitaristDirectoryTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_battle_details_link_to_the_members_directory(): void
+    {
+        $this->withoutVite();
+        $challenger = User::factory()->create(['username' => 'riffmaker']);
+        $opponent = User::factory()->create(['username' => 'stringpilot']);
+        $battle = Battle::issue($challenger->id, $opponent->id);
+
+        $this->get("/battles/{$battle->id}")->assertOk()
+            ->assertSee('href="/guitarists"', false);
+    }
 
     public function test_guests_can_browse_public_members_without_seeing_private_account_data(): void
     {

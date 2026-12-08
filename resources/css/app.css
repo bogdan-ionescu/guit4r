@@ -421,8 +421,7 @@ input[type=file]::file-selector-button { margin-inline-end: 8px; border: 0; bord
 
 
 @media (max-width: 640px) {
-    .battles-nav-link[aria-current="page"] { display: none; }
-    .nav:has(.members-nav-link[aria-current="page"]) .battles-nav-link { display: none; }
+    .battles-nav-link { display: none; }
     .battle-directory-header { gap: 8px 12px; margin-bottom: 16px; }
     .battle-directory-header h1 { font-size: clamp(1.7rem, 5.5vw, 2.25rem); }
     .battle-directory-header > .button { flex-basis: 100%; padding-inline: 10px; font-size: .82rem; }
