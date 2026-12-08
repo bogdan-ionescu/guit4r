@@ -19,6 +19,18 @@ class GuitaristInvitationTest extends TestCase
 
     private const HTML = ['Accept' => 'text/html'];
 
+    public function test_the_navbar_links_members_to_their_own_invitation_settings(): void
+    {
+        $this->withoutVite();
+        $member = User::factory()->create(['username' => 'fretpilot']);
+        $path = '/guitarists/fretpilot/manage?section=invitations';
+
+        $this->get('/battles', self::HTML)->assertOk()->assertDontSee('invitations-nav-link', false);
+        $this->actingAs($member)->get('/battles', self::HTML)->assertOk()
+            ->assertSee('href="'.$path.'"', false);
+        $this->get($path, self::HTML)->assertOk()->assertSeeText('Invite a guitarist');
+    }
+
     public function test_a_guitarist_can_email_and_recover_an_invitation_link(): void
     {
         $this->withoutVite();

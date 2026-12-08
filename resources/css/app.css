@@ -38,6 +38,18 @@ body {
 .wordmark .brand-dot { margin-inline-start: 2px; }
 .nav-link, .back-link { color: var(--muted); font-weight: 600; text-decoration: none; }
 .nav-link:hover, .nav-link[aria-current], .back-link:hover { color: var(--ink); }
+@media (max-width: 440px) {
+    .nav:has(.invitations-nav-link) {
+        display: grid;
+        grid-template-columns: auto auto minmax(0, 1fr);
+        gap: 0 12px;
+        padding-block: 4px;
+    }
+    .nav:has(.invitations-nav-link) .account { grid-area: 1 / 2 / 2 / -1; }
+    .nav:has(.invitations-nav-link) .members-nav-link { grid-area: 2 / 1; }
+    .invitations-nav-link { grid-area: 2 / 2; }
+    .nav:has(.invitations-nav-link) > .nav-link { padding-block: 8px; }
+}
 .mobile-profile { display: none; }
 a { color: var(--violet); text-underline-offset: .22em; }
 a:hover { color: var(--ink); }
