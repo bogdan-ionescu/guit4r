@@ -8,10 +8,13 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use League\Flysystem\FilesystemException;
 use RuntimeException;
+use Throwable;
 
 class AvatarStorage
 {
     private const MAX_EDGE = 512;
+
+    public function __construct(private OriginalMediaStorage $originals) {}
 
     public function store(UploadedFile $photo): string
     {
@@ -56,7 +59,13 @@ class AvatarStorage
         abort_unless($encoded && is_string($optimized) && $optimized !== '', 503, 'The profile photo could not be encoded.');
         $contents = $edge <= self::MAX_EDGE && strlen($original) <= strlen($optimized) ? $original : $optimized;
         $path = 'avatars/'.Str::uuid().'.'.$photo->extension();
-        abort_unless(Storage::disk()->put($path, $contents, ['visibility' => 'private']), 503, 'The profile photo could not be stored.');
+        try {
+            $this->originals->store($path, $photo);
+            abort_unless(Storage::disk()->put($path, $contents, ['visibility' => 'private']), 503, 'The profile photo could not be stored.');
+        } catch (Throwable $exception) {
+            $this->delete($path);
+            throw $exception;
+        }
 
         return $path;
     }
@@ -74,5 +83,7 @@ class AvatarStorage
         } catch (FilesystemException $exception) {
             report($exception);
         }
+
+        $this->originals->delete($path);
     }
 }

@@ -777,6 +777,9 @@ class GuitarBattleTest extends TestCase
         $this->get($standaloneUrl)->assertNotFound();
         $this->get($avatarUrl)->assertNotFound();
         Storage::disk()->assertMissing($avatarPath);
+        $this->assertSame([], Storage::disk('local')->allFiles('originals/avatars'));
+        $this->assertSame([], Storage::disk('local')->allFiles('originals/recordings'));
+        $this->assertCount(4, Storage::disk('local')->allFiles('originals/battle-submissions'));
 
         for ($index = 0; $index < 4; $index++) {
             $this->assertPlayableAudio($after->json("data.submissions.{$index}.audio_url"), $index + 1);

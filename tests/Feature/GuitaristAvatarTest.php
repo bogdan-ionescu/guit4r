@@ -42,7 +42,7 @@ class GuitaristAvatarTest extends TestCase
         $this->actingAs($other)->post($endpoint, ['avatar' => $this->photo('jpg')], self::API)->assertForbidden();
         $this->deleteJson($endpoint)->assertForbidden();
         $this->assertSame($original, $owner->fresh()->avatar_path);
-        $this->assertSame([$original], $disk->allFiles());
+        $this->assertEqualsCanonicalizing([$original, 'originals/'.$original], $disk->allFiles());
     }
 
     public function test_an_owner_can_publish_replace_and_remove_a_public_avatar(): void
@@ -86,7 +86,7 @@ class GuitaristAvatarTest extends TestCase
             $path = $owner->fresh()->avatar_path;
             $disk->assertExists($path);
             if ($previousUrl !== null) {
-                $disk->assertMissing($previousPath);
+                $disk->assertMissing([$previousPath, 'originals/'.$previousPath]);
                 $this->get($previousUrl)->assertNotFound();
             }
             $previousUrl = $url;
@@ -95,7 +95,7 @@ class GuitaristAvatarTest extends TestCase
 
         $this->actingAs($owner)->deleteJson($endpoint)->assertNoContent();
         Auth::logout();
-        $disk->assertMissing($previousPath);
+        $disk->assertMissing([$previousPath, 'originals/'.$previousPath]);
         $this->get($previousUrl)->assertNotFound();
         $this->getJson($profile)->assertJsonPath('data.avatar_url', null);
         $this->assertInitials($this->get($profile, self::HTML), 'FR');

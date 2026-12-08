@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Battle;
 use App\Models\User;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
@@ -42,8 +43,9 @@ class MediaOptimizationTest extends TestCase
         $this->assertLessThanOrEqual(512, max($dimensions[0], $dimensions[1]));
         $this->assertSame($dimensions['mime'], $response->headers->get('Content-Type'));
         $this->assertLessThan(strlen($original), strlen($bytes));
-        $this->assertSame([$owner->fresh()->avatar_path], $disk->allFiles('avatars'));
-        $this->assertSame($disk->get($owner->fresh()->avatar_path), $bytes);
+        $avatarPath = $owner->fresh()->avatar_path;
+        $this->assertSame($disk->get($avatarPath), $bytes);
+        $this->assertOriginalIsRetained($disk, $avatarPath, $original);
     }
 
     public function test_a_standalone_wav_is_stored_and_served_as_mp3(): void
@@ -58,7 +60,9 @@ class MediaOptimizationTest extends TestCase
         $recording = $owner->recordings()->sole();
 
         $this->assertPublicMp3($this->publicMedia($response), $disk->get($recording->audio_path));
-        $this->assertSame([$recording->audio_path], $disk->allFiles('recordings'));
+        $this->assertOriginalIsRetained($disk, $recording->audio_path, $this->wavBytes(1200));
+        $this->actingAs($owner)->deleteJson("/guitarists/fretpilot/recordings/{$recording->id}")->assertNoContent();
+        $this->assertSame([], $disk->allFiles());
     }
 
     public function test_a_battle_wav_is_stored_and_served_as_mp3(): void
@@ -75,7 +79,7 @@ class MediaOptimizationTest extends TestCase
             'round' => 1,
             'audio' => $this->wavUpload(2400),
         ], ['Accept' => 'application/json'])->assertServiceUnavailable();
-        $this->assertSame([], $disk->allFiles('battle-submissions'));
+        $this->assertSame([], $disk->allFiles());
         $this->assertDatabaseCount('battle_submissions', 0);
         config(['media.lame_binary' => $encoder]);
 
@@ -86,8 +90,16 @@ class MediaOptimizationTest extends TestCase
         $submission = $battle->submissions()->sole();
 
         $this->assertPublicMp3($this->publicMedia($response), $disk->get($submission->audio_path));
-        $this->assertSame([$submission->audio_path], $disk->allFiles('battle-submissions'));
         $this->getJson("/battles/{$battle->id}")->assertJsonPath('data.next_turn.guitarist_id', $opponent->id);
+        $this->assertOriginalIsRetained($disk, $submission->audio_path, $this->wavBytes(2400));
+    }
+
+    private function assertOriginalIsRetained(FilesystemAdapter $disk, string $optimizedPath, string $originalBytes): void
+    {
+        $originals = array_values(array_diff($disk->allFiles(), [$optimizedPath]));
+        $this->assertCount(1, $originals, 'The upload must retain a separate original alongside the optimized file.');
+        $this->assertSame($originalBytes, $disk->get($originals[0]));
+        $this->assertSame('private', $disk->getVisibility($originals[0]));
     }
 
     private function publicMedia(TestResponse $upload): TestResponse

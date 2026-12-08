@@ -14,10 +14,13 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 use Symfony\Component\Process\Exception\ExceptionInterface as ProcessException;
 use Symfony\Component\Process\ExecutableFinder;
 use Symfony\Component\Process\Process;
+use Throwable;
 
 class AudioStorage
 {
     public const RULES = ['required', 'file', 'mimetypes:audio/*', 'max:20480'];
+
+    public function __construct(private OriginalMediaStorage $originals) {}
 
     /** @return array{path: string, type: string} */
     public function store(UploadedFile $audio, string $directory): array
@@ -60,7 +63,11 @@ class AudioStorage
             $stream = fopen($output, 'rb');
             abort_unless(is_resource($stream), 503, 'The converted audio could not be read.');
             try {
+                $this->originals->store(Str::beforeLast($path, '.mp3').'.wav', $audio);
                 abort_unless(Storage::disk()->put($path, $stream, ['visibility' => 'private']), 503, 'The converted audio could not be stored.');
+            } catch (Throwable $exception) {
+                $this->delete($path);
+                throw $exception;
             } finally {
                 fclose($stream);
             }
@@ -97,6 +104,12 @@ class AudioStorage
             }
         } catch (FilesystemException $exception) {
             report($exception);
+        }
+
+        foreach ((array) $paths as $path) {
+            if (str_ends_with($path, '.mp3')) {
+                $this->originals->delete(Str::beforeLast($path, '.mp3').'.wav');
+            }
         }
     }
 }
