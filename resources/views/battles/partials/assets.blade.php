@@ -23,7 +23,9 @@
     @endif
 
     @if ($battle->allowsAssetUploads())
-        <form class="stack comment-form" method="post" action="{{ route('battle-assets.store', $battle) }}" enctype="multipart/form-data" data-submit="reload">
+        <form class="stack battle-assets-upload" method="post" action="{{ route('battle-assets.store', $battle) }}"
+            enctype="multipart/form-data" aria-labelledby="battle-assets-upload-title" data-submit="reload">
+            <h3 id="battle-assets-upload-title">Upload a track</h3>
             @csrf
             <div class="form-errors" data-errors role="alert" tabindex="-1" hidden></div>
             <div class="field">

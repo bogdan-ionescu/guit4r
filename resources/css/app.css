@@ -404,6 +404,8 @@ input[type=file]::file-selector-button { margin-inline-end: 8px; border: 0; bord
 .profile-battle-score { display: flex; align-items: baseline; justify-content: center; flex-wrap: wrap; gap: 4px 6px; color: var(--muted); font-size: .85rem; }
 .profile-battle-score > strong { color: var(--ink); font-size: 1.2rem; font-variant-numeric: tabular-nums; }
 .profile-recording { min-width: 0; overflow-wrap: anywhere; padding-top: 12px; border-top: 1px solid var(--border); }
+.battle-assets-upload { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--border); }
+.battle-assets-upload .field { max-width: 34rem; }
 .recording-header { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 28rem); align-items: center; gap: 8px 16px; }
 .recording-header h3 { font-size: 1.1rem; }
 .recording-header audio { width: 100%; max-width: 28rem; height: 42px; }
