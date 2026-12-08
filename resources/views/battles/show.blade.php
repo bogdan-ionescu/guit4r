@@ -13,27 +13,29 @@
 
 @section('content')
     <header class="battle-header">
-        <a class="back-link" href="{{ route('battles.index') }}">← All battles</a>
         <div class="battle-heading">
+            <a class="back-link" href="{{ route('battles.index') }}">← All battles</a>
             <h1 class="sr-only">{{ $title }}</h1>
             <span class="status status-{{ $state }}">{{ \App\Models\Battle::STATUS_LABELS[$state] }}</span>
         </div>
-        <div class="battle-subhead">
-            <div>
-                @if ($next)
-                    <p class="next-turn">Next turn: {{ $names[$next['guitarist_id']] }} · Round {{ $next['round'] }}</p>
-                @elseif ($state === 'pending')
-                    <p class="muted">Waiting for {{ $names[$battle->challenged_id] }} to accept.</p>
-                @elseif ($state === 'declined')
-                    <p class="muted">This challenge was declined.</p>
-                @elseif ($state === 'voting')
-                    <p class="muted">Closes <time datetime="{{ $battle->voting_ends_at->toIso8601String() }}">{{ $battle->voting_ends_at->utc()->format('M j, Y · H:i') }} UTC</time></p>
+        @unless ($state === 'concluded')
+            <div class="battle-subhead">
+                <div>
+                    @if ($next)
+                        <p class="next-turn">Next turn: {{ $names[$next['guitarist_id']] }} · Round {{ $next['round'] }}</p>
+                    @elseif ($state === 'pending')
+                        <p class="muted">Waiting for {{ $names[$battle->challenged_id] }} to accept.</p>
+                    @elseif ($state === 'declined')
+                        <p class="muted">This challenge was declined.</p>
+                    @elseif ($state === 'voting')
+                        <p class="muted">Closes <time datetime="{{ $battle->voting_ends_at->toIso8601String() }}">{{ $battle->voting_ends_at->utc()->format('M j, Y · H:i') }} UTC</time></p>
+                    @endif
+                </div>
+                @if (in_array($state, ['pending', 'in_progress', 'voting'], true))
+                    <a class="nav-link" href="{{ $battlePath }}">Refresh battle</a>
                 @endif
             </div>
-            @if (in_array($state, ['pending', 'in_progress', 'voting'], true))
-                <a class="nav-link" href="{{ $battlePath }}">Refresh battle</a>
-            @endif
-        </div>
+        @endunless
         @if ($viewerId === $battle->challenger_id)
             <x-share-link :url="$battle->shareUrl()" />
         @endif
