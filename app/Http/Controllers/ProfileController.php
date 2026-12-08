@@ -57,7 +57,7 @@ class ProfileController extends Controller
                     'opponent' => $opponent->username,
                     'status' => $status,
                     'result' => $status === Battle::CONCLUDED ? $battle->result() : null,
-                ] + ($html ? ['opponent_profile' => $opponent] : []);
+                ] + ($html ? ['players' => [$battle->challenger, $battle->challenged]] : []);
             })
             ->sortBy(fn (array $battle) => match ($battle['status']) {
                 Battle::VOTING => 0,

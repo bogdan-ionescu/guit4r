@@ -725,6 +725,8 @@ class GuitarBattleTest extends TestCase
                 ->assertOk()
                 ->assertSeeInOrder([
                     'href="/battles/'.$voting.'"', 'Voting open',
+                    '<strong>@'.$this->challenger->username.'</strong>', '>VS</span>',
+                    '<strong>@'.$this->challenged->username.'</strong>',
                     'href="/battles/'.$inProgress.'"', 'In progress',
                     'href="/battles/'.$completed.'"', 'Completed',
                 ], false)

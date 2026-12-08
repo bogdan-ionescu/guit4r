@@ -51,7 +51,7 @@
                                 <span class="profile-battle-arrow" aria-hidden="true">→</span>
                             </span>
                             <span class="profile-battle-matchup">
-                                @foreach ([$guitarist, $battle['opponent_profile']] as $player)
+                                @foreach ($battle['players'] as $player)
                                     @unless ($loop->first)
                                         <span class="profile-battle-versus">VS</span>
                                     @endunless
