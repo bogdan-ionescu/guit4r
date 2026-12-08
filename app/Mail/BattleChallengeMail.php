@@ -10,6 +10,9 @@ class BattleChallengeMail extends Mailable
 
     public function build(): self
     {
-        return $this->subject('A GUIT4R battle challenge')->view('mail.battle-challenge');
+        return $this->subject('A GUIT4R battle challenge')
+            ->view('mail.invitation')
+            ->text('mail.invitation-text')
+            ->with(['challenge' => true, 'existingMember' => true]);
     }
 }

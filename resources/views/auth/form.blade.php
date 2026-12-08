@@ -16,6 +16,9 @@
         <h1 id="auth-title">{{ $title }}</h1>
 
         @if ($mode === 'login')
+            @if (session('status'))
+                <p class="confirmation" role="status">{{ session('status') }}</p>
+            @endif
             <form method="post" action="{{ route('login.store') }}" class="stack">
                 @csrf
                 <input type="hidden" name="next" value="{{ $next }}">
@@ -38,6 +41,7 @@
                 </div>
                 <button class="button button-primary" type="submit">Sign in</button>
             </form>
+            <p class="form-link"><a href="{{ route('password.request') }}">Forgot your password?</a></p>
             <p class="form-link">New to GUIT4R? <a href="{{ route('signup') }}">Sign up</a></p>
         @elseif ($mode === 'invite-required')
             <p class="muted">Use an invitation link from a GUIT4R member to create an account.</p>

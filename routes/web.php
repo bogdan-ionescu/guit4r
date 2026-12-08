@@ -7,6 +7,7 @@ use App\Http\Controllers\BattleController;
 use App\Http\Controllers\BattleSubmissionController;
 use App\Http\Controllers\BrowserAuthController;
 use App\Http\Controllers\InvitationController;
+use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RecordingController;
 use App\Http\Controllers\SignupController;
@@ -17,6 +18,12 @@ Route::redirect('/', '/battles');
 
 Route::get('/sign-in', [BrowserAuthController::class, 'showLogin'])->name('login');
 Route::post('/sign-in', [BrowserAuthController::class, 'login'])->middleware(['guest', 'throttle:10,1'])->name('login.store');
+Route::middleware('guest')->group(function () {
+    Route::get('/forgot-password', [PasswordResetController::class, 'showRequest'])->name('password.request');
+    Route::post('/forgot-password', [PasswordResetController::class, 'send'])->middleware('throttle:5,1')->name('password.email');
+    Route::get('/reset-password/{token}', [PasswordResetController::class, 'showReset'])->name('password.reset');
+    Route::post('/reset-password', [PasswordResetController::class, 'reset'])->middleware('throttle:10,1')->name('password.update');
+});
 Route::get('/sign-up', [BrowserAuthController::class, 'showSignup'])->name('signup');
 Route::post('/sign-out', [BrowserAuthController::class, 'logout'])->middleware('auth')->name('logout');
 Route::get('/onboarding/username', [BrowserAuthController::class, 'showOnboarding']);

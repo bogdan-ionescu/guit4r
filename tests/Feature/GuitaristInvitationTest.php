@@ -78,6 +78,11 @@ class GuitaristInvitationTest extends TestCase
             $url = $response->json('data.battle_url');
             $this->assertDatabaseHas('battles', ['id' => $battle, 'challenged_id' => $opponent->id, 'status' => 'pending']);
             Mail::assertSent(BattleChallengeMail::class, fn ($mail) => $mail->hasTo($opponent->email) && $mail->link === $url);
+            $mail = Mail::sent(BattleChallengeMail::class)->last();
+            $mail->assertSeeInHtml('You’ve been challenged');
+            $mail->assertSeeInHtml('Review the challenge');
+            $mail->assertDontSeeInHtml('Create your account');
+            $mail->assertSeeInText($url);
             $this->get(parse_url($url, PHP_URL_PATH), self::HTML)->assertOk()->assertSee($url)->assertSeeText('Copy link');
         }
 
