@@ -126,6 +126,9 @@ class BattleController extends Controller
             return view('battles.show', [
                 'battle' => $battle,
                 'data' => $data,
+                'assets' => $viewer && $battle->hasParticipant($viewer->id)
+                    ? $battle->assets()->orderBy('id')->get()->map->publicData()
+                    : null,
                 'comments' => $battle->comments()->with('author')->orderBy('id')->get(),
                 'names' => [
                     $battle->challenger_id => '@'.$battle->challenger->username,

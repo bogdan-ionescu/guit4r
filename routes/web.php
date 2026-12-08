@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AvatarController;
+use App\Http\Controllers\BattleAssetController;
 use App\Http\Controllers\BattleBallotController;
 use App\Http\Controllers\BattleCommentController;
 use App\Http\Controllers\BattleController;
@@ -59,6 +60,9 @@ Route::get('/media/battle-submissions/{submission}', [BattleSubmissionController
 Route::get('/media/battle-submissions/{submission}/original', [BattleSubmissionController::class, 'downloadOriginal'])->name('battle-audio.original');
 
 Route::middleware(['auth', EnsureGuitarist::class])->group(function () {
+    Route::post('/battles/{battle}/assets', [BattleAssetController::class, 'store'])->name('battle-assets.store');
+    Route::get('/media/battle-assets/{asset}', [BattleAssetController::class, 'play'])->name('battle-assets.play');
+    Route::get('/media/battle-assets/{asset}/download', [BattleAssetController::class, 'download'])->name('battle-assets.download');
     Route::post('/invitations', [InvitationController::class, 'store'])->name('invitations.store');
     Route::post('/battles', [BattleController::class, 'store']);
     Route::post('/battles/{battle}/accept', [BattleController::class, 'accept']);

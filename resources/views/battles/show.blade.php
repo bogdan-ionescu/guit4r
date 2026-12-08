@@ -65,6 +65,10 @@
 
         @include('battles.partials.matchup')
 
+        @if ($assets !== null)
+            @include('battles.partials.assets')
+        @endif
+
         @if ($state === 'voting')
             <aside class="battle-side" aria-label="Battle actions">
                 @include('battles.partials.actions')

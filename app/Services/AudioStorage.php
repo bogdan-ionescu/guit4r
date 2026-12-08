@@ -117,6 +117,23 @@ class AudioStorage
         ]);
     }
 
+    public function downloadSource(string $path, string $type, string $name): StreamedResponse
+    {
+        if ($this->hasOriginalWav($path, $type)) {
+            return $this->downloadWav($path, $type, $name.'.wav');
+        }
+
+        $disk = Storage::disk();
+        abort_unless($disk->exists($path), 404);
+        $extension = pathinfo($path, PATHINFO_EXTENSION);
+
+        return $disk->download($path, $extension === '' ? $name : $name.'.'.$extension, [
+            'Content-Type' => $type,
+            'Cache-Control' => 'no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
     private function wavSource(string $path, string $type): array
     {
         if (in_array($type, self::WAV_TYPES, true)) {

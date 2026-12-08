@@ -64,6 +64,16 @@ class Battle extends Model
         return $this->hasMany(BattleSubmission::class);
     }
 
+    public function assets(): HasMany
+    {
+        return $this->hasMany(BattleAsset::class);
+    }
+
+    public function allowsAssetUploads(): bool
+    {
+        return in_array($this->status, [self::PENDING, self::IN_PROGRESS], true);
+    }
+
     public function comments(): HasMany
     {
         return $this->hasMany(BattleComment::class);
