@@ -9,6 +9,7 @@ use App\Models\BattleSubmission;
 use App\Models\User;
 use App\Services\AudioStorage;
 use App\Services\GuitaristInvitations;
+use App\Services\MailDelivery;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -56,7 +57,7 @@ class BattleController extends Controller
         return response()->json(['data' => $battles]);
     }
 
-    public function store(Request $request, GuitaristInvitations $invitations): JsonResponse
+    public function store(Request $request, GuitaristInvitations $invitations, MailDelivery $mail): JsonResponse
     {
         $data = $request->validate([
             'opponent_username' => ['nullable', 'required_without:opponent_email', 'prohibits:opponent_email', 'string'],
@@ -82,7 +83,7 @@ class BattleController extends Controller
 
         $battle = Battle::issue($challenger->id, $challenged->id);
         $link = $battle->shareUrl();
-        $sent = $invitations->deliver($challenged->email, new BattleChallengeMail($challenger->username, $link));
+        $sent = $mail->send($challenged->email, new BattleChallengeMail($challenger->username, $link));
 
         return response()->json(['data' => $this->summary($battle) + ['battle_url' => $link, 'mail_sent' => $sent]], 201);
     }

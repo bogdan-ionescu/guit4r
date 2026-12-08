@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Battle;
 use App\Models\BattleAsset;
 use App\Services\AudioStorage;
+use App\Services\BattleUploadNotifications;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -15,7 +16,7 @@ use Throwable;
 
 class BattleAssetController extends Controller
 {
-    public function store(Request $request, Battle $battle, AudioStorage $audio): JsonResponse
+    public function store(Request $request, Battle $battle, AudioStorage $audio, BattleUploadNotifications $notifications): JsonResponse
     {
         $guitaristId = $request->user()->id;
         abort_unless($battle->hasParticipant($guitaristId), 403);
@@ -47,6 +48,8 @@ class BattleAssetController extends Controller
 
             throw $exception;
         }
+
+        $notifications->audioShared($battle, $request->user(), $asset->title);
 
         return response()->json(['data' => $asset->publicData()], 201);
     }
