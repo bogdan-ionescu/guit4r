@@ -13,6 +13,9 @@
         <nav class="shell nav" aria-label="Main">
             <a class="wordmark" href="{{ route('battles.index') }}" aria-label="GUIT4R battles">GUIT<span class="wordmark-four">4</span>R<span class="brand-dot">.</span></a>
             <a class="nav-link battles-nav-link" href="{{ route('battles.index') }}" @if(request()->routeIs('battles.index')) aria-current="page" @endif>Battles</a>
+            @if (request()->routeIs('battles.index', 'guitarists.index'))
+                <a class="nav-link members-nav-link" href="{{ route('guitarists.index', absolute: false) }}" @if(request()->routeIs('guitarists.index')) aria-current="page" @endif>Members</a>
+            @endif
             <div class="account">
                 @auth
                     @if (filled(auth()->user()->username))

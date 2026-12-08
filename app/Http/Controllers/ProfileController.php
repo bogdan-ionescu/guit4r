@@ -18,6 +18,13 @@ use Illuminate\Support\Facades\DB;
 
 class ProfileController extends Controller
 {
+    public function index(): View
+    {
+        return view('guitarists.index', [
+            'members' => User::query()->whereNotNull('username')->orderBy('username')->simplePaginate(24),
+        ]);
+    }
+
     public function show(Request $request, User $guitarist): JsonResponse|View
     {
         $html = $request->prefers(['application/json', 'text/html']) === 'text/html';

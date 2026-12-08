@@ -25,6 +25,7 @@ Route::post('/register', [SignupController::class, 'register']);
 Route::get('/auth/google/redirect', [SignupController::class, 'redirectToGoogle']);
 Route::get('/auth/google/callback', [SignupController::class, 'googleCallback']);
 Route::post('/onboarding/username', [SignupController::class, 'claimUsername']);
+Route::get('/guitarists', [ProfileController::class, 'index'])->name('guitarists.index');
 Route::get('/guitarists/{guitarist:username}', [ProfileController::class, 'show'])->withTrashed()->name('guitarists.show');
 Route::get('/media/avatars/{guitarist:username}/{image}', [AvatarController::class, 'show'])->name('avatars.show');
 Route::get('/media/recordings/{recording}', [RecordingController::class, 'show'])->name('recording-audio.show');
