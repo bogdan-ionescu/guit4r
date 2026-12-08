@@ -139,11 +139,16 @@ class GuitaristInvitationTest extends TestCase
         Auth::logout();
 
         $event = 'eloquent.creating: '.Battle::class;
-        Event::listen($event, static fn () => throw new \RuntimeException('Battle storage unavailable'));
+        $failCreation = true;
+        Event::listen($event, static function () use (&$failCreation) {
+            if ($failCreation) {
+                throw new \RuntimeException('Battle storage unavailable');
+            }
+        });
         try {
             $this->register('new-player', 'recipient@example.test', $token)->assertServerError();
         } finally {
-            Event::forget($event);
+            $failCreation = false;
         }
 
         $this->assertGuest();

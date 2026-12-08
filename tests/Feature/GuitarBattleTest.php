@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Battle;
 use App\Models\User;
 use DOMDocument;
 use DOMXPath;
@@ -445,7 +446,7 @@ class GuitarBattleTest extends TestCase
         $xpath = $this->battleHtml($homepage);
         $featured = $xpath->query("//*[@aria-labelledby='featured-battle-title']/a");
         $this->assertCount(1, $featured);
-        $this->assertStringEndsWith("/battles/{$newest}", $featured->item(0)->getAttribute('href'));
+        $this->assertStringEndsWith($this->battlePath($newest), $featured->item(0)->getAttribute('href'));
         $this->assertSame('4/4 takes · 0 comments · 1 vote', $xpath->evaluate("normalize-space(//*[@id='battle-{$concluded}-stats'])"));
         $this->assertSame('0/4 takes · 0 comments · — votes', $xpath->evaluate("normalize-space(//*[@id='battle-{$inProgress}-stats'])"));
         $this->assertSame('4/4 takes · 1 comment · — votes', $xpath->evaluate("normalize-space(//*[@id='battle-{$voting}-stats'])"));
@@ -455,7 +456,7 @@ class GuitarBattleTest extends TestCase
             ->assertDontSeeText('Featured battle');
         $rows = $this->battleHtml($filtered)->query("//ul[@aria-label='Completed battles']/li/a");
         $this->assertCount(1, $rows);
-        $this->assertStringEndsWith("/battles/{$concluded}", $rows->item(0)->getAttribute('href'));
+        $this->assertStringEndsWith($this->battlePath($concluded), $rows->item(0)->getAttribute('href'));
     }
 
     public function test_results_sum_scores_and_ignore_duplicate_ballots(): void
@@ -562,7 +563,7 @@ class GuitarBattleTest extends TestCase
         $this->assertGuest();
         $deadline = $started->copy()->addDays(7);
         $headers = ['Accept' => $format === 'html' ? 'text/html' : 'application/json'];
-        $battleUrl = "/battles/{$battle}";
+        $battleUrl = $this->battlePath($battle);
         $votesUrl = "{$battleUrl}/votes";
         $voters = [$firstVoter->username, $secondVoter->username];
 
@@ -724,14 +725,14 @@ class GuitarBattleTest extends TestCase
             $this->get($profile)
                 ->assertOk()
                 ->assertSeeInOrder([
-                    'href="/battles/'.$voting.'"', 'Voting open',
+                    'href="'.$this->battlePath($voting).'"', 'Voting open',
                     '<strong>@'.$this->challenger->username.'</strong>', '>VS</span>',
                     '<strong>@'.$this->challenged->username.'</strong>',
-                    'href="/battles/'.$inProgress.'"', 'In progress',
-                    'href="/battles/'.$completed.'"', 'Completed',
+                    'href="'.$this->battlePath($inProgress).'"', 'In progress',
+                    'href="'.$this->battlePath($completed).'"', 'Completed',
                 ], false)
-                ->assertDontSee('href="/battles/'.$pending.'"', false)
-                ->assertDontSee('href="/battles/'.$declined.'"', false);
+                ->assertDontSee('href="'.$this->battlePath($pending).'"', false)
+                ->assertDontSee('href="'.$this->battlePath($declined).'"', false);
         }
     }
 
@@ -829,9 +830,14 @@ class GuitarBattleTest extends TestCase
             ->assertOk()
             ->assertJsonCount(1, 'data.completed_battles')
             ->assertJsonPath('data.completed_battles.0.id', $battle)
-            ->assertJsonPath('data.completed_battles.0.url', "/battles/{$battle}");
+            ->assertJsonPath('data.completed_battles.0.url', $this->battlePath($battle));
 
         $this->assertSame($result, $profile->json('data.completed_battles.0.result'));
+    }
+
+    private function battlePath(int $id): string
+    {
+        return route('battles.show', Battle::findOrFail($id), absolute: false);
     }
 
     private function publicBattle(int $battle): TestResponse

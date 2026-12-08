@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasPublicId;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -9,6 +10,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Fillable(['title', 'description', 'tuning', 'gear', 'audio_path', 'audio_type'])]
 class Recording extends Model
 {
+    use HasPublicId;
+
     public function owner(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');

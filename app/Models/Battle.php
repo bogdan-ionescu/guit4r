@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasPublicId;
 use App\Models\Concerns\LocksForMutation;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -14,7 +15,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable(['challenger_id', 'challenged_id', 'status', 'voting_ends_at'])]
 class Battle extends Model
 {
-    use LocksForMutation;
+    use HasPublicId, LocksForMutation;
 
     public const PENDING = 'pending';
 

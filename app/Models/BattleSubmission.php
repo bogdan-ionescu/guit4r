@@ -2,12 +2,15 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasPublicId;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 
 #[Fillable(['guitarist_id', 'turn', 'audio_path', 'audio_type'])]
 class BattleSubmission extends Model
 {
+    use HasPublicId;
+
     public function publicData(): array
     {
         return [

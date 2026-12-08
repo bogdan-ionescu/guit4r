@@ -74,7 +74,7 @@ class BrowserAuthController extends Controller
 
     private function destination(mixed $next): string
     {
-        return is_string($next) && preg_match('~\A/battles/[1-9][0-9]*\z~', $next)
+        return is_string($next) && preg_match('~\A/battles/(?:[a-f0-9]{32}|[1-9][0-9]*)\z~', $next)
             ? $next
             : route('battles.index', absolute: false);
     }
