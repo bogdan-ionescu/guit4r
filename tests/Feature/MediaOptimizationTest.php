@@ -1,0 +1,107 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Battle;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Testing\TestResponse;
+use Tests\Support\InteractsWithAudio;
+use Tests\TestCase;
+
+class MediaOptimizationTest extends TestCase
+{
+    use InteractsWithAudio, RefreshDatabase;
+
+    public function test_a_large_avatar_is_resized_and_the_smaller_image_is_publicly_served(): void
+    {
+        $disk = Storage::fake(config('filesystems.default'));
+        $owner = User::factory()->create(['username' => 'fretpilot']);
+        $image = imagecreatetruecolor(1024, 768);
+        for ($stripe = 0; $stripe < 64; $stripe++) {
+            $color = imagecolorallocate($image, $stripe * 4, 128, 255 - $stripe * 4);
+            imagefilledrectangle($image, $stripe * 16, 0, $stripe * 16 + 15, 767, $color);
+        }
+        ob_start();
+        imagepng($image);
+        $original = ob_get_clean();
+
+        $this->actingAs($owner)->post('/guitarists/fretpilot/avatar', [
+            'avatar' => UploadedFile::fake()->createWithContent('avatar.png', $original),
+        ], ['Accept' => 'application/json'])->assertNoContent();
+
+        Auth::logout();
+        $url = $this->getJson('/guitarists/fretpilot')->assertOk()->json('data.avatar_url');
+        $response = $this->get($url)->assertOk();
+        $bytes = $response->streamedContent();
+        $dimensions = getimagesizefromstring($bytes);
+        $this->assertIsArray($dimensions);
+        $this->assertLessThanOrEqual(512, max($dimensions[0], $dimensions[1]));
+        $this->assertSame($dimensions['mime'], $response->headers->get('Content-Type'));
+        $this->assertLessThan(strlen($original), strlen($bytes));
+        $this->assertSame([$owner->fresh()->avatar_path], $disk->allFiles('avatars'));
+        $this->assertSame($disk->get($owner->fresh()->avatar_path), $bytes);
+    }
+
+    public function test_a_standalone_wav_is_stored_and_served_as_mp3(): void
+    {
+        $disk = Storage::fake(config('filesystems.default'));
+        $owner = User::factory()->create(['username' => 'fretpilot']);
+
+        $response = $this->actingAs($owner)->post('/guitarists/fretpilot/recordings', [
+            'title' => 'WAV original',
+            'audio' => $this->wavUpload(1200),
+        ], ['Accept' => 'application/json'])->assertCreated();
+        $recording = $owner->recordings()->sole();
+
+        $this->assertPublicMp3($this->publicMedia($response), $disk->get($recording->audio_path));
+        $this->assertSame([$recording->audio_path], $disk->allFiles('recordings'));
+    }
+
+    public function test_a_battle_wav_is_stored_and_served_as_mp3(): void
+    {
+        $disk = Storage::fake(config('filesystems.default'));
+        $challenger = User::factory()->create(['username' => 'riffmaker']);
+        $opponent = User::factory()->create(['username' => 'stringpilot']);
+        $battle = Battle::issue($challenger->id, $opponent->id);
+        $this->actingAs($opponent)->postJson("/battles/{$battle->id}/accept")->assertOk();
+
+        $encoder = config('media.lame_binary');
+        config(['media.lame_binary' => base_path('missing-lame-binary')]);
+        $this->actingAs($challenger)->post("/battles/{$battle->id}/submissions", [
+            'round' => 1,
+            'audio' => $this->wavUpload(2400),
+        ], ['Accept' => 'application/json'])->assertServiceUnavailable();
+        $this->assertSame([], $disk->allFiles('battle-submissions'));
+        $this->assertDatabaseCount('battle_submissions', 0);
+        config(['media.lame_binary' => $encoder]);
+
+        $response = $this->actingAs($challenger)->post("/battles/{$battle->id}/submissions", [
+            'round' => 1,
+            'audio' => $this->wavUpload(2400),
+        ], ['Accept' => 'application/json'])->assertCreated();
+        $submission = $battle->submissions()->sole();
+
+        $this->assertPublicMp3($this->publicMedia($response), $disk->get($submission->audio_path));
+        $this->assertSame([$submission->audio_path], $disk->allFiles('battle-submissions'));
+        $this->getJson("/battles/{$battle->id}")->assertJsonPath('data.next_turn.guitarist_id', $opponent->id);
+    }
+
+    private function publicMedia(TestResponse $upload): TestResponse
+    {
+        Auth::logout();
+
+        return $this->get($upload->json('data.audio_url'))->assertOk();
+    }
+
+    private function assertPublicMp3(TestResponse $response, string $storedBytes): void
+    {
+        $response->assertHeader('Content-Type', 'audio/mpeg');
+        $bytes = $response->streamedContent();
+        $this->assertSame($storedBytes, $bytes);
+        $this->assertSame('audio/mpeg', (new \finfo(FILEINFO_MIME_TYPE))->buffer($bytes));
+    }
+}

@@ -174,6 +174,6 @@ class GuitaristProfileTest extends TestCase
             ->assertSeeText('Older solo')
             ->assertDontSeeText('Tuning')
             ->assertDontSeeText('Gear');
-        $this->assertPlayableAudio($audio, 31);
+        $this->assertPlayableAudio($audio, 31, legacyWav: true);
     }
 }

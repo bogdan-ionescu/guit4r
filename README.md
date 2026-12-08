@@ -23,6 +23,12 @@ Email sign-in and signup work locally. For live Google sign-in, set `GOOGLE_CLIE
 
 New accounts require an email invitation. On a fresh database, provision the first guitarist through trusted administrative access. After that, every guitarist can use **Manage profile → Invitations** or challenge by email. Set `APP_URL` to the public site URL used in share links. The default `MAIL_MAILER=log` records mail locally. Configure a delivery mailer and sender in `.env` to send real invitations and challenges. The sender can still copy an open invitation from the Invitations tab if mail delivery fails.
 
+## Media uploads
+
+Avatar processing requires PHP GD with JPEG, PNG, and WebP support. New avatars are resized to fit within 512 × 512 pixels. New PCM WAV uploads for battles and profile recordings are converted to MP3 using the LAME executable. Other accepted audio formats and existing recordings retain their original format.
+
+Install LAME on the test and deployment hosts. The PHP web process must be able to run it. Set `MEDIA_LAME_BINARY` to an absolute executable path if `lame` is absent from the web process's PATH. After changing the setting in production, rebuild Laravel's config cache with `php artisan config:cache`.
+
 ## Tests
 
 For manual testing, set `BATTLE_VOTING_MINUTES=1` in your local `.env` and run `php artisan config:clear`. Voting opens on the fourth take, and each battle saves its deadline at that moment. The default is 10080 minutes (seven days).

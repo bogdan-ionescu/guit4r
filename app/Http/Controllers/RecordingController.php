@@ -33,11 +33,11 @@ class RecordingController extends Controller
         try {
             $recording = DB::transaction(function () use ($guitarist, $data, $audio, &$path) {
                 $owner = User::lockForMutation($guitarist->id);
-                $path = $audio->store($data['audio'], 'recordings');
+                ['path' => $path, 'type' => $type] = $audio->store($data['audio'], 'recordings');
 
                 return $owner->recordings()->create(Arr::except($data, 'audio') + [
                     'audio_path' => $path,
-                    'audio_type' => $data['audio']->getMimeType(),
+                    'audio_type' => $type,
                 ]);
             });
         } catch (Throwable $exception) {

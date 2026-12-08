@@ -36,12 +36,12 @@ class BattleSubmissionController extends Controller
                 ]);
                 abort_unless($next['round'] === (int) $data['round'], 409, 'This round is not open.');
 
-                $path = $audio->store($data['audio'], 'battle-submissions');
+                ['path' => $path, 'type' => $type] = $audio->store($data['audio'], 'battle-submissions');
                 $submission = $lockedBattle->submissions()->create([
                     'guitarist_id' => $guitaristId,
                     'turn' => $turn,
                     'audio_path' => $path,
-                    'audio_type' => $data['audio']->getMimeType(),
+                    'audio_type' => $type,
                 ]);
 
                 if ($turn === 4) {
