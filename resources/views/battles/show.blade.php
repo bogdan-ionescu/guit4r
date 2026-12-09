@@ -68,26 +68,27 @@
         @endif
 
         <section class="panel discussion-panel" aria-labelledby="comments-title">
-            <div class="section-title">
+            <div class="discussion-heading">
                 <h2 id="comments-title">Discussion</h2>
-                <span class="muted">{{ $comments->count() }}</span>
+                <span class="hint">{{ $comments->count() }} {{ Str::plural('comment', $comments->count()) }}</span>
             </div>
             <ol class="comments">
                 @forelse ($comments as $comment)
                     <li>
                         @php($postedAt = $comment->created_at->utc())
+                        <span class="comment-avatar" aria-hidden="true"><x-player-avatar :guitarist="$comment->author" /></span>
                         <div class="comment-meta">
                             <strong><x-guitarist-handle :username="$comment->author->username" /></strong>
                             <time datetime="{{ $postedAt->toIso8601String() }}">{{ $postedAt->format('M j, Y · H:i') }} UTC</time>
                         </div>
-                        <p>{{ $comment->body }}</p>
+                        <p class="comment-content">{{ $comment->body }}</p>
                     </li>
                 @empty
                     <li class="empty">No comments yet.</li>
                 @endforelse
             </ol>
             @if (filled(auth()->user()?->username))
-                <form class="stack comment-form" method="post" action="{{ $battlePath }}/comments" data-submit="reload">
+                <form class="stack comment-form discussion-compose" method="post" action="{{ $battlePath }}/comments" data-submit="reload">
                     @csrf
                     <div class="form-errors" data-errors role="alert" tabindex="-1" hidden></div>
                     <div class="field">
@@ -97,7 +98,9 @@
                     <button class="button button-secondary" type="submit">Post comment</button>
                 </form>
             @elseif (! auth()->check())
-                <a class="button button-secondary" href="{{ $signIn }}">Sign in to comment</a>
+                <div class="discussion-compose">
+                    <a class="button button-secondary" href="{{ $signIn }}">Sign in to comment</a>
+                </div>
             @endif
         </section>
     </div>

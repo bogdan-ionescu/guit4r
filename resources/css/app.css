@@ -383,11 +383,21 @@ input[type=file]::file-selector-button { margin-inline-end: 8px; border: 0; bord
 .scorecard-table tbody .scorecard-voter { color: var(--violet); font-weight: 650; }
 .scorecard-total { color: var(--accent); font-weight: 750; }
 .scorecard-label-short { display: none; }
-.comments { margin-bottom: 14px; }
-.comments li:not(.empty) { padding-block: 12px; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
-.comments p { white-space: pre-wrap; margin-top: 3px; }
-.comment-meta { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 12px; }
+.discussion-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-bottom: 8px; }
+.comments li:not(.empty) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 4px clamp(8px, 2vw, 14px);
+    padding-block: 12px;
+    overflow-wrap: anywhere;
+}
+.comments li + li { border-top: 1px solid var(--border); }
+.comment-avatar .battle-avatar { --avatar-size: clamp(30px, 5vw, 40px); }
+.comment-content { grid-column: 2; max-width: 74ch; white-space: pre-wrap; }
+.comment-meta { align-self: center; display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 12px; }
 .comment-meta time { color: var(--muted); font-size: .82rem; }
+.discussion-compose { margin-top: 6px; padding-top: 16px; border-top: 1px solid var(--border); }
+.discussion-compose .field { max-width: 74ch; }
 .comment-form .button { margin-top: 2px; }
 .ballot { margin-top: 14px; }
 .ballot-disclosure { margin-top: 8px; color: var(--ink); font-size: .88rem; }
