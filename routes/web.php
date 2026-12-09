@@ -58,11 +58,11 @@ Route::get('/battles/{battle}/votes', [BattleBallotController::class, 'index'])-
 Route::get('/battles/{battle}/comments', [BattleCommentController::class, 'index']);
 Route::get('/media/battle-submissions/{submission}', [BattleSubmissionController::class, 'show'])->name('battle-audio.show');
 Route::get('/media/battle-submissions/{submission}/original', [BattleSubmissionController::class, 'downloadOriginal'])->name('battle-audio.original');
+Route::get('/media/battle-assets/{asset}', [BattleAssetController::class, 'play'])->name('battle-assets.play');
+Route::get('/media/battle-assets/{asset}/download', [BattleAssetController::class, 'download'])->name('battle-assets.download');
 
 Route::middleware(['auth', EnsureGuitarist::class])->group(function () {
     Route::post('/battles/{battle}/assets', [BattleAssetController::class, 'store'])->name('battle-assets.store');
-    Route::get('/media/battle-assets/{asset}', [BattleAssetController::class, 'play'])->name('battle-assets.play');
-    Route::get('/media/battle-assets/{asset}/download', [BattleAssetController::class, 'download'])->name('battle-assets.download');
     Route::post('/invitations', [InvitationController::class, 'store'])->name('invitations.store');
     Route::post('/battles', [BattleController::class, 'store']);
     Route::post('/battles/{battle}/accept', [BattleController::class, 'accept']);

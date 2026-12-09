@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Mail\BattleUploadMail;
 use App\Models\Battle;
 use App\Models\User;
+use DOMDocument;
+use DOMXPath;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Mail;
@@ -42,6 +44,7 @@ class BattleAssetTest extends TestCase
         $this->getJson($url)->assertJsonPath('data.status', 'pending')->assertJsonCount(0, 'data.submissions');
         $this->actingAs($opponent)->get($url)->assertOk()
             ->assertSeeText('Shared audio')->assertSeeText('Practice beat')
+            ->assertSeeText('Upload a track')
             ->assertSee('src="'.$asset['audio_url'].'"', false)
             ->assertSee('href="'.$asset['download_url'].'"', false);
         $this->get($asset['audio_url'])->assertOk()->assertHeader('Content-Type', 'audio/mpeg');
@@ -49,6 +52,7 @@ class BattleAssetTest extends TestCase
         $this->assertSame($this->wavBytes(24), $download->streamedContent());
 
         $this->postJson($url.'/accept')->assertOk();
+        $this->postJson($url.'/comments', ['body' => 'Thanks for the track.'])->assertCreated();
         $this->post($url.'/assets', ['title' => 'Response reference', 'audio' => $this->wavUpload(25)], $headers)
             ->assertCreated();
         Mail::assertSent(BattleUploadMail::class, fn ($mail) => $mail->hasTo($challenger->email));
@@ -56,14 +60,28 @@ class BattleAssetTest extends TestCase
         $this->getJson($url)->assertJsonCount(0, 'data.submissions')
             ->assertJsonPath('data.next_turn.guitarist_id', $challenger->id);
 
-        $this->actingAs($spectator)->get($url)->assertOk()->assertDontSeeText('Practice beat');
-        $this->get($asset['audio_url'], $headers)->assertForbidden();
-        $this->get($asset['download_url'], $headers)->assertForbidden();
-        Auth::logout();
-        $this->get($url)->assertOk()->assertDontSeeText('Shared audio');
+        $this->actingAs($spectator);
+        foreach (['spectator', 'guest'] as $viewer) {
+            if ($viewer === 'guest') {
+                Auth::logout();
+            }
+
+            $page = $this->get($url)->assertOk()->assertSeeText('Practice beat')
+                ->assertDontSeeText('Upload a track');
+            $document = new DOMDocument;
+            $document->loadHTML('<?xml encoding="UTF-8">'.$page->getContent(), LIBXML_NOERROR | LIBXML_NOWARNING);
+            $xpath = new DOMXPath($document);
+            $disclosures = $xpath->query('//details[summary[normalize-space(.)="Shared audio"] and not(@open)]');
+            $this->assertCount(1, $disclosures, "Shared audio starts collapsed for the {$viewer}.");
+            $this->assertCount(1, $xpath->query('.//a[@href="/guitarists/riffmaker" and normalize-space(.)="@riffmaker"]', $disclosures->item(0)));
+            $this->assertCount(1, $xpath->query('//section[@aria-labelledby="comments-title"]//a[@href="/guitarists/stringpilot" and normalize-space(.)="@stringpilot"]'));
+            $this->assertCount(1, $xpath->query('.//audio[@src="'.$asset['audio_url'].'"]', $disclosures->item(0)));
+            $this->assertCount(1, $xpath->query('.//a[@href="'.$asset['download_url'].'"]', $disclosures->item(0)));
+            $this->get($asset['audio_url'])->assertOk()->assertHeader('Content-Type', 'audio/mpeg');
+            $download = $this->get($asset['download_url'])->assertOk()->assertDownload('practice-beat.wav');
+            $this->assertSame($this->wavBytes(24), $download->streamedContent());
+        }
         $this->getJson($url)->assertJsonMissingPath('data.assets');
-        $this->get($asset['audio_url'], $headers)->assertUnauthorized();
-        $this->get($asset['download_url'], $headers)->assertUnauthorized();
     }
 
     public function test_declined_challenges_reject_new_assets_and_invalid_uploads_leave_no_file(): void

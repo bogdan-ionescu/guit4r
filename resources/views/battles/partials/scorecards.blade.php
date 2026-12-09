@@ -25,7 +25,7 @@
                 <tr>
                     <th scope="col" rowspan="2" class="scorecard-voter">Voter</th>
                     @foreach ($names as $handle)
-                        <th scope="colgroup" colspan="{{ count($groups) }}" class="scorecard-player">{{ $handle }}</th>
+                        <th scope="colgroup" colspan="{{ count($groups) }}" class="scorecard-player"><x-guitarist-handle :username="$handle" /></th>
                     @endforeach
                 </tr>
                 <tr>
@@ -42,7 +42,7 @@
             <tbody>
                 @foreach ($scorecards as $card)
                     <tr>
-                        <th scope="row" class="scorecard-voter">{{ '@'.$card['voter']['username'] }}</th>
+                        <th scope="row" class="scorecard-voter"><x-guitarist-handle :username="$card['voter']['username']" /></th>
                         @foreach ($players as $id)
                             @foreach ($skills as $skill)
                                 <td>{{ $card['skills'][$skill][$id] }}</td>

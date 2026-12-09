@@ -1,5 +1,5 @@
-<section class="panel" aria-labelledby="battle-assets-title">
-    <h2 id="battle-assets-title">Shared audio</h2>
+<details @class(['panel', 'battle-assets-library' => $isBattlePlayer]) @if ($isBattlePlayer) open @endif>
+    <summary class="battle-assets-summary"><h2>Shared audio</h2></summary>
 
     @if ($assets->isEmpty())
         <p class="empty">No audio has been shared yet.</p>
@@ -10,7 +10,7 @@
                     <div class="recording-header">
                         <div>
                             <h3>{{ $asset['title'] }}</h3>
-                            <p class="muted hint">Shared by {{ $names[$asset['guitarist_id']] }}</p>
+                            <p class="muted hint">Shared by <x-guitarist-handle :username="$names[$asset['guitarist_id']]" /></p>
                         </div>
                         <div class="recording-controls">
                             <audio controls preload="none" src="{{ $asset['audio_url'] }}" aria-label="{{ $asset['title'] }}"></audio>
@@ -21,11 +21,14 @@
             @endforeach
         </ul>
     @endif
+</details>
 
-    @if ($battle->allowsAssetUploads())
+@if ($isBattlePlayer && $battle->allowsAssetUploads())
+    <section class="panel battle-assets-upload-panel" aria-labelledby="battle-assets-upload-title">
+        <h2 id="battle-assets-upload-title">Upload a track</h2>
+        <p class="hint">Anyone who visits this battle can play or download what you upload here.</p>
         <form class="stack battle-assets-upload" method="post" action="{{ route('battle-assets.store', $battle) }}"
-            enctype="multipart/form-data" aria-labelledby="battle-assets-upload-title" data-submit="reload">
-            <h3 id="battle-assets-upload-title">Upload a track</h3>
+            enctype="multipart/form-data" data-submit="reload">
             @csrf
             <div class="form-errors" data-errors role="alert" tabindex="-1" hidden></div>
             <div class="field">
@@ -35,9 +38,9 @@
             <div class="field">
                 <label for="asset-file">Backing track or reference audio</label>
                 <input id="asset-file" name="audio" type="file" accept="audio/*,.wav" aria-describedby="asset-help" required>
-                <p id="asset-help" class="muted hint">Up to 20 MB. Only the two players in this battle can open shared audio.</p>
+                <p id="asset-help" class="muted hint">Up to 20 MB.</p>
             </div>
             <button type="submit" class="button button-secondary">Share audio</button>
         </form>
-    @endif
-</section>
+    </section>
+@endif

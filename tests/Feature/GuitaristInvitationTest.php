@@ -95,7 +95,7 @@ class GuitaristInvitationTest extends TestCase
             $mail->assertSeeInHtml('Review the challenge');
             $mail->assertDontSeeInHtml('Create your account');
             $mail->assertSeeInText($url);
-            $this->get(parse_url($url, PHP_URL_PATH), self::HTML)->assertOk()->assertSee($url)->assertSeeText('Copy link');
+            $this->get(parse_url($url, PHP_URL_PATH), self::HTML)->assertOk()->assertDontSeeText('Copy link');
         }
 
         Mail::assertSentCount(2);

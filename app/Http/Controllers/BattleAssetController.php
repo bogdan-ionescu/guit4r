@@ -54,16 +54,13 @@ class BattleAssetController extends Controller
         return response()->json(['data' => $asset->publicData()], 201);
     }
 
-    public function play(Request $request, BattleAsset $asset, AudioStorage $audio): BinaryFileResponse|StreamedResponse
+    public function play(BattleAsset $asset, AudioStorage $audio): BinaryFileResponse|StreamedResponse
     {
-        abort_unless($asset->battle->hasParticipant($request->user()->id), 403);
-
         return $audio->play($asset->audio_path, $asset->audio_type);
     }
 
-    public function download(Request $request, BattleAsset $asset, AudioStorage $audio): StreamedResponse
+    public function download(BattleAsset $asset, AudioStorage $audio): StreamedResponse
     {
-        abort_unless($asset->battle->hasParticipant($request->user()->id), 403);
         $filename = Str::slug($asset->title) ?: 'shared-audio';
 
         return $audio->downloadSource($asset->audio_path, $asset->audio_type, $filename);

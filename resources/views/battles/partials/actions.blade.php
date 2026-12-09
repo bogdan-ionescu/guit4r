@@ -29,7 +29,8 @@
                         <div class="score-row">
                             @foreach ($names as $id => $handle)
                                 <div class="field score-field">
-                                    <label for="{{ $skill }}-{{ $id }}"><span class="sr-only">{{ ucfirst($skill) }} for </span>{{ $handle }}</label>
+                                    <label class="sr-only" for="{{ $skill }}-{{ $id }}">{{ ucfirst($skill) }} for {{ $handle }}</label>
+                                    <x-guitarist-handle :username="$handle" />
                                     <select id="{{ $skill }}-{{ $id }}" name="skills.{{ $skill }}.{{ $id }}" data-skill="{{ $skill }}" data-guitarist="{{ $id }}" required>
                                         <option value="">Select</option>
                                         @foreach (range(1, 5) as $score)

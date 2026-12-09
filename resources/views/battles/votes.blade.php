@@ -10,12 +10,12 @@
         <h1 class="votes-matchup" aria-label="{{ $matchup }}">
             <span class="votes-player">
                 <span aria-hidden="true"><x-player-avatar :guitarist="$battle->challenger" /></span>
-                <span>{{ $names[$battle->challenger_id] }}</span>
+                <x-guitarist-handle :username="$battle->challenger->username" />
             </span>
             <span class="votes-versus">VS</span>
             <span class="votes-player">
                 <span aria-hidden="true"><x-player-avatar :guitarist="$battle->challenged" /></span>
-                <span>{{ $names[$battle->challenged_id] }}</span>
+                <x-guitarist-handle :username="$battle->challenged->username" />
             </span>
         </h1>
     </header>

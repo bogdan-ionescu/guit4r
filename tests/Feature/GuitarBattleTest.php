@@ -110,6 +110,14 @@ class GuitarBattleTest extends TestCase
             ->assertJsonPath('data.next_turn.round', 1);
 
         $this->assertPlayableAudio($page->json('data.submissions.0.audio_url'), 1);
+        $html = $this->withoutVite()->get($this->battlePath($battle))->assertOk();
+        $this->assertCount(1, $this->battleHtml($html)->query(
+            "//section[@aria-labelledby='challenged-role challenged-handle']//*[normalize-space(text())='Up next · Round 1']",
+        ));
+        $nextTake = $this->battleHtml($html)->query('//article[contains(@class, "take-next")]');
+        $this->assertCount(1, $nextTake);
+        $this->assertStringContainsString('Take 2', $nextTake->item(0)->textContent);
+        $this->assertStringContainsString('Up next', $nextTake->item(0)->textContent);
         $this->submit($battle, $this->challenged, 1, 2)->assertCreated();
     }
 
@@ -444,9 +452,10 @@ class GuitarBattleTest extends TestCase
             ->assertOk()
             ->assertSeeText('@'.$longHandle->username);
         $xpath = $this->battleHtml($homepage);
-        $featured = $xpath->query("//*[@aria-labelledby='featured-battle-title']/a");
+        $featured = $xpath->query("//*[@aria-labelledby='featured-battle-title']//a");
         $this->assertCount(1, $featured);
         $this->assertStringEndsWith($this->battlePath($newest), $featured->item(0)->getAttribute('href'));
+        $this->assertStringContainsString('@'.$longHandle->username, $featured->item(0)->textContent);
         $this->assertSame('4/4 takes · 0 comments · 1 vote', $xpath->evaluate("normalize-space(//*[@id='battle-{$concluded}-stats'])"));
         $this->assertSame('0/4 takes · 0 comments · — votes', $xpath->evaluate("normalize-space(//*[@id='battle-{$inProgress}-stats'])"));
         $this->assertSame('4/4 takes · 1 comment · — votes', $xpath->evaluate("normalize-space(//*[@id='battle-{$voting}-stats'])"));
@@ -454,9 +463,11 @@ class GuitarBattleTest extends TestCase
         $filtered = $this->get('/battles?status=concluded', ['Accept' => 'text/html'])
             ->assertOk()
             ->assertDontSeeText('Featured battle');
-        $rows = $this->battleHtml($filtered)->query("//ul[@aria-label='Completed battles']/li/a");
+        $rows = $this->battleHtml($filtered)->query("//ul[@aria-label='Completed battles']/li//a");
         $this->assertCount(1, $rows);
         $this->assertStringEndsWith($this->battlePath($concluded), $rows->item(0)->getAttribute('href'));
+        $this->assertStringContainsString('@'.$this->challenger->username, $rows->item(0)->textContent);
+        $this->assertStringContainsString('@'.$this->challenged->username, $rows->item(0)->textContent);
     }
 
     public function test_results_sum_scores_and_ignore_duplicate_ballots(): void
@@ -726,8 +737,8 @@ class GuitarBattleTest extends TestCase
                 ->assertOk()
                 ->assertSeeInOrder([
                     'href="'.$this->battlePath($voting).'"', 'Voting open',
-                    '<strong>@'.$this->challenger->username.'</strong>', '>VS</span>',
-                    '<strong>@'.$this->challenged->username.'</strong>',
+                    'href="/guitarists/'.$this->challenger->username.'"', '>VS</span>',
+                    'href="/guitarists/'.$this->challenged->username.'"',
                     'href="'.$this->battlePath($inProgress).'"', 'In progress',
                     'href="'.$this->battlePath($completed).'"', 'Completed',
                 ], false)

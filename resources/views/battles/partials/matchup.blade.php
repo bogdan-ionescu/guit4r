@@ -19,13 +19,14 @@
                 $id = $guitarist->id;
                 $winner = $data['result']['winner_id'] ?? null;
                 $total = $data['result']['totals'][$id] ?? null;
+                $isNext = ($next['guitarist_id'] ?? null) === $id;
             @endphp
 
             @if (! $loop->first)
                 <span class="faceoff-versus">VS</span>
             @endif
 
-            <section @class(['faceoff-player', 'faceoff-winner' => $winner === $id]) aria-labelledby="{{ $role }}-role {{ $role }}-handle">
+            <section @class(['faceoff-player', 'faceoff-winner' => $winner === $id, 'faceoff-player-next' => $isNext]) aria-labelledby="{{ $role }}-role {{ $role }}-handle">
                 <x-player-avatar :guitarist="$guitarist" />
                 <div class="faceoff-player-details">
                     <p class="player-role" id="{{ $role }}-role">{{ $label }}</p>
@@ -36,6 +37,9 @@
                             {{ $names[$id] }}
                         @endif
                     </h2>
+                    @if ($isNext)
+                        <p><span class="faceoff-turn">Up next · Round {{ $next['round'] }}</span></p>
+                    @endif
                     @if ($total !== null)
                         <p class="player-points">{{ $total }} {{ $total === 1 ? 'point' : 'points' }}</p>
                         @if ($winner === $id)
@@ -52,15 +56,21 @@
             <section class="faceoff-round" aria-labelledby="round-{{ $round }}-title">
                 <h2 id="round-{{ $round }}-title">Round {{ $round }}</h2>
                 <div class="round-takes">
-                    @foreach ($names as $handle)
+                    @foreach ($names as $guitaristId => $handle)
                         @php
                             $number = ($round - 1) * 2 + $loop->iteration;
                             $take = $data['submissions']->get($number - 1);
+                            $isNextTake = $next && $next['round'] === $round && $next['guitarist_id'] === $guitaristId;
                         @endphp
-                        <article class="take">
+                        <article @class(['take', 'take-next' => $isNextTake])>
                             <div class="take-description">
                                 <h3>{{ $handle }}</h3>
-                                <p>{{ $take ? 'Take '.$number : 'Awaiting take' }}</p>
+                                <p class="take-number">Take {{ $number }}</p>
+                                @if ($isNextTake)
+                                    <p class="take-turn">Up next</p>
+                                @elseif (! $take)
+                                    <p class="take-status">Awaiting take</p>
+                                @endif
                             </div>
                             @if ($take)
                                 <div class="take-controls">

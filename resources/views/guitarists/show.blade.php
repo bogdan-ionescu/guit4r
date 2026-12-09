@@ -41,35 +41,35 @@
                         $status = $battle['status'];
                         $result = $battle['result'];
                     @endphp
-                    <li>
-                        <a class="profile-battle-link" href="{{ $battle['url'] }}">
-                            <span class="profile-battle-meta">
-                                <span class="status status-{{ $status }}">{{ $result ? 'Completed' : \App\Models\Battle::STATUS_LABELS[$status] }}</span>
-                                @if (in_array($result['outcome'] ?? null, ['draw', 'no_votes'], true))
-                                    <span class="muted hint">{{ $result['outcome'] === 'draw' ? 'Draw' : 'No votes' }}</span>
-                                @endif
-                                <span class="profile-battle-arrow" aria-hidden="true">→</span>
-                            </span>
-                            <span class="profile-battle-matchup">
-                                @foreach ($battle['players'] as $player)
-                                    @unless ($loop->first)
-                                        <span class="profile-battle-versus">VS</span>
-                                    @endunless
-                                    <span class="profile-battle-player">
-                                        <x-player-avatar :guitarist="$player" />
-                                        <strong>{{ '@'.$player->username }}</strong>
-                                        @if ($result && $result['outcome'] !== 'no_votes')
-                                            <span class="profile-battle-score">
-                                                <strong>{{ $result['totals'][$player->id] }}</strong> pts
-                                                @if ($result['winner_id'] === $player->id)
-                                                    <span class="winner-mark">Winner</span>
-                                                @endif
-                                            </span>
-                                        @endif
-                                    </span>
-                                @endforeach
-                            </span>
-                        </a>
+                    <li class="profile-battle-link">
+                        <a class="battle-card-target" href="{{ $battle['url'] }}"
+                            aria-label="{{ collect($battle['players'])->map(fn ($player) => '@'.$player->username)->implode(' vs ') }}"></a>
+                        <span class="profile-battle-meta">
+                            <span class="status status-{{ $status }}">{{ $result ? 'Completed' : \App\Models\Battle::STATUS_LABELS[$status] }}</span>
+                            @if (in_array($result['outcome'] ?? null, ['draw', 'no_votes'], true))
+                                <span class="muted hint">{{ $result['outcome'] === 'draw' ? 'Draw' : 'No votes' }}</span>
+                            @endif
+                            <span class="profile-battle-arrow" aria-hidden="true">→</span>
+                        </span>
+                        <span class="profile-battle-matchup">
+                            @foreach ($battle['players'] as $player)
+                                @unless ($loop->first)
+                                    <span class="profile-battle-versus">VS</span>
+                                @endunless
+                                <span class="profile-battle-player">
+                                    <x-player-avatar :guitarist="$player" />
+                                    <strong><x-guitarist-handle :username="$player->username" /></strong>
+                                    @if ($result && $result['outcome'] !== 'no_votes')
+                                        <span class="profile-battle-score">
+                                            <strong>{{ $result['totals'][$player->id] }}</strong> pts
+                                            @if ($result['winner_id'] === $player->id)
+                                                <span class="winner-mark">Winner</span>
+                                            @endif
+                                        </span>
+                                    @endif
+                                </span>
+                            @endforeach
+                        </span>
                     </li>
                 @empty
                     <li class="empty">No accepted battles yet.</li>

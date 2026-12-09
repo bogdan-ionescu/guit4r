@@ -91,15 +91,15 @@ test('a challenge becomes a public, playable and scored battle', { timeout: 90_0
         const directory = challenger.getByRole('list', { name: 'All battles' });
         const filters = challenger.getByRole('navigation', { name: 'Filter battles by status' });
         assert.equal(await challenger.getByRole('region', { name: 'Featured battle' }).count(), 0);
-        assert.equal(await directory.getByRole('link').count(), 2);
+        assert.equal(await directory.getByRole('listitem').count(), 2);
         await filters.getByRole('link', { name: 'Declined', exact: true }).click();
         const declined = challenger.getByRole('list', { name: 'Declined battles', exact: true });
         await declined.getByRole('link', { name: `${voterHandle} vs @riffmaker`, exact: true }).waitFor();
-        assert.equal(await declined.getByRole('link').count(), 1);
+        assert.equal(await declined.getByRole('listitem').count(), 1);
         assert.equal(await challenger.getByRole('heading', { name: 'All battles', exact: true }).count(), 0);
         assert.equal(await filters.getByRole('link', { name: 'Declined', exact: true }).getAttribute('aria-current'), 'page');
         await filters.getByRole('link', { name: 'All', exact: true }).click();
-        assert.equal(await directory.getByRole('link').count(), 2);
+        assert.equal(await directory.getByRole('listitem').count(), 2);
     });
     const challenge = challenger.getByRole('button', { name: 'Challenge a guitarist', exact: true });
     assert.equal(await challenger.getByLabel('Opponent username').isVisible(), false);
@@ -118,10 +118,11 @@ test('a challenge becomes a public, playable and scored battle', { timeout: 90_0
 
     await t.test('a profile photo replaces initials on the public battle list', async () => {
         await challenger.getByRole('link', { name: 'Battles', exact: true }).click();
-        const row = challenger.getByRole('list', { name: 'All battles' }).getByRole('link', { name: matchup, exact: true });
+        const row = challenger.getByRole('list', { name: 'All battles' }).getByRole('listitem')
+            .filter({ has: challenger.getByRole('link', { name: matchup, exact: true }) });
         assert.ok(await row.getByText('RI', { exact: true }).isVisible(), 'The battle shows initials before upload');
 
-        await challenger.getByRole('link', { name: '@riffmaker', exact: true }).click();
+        await row.getByRole('link', { name: '@riffmaker', exact: true }).click();
         await challenger.getByRole('link', { name: 'Manage profile', exact: true }).click();
         await challenger.getByRole('navigation', { name: 'Profile settings' }).getByRole('link', { name: 'Photo', exact: true }).click();
         await challenger.getByLabel('Profile photo', { exact: true }).setInputFiles('tests/Fixtures/avatar.png');
@@ -131,7 +132,8 @@ test('a challenge becomes a public, playable and scored battle', { timeout: 90_0
         const url = await photo.getAttribute('src');
 
         await spectator.goto('/battles');
-        const publicRow = spectator.getByRole('list', { name: 'All battles' }).getByRole('link', { name: matchup, exact: true });
+        const publicRow = spectator.getByRole('list', { name: 'All battles' }).getByRole('listitem')
+            .filter({ has: spectator.getByRole('link', { name: matchup, exact: true }) });
         const publicPhoto = publicRow.getByRole('img', { name: 'Photo of @riffmaker', exact: true });
         await publicPhoto.waitFor();
         assert.equal(await publicPhoto.getAttribute('src'), url);
@@ -148,14 +150,14 @@ test('a challenge becomes a public, playable and scored battle', { timeout: 90_0
     await signIn(opponent, 'stringpilot');
     await opponent.getByRole('list', { name: 'All battles' }).getByRole('link', { name: matchup, exact: true }).click();
     await opponent.getByRole('button', { name: 'Accept challenge' }).click();
-    await opponent.getByText('Next turn: @riffmaker · Round 1', { exact: true }).waitFor();
+    await playerSides(opponent)[0].getByText('Up next · Round 1', { exact: true }).waitFor();
     assert.equal(await opponent.getByLabel('Audio file').count(), 0);
 
     await challenger.reload();
     await upload(challenger, 1);
 
     await spectator.goto(battleUrl);
-    await spectator.getByText('Next turn: @stringpilot · Round 1', { exact: true }).waitFor();
+    await playerSides(spectator)[1].getByText('Up next · Round 1', { exact: true }).waitFor();
     await play(spectator, 1);
     await spectator.getByRole('link', { name: 'Sign in to comment' }).click();
     await signIn(spectator, 'listener');
@@ -204,15 +206,15 @@ test('a challenge becomes a public, playable and scored battle', { timeout: 90_0
             await page.getByRole('link', { name: 'GUIT4R battles', exact: true }).click();
             const featured = page.getByRole('region', { name: 'Featured battle' });
             const featuredLink = featured.getByRole('link', { name: matchup, exact: true });
-            assert.equal(await featured.getByRole('link').count(), 1);
-            assert.equal(await featuredLink.getByText('Voting open', { exact: true }).count(), 1);
+            assert.equal(await featured.getByRole('link').count(), 3);
+            assert.equal(await featured.getByText('Voting open', { exact: true }).count(), 1);
 
             const directory = page.getByRole('list', { name: 'All battles' });
-            const rows = directory.getByRole('link');
+            const rows = directory.getByRole('listitem');
             assert.equal(await rows.count(), 3);
             assert.ok(await directory.getByRole('link', { name: `${voterHandle} vs @stringpilot`, exact: true }).isVisible());
             assert.ok(await directory.getByRole('link', { name: `${voterHandle} vs @riffmaker`, exact: true }).isVisible());
-            const votingRow = directory.getByRole('link', { name: matchup, exact: true });
+            const votingRow = rows.filter({ has: page.getByRole('link', { name: matchup, exact: true }) });
             assert.ok(await votingRow.getByText('4/4 takes', { exact: true }).isVisible());
             assert.ok(await votingRow.getByText('1 comment', { exact: true }).isVisible());
             assert.ok(await votingRow.getByText('— votes', { exact: true }).isVisible());
@@ -236,8 +238,8 @@ test('a challenge becomes a public, playable and scored battle', { timeout: 90_0
             await spectator.goto('/battles');
             assert.equal(await spectator.getByRole('link', { name: 'Battles', exact: true }).count(), 0);
             const directory = spectator.getByRole('list', { name: 'All battles', exact: true });
-            assert.equal(await directory.getByRole('link').count(), 3);
-            for (const row of await directory.getByRole('link').all()) {
+            assert.equal(await directory.getByRole('listitem').count(), 3);
+            for (const row of await directory.getByRole('listitem').all()) {
                 const bounds = await row.boundingBox();
                 const versus = await row.getByText('VS', { exact: true }).boundingBox();
                 assert.ok(Math.abs((bounds.x + bounds.width / 2) - (versus.x + versus.width / 2)) <= 1);
@@ -335,7 +337,7 @@ test('a challenge becomes a public, playable and scored battle', { timeout: 90_0
         ]);
         assert.equal(await ballot.locator('th, td').count(), 13);
         const playerHeaders = table.locator('thead tr').first().getByRole('columnheader');
-        assert.deepEqual(await playerHeaders.allTextContents(), ['Voter', '@riffmaker', '@stringpilot']);
+        assert.deepEqual((await playerHeaders.allTextContents()).map((text) => text.trim()), ['Voter', '@riffmaker', '@stringpilot']);
         assert.equal(await playerHeaders.nth(1).getAttribute('colspan'), '6');
         assert.equal(await playerHeaders.nth(2).getAttribute('colspan'), '6');
 
@@ -464,7 +466,7 @@ test('a challenge becomes a public, playable and scored battle', { timeout: 90_0
         assert.equal(await invited.getByLabel('Audio file').count(), 0);
 
         await invited.getByRole('button', { name: 'Accept challenge' }).click();
-        await invited.getByText('Next turn: @riffmaker · Round 1', { exact: true }).waitFor();
+        await playerSides(invited)[0].getByText('Up next · Round 1', { exact: true }).waitFor();
     });
 });
 
