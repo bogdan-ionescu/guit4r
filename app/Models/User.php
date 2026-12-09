@@ -17,7 +17,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Str;
 
-#[Fillable(['name', 'email', 'password', 'username', 'google_id', 'bio', 'location', 'external_url'])]
+#[Fillable(['name', 'email', 'password', 'username', 'google_id', 'bio', 'location', 'external_url', 'accepts_challenges'])]
 #[Hidden(['password', 'remember_token', 'google_id', 'avatar_path', 'avatar_mime_type'])]
 class User extends Authenticatable
 {
@@ -63,6 +63,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'accepts_challenges' => 'boolean',
         ];
     }
 }

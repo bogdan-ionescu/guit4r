@@ -13,6 +13,7 @@ use App\Services\MailDelivery;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -81,7 +82,16 @@ class BattleController extends Controller
             ]);
         }
 
-        $battle = Battle::issue($challenger->id, $challenged->id);
+        $battle = DB::transaction(function () use ($challenger, $challenged, $email) {
+            $opponent = User::lockForMutation($challenged->id);
+            if (! $opponent->accepts_challenges) {
+                throw ValidationException::withMessages([
+                    $email === null ? 'opponent_username' : 'opponent_email' => 'This guitarist is not accepting battle challenges.',
+                ]);
+            }
+
+            return Battle::issue($challenger->id, $opponent->id);
+        });
         $link = $battle->shareUrl();
         $sent = $mail->send($challenged->email, new BattleChallengeMail($challenger->username, $link));
 

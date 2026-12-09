@@ -17,6 +17,14 @@
             <input id="profile-external-url" name="external_url" type="url" inputmode="url"
                 value="{{ $profile['external_url'] }}" maxlength="2048">
         </div>
+        <div class="field">
+            <label for="profile-accepts-challenges">Battle challenges</label>
+            <select id="profile-accepts-challenges" name="accepts_challenges" aria-describedby="profile-challenges-help">
+                <option value="1" @selected($profile['accepts_challenges'])>Accept new challenges</option>
+                <option value="0" @selected(! $profile['accepts_challenges'])>Do not accept new challenges</option>
+            </select>
+            <p class="hint" id="profile-challenges-help">Turning this off blocks new incoming challenges. You can still start a challenge or respond to one you already received.</p>
+        </div>
         <button class="button button-primary" type="submit">Save profile</button>
     </form>
 </section>

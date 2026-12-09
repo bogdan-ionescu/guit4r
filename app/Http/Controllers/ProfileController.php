@@ -121,6 +121,7 @@ class ProfileController extends Controller
             'bio' => $guitarist->bio,
             'location' => $guitarist->location,
             'external_url' => $guitarist->external_url,
+            'accepts_challenges' => $guitarist->accepts_challenges,
         ];
     }
 
@@ -146,6 +147,7 @@ class ProfileController extends Controller
             'bio' => ['nullable', 'string', 'max:2000'],
             'location' => ['nullable', 'string', 'max:120'],
             'external_url' => ['nullable', 'string', 'max:2048', 'url:http,https'],
+            'accepts_challenges' => ['sometimes', 'required', 'boolean'],
         ]);
 
         DB::transaction(fn () => User::lockForMutation($guitarist->id)->update($data));

@@ -14,7 +14,9 @@
                     <x-player-avatar :guitarist="$member" />
                     <strong>{{ '@'.$member->username }}</strong>
                 </a>
-                @if (filled(auth()->user()?->username) && auth()->id() !== $member->id)
+                @if (! $member->accepts_challenges)
+                    <span class="hint">Not accepting challenges</span>
+                @elseif (filled(auth()->user()?->username) && auth()->id() !== $member->id)
                     <a class="button button-secondary" href="{{ route('battles.index', ['opponent' => $member->username], absolute: false) }}"
                         aria-label="Challenge {{ '@'.$member->username }}">Challenge</a>
                 @endif

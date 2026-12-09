@@ -12,7 +12,9 @@
             @can('manage', $guitarist)
                 <a class="button button-secondary" href="{{ route('guitarists.manage', $guitarist->username) }}">Manage profile</a>
             @else
-                @if (filled(auth()->user()?->username))
+                @if (! $guitarist->accepts_challenges)
+                    <span class="hint">Not accepting challenges</span>
+                @elseif (filled(auth()->user()?->username))
                     <a class="button button-primary" href="{{ route('battles.index', ['opponent' => $guitarist->username], absolute: false) }}">Challenge</a>
                 @endif
             @endcan
