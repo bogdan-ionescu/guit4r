@@ -56,7 +56,7 @@ class BattleAssetTest extends TestCase
         $this->post($url.'/assets', ['title' => 'Response reference', 'audio' => $this->wavUpload(25)], $headers)
             ->assertCreated();
         Mail::assertSent(BattleUploadMail::class, fn ($mail) => $mail->hasTo($challenger->email));
-        Mail::assertSentCount(2);
+        Mail::assertSent(BattleUploadMail::class, 2);
         $this->getJson($url)->assertJsonCount(0, 'data.submissions')
             ->assertJsonPath('data.next_turn.guitarist_id', $challenger->id);
 

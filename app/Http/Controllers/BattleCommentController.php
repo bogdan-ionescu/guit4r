@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\BattleCommentMail;
 use App\Models\Battle;
+use App\Services\MailDelivery;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -15,10 +17,17 @@ class BattleCommentController extends Controller
         return response()->json(['data' => $comments->map->publicData()]);
     }
 
-    public function store(Request $request, Battle $battle): JsonResponse
+    public function store(Request $request, Battle $battle, MailDelivery $mail): JsonResponse
     {
         $data = $request->validate(['body' => ['required', 'string', 'max:2000']]);
-        $comment = $battle->comments()->create($data + ['author_id' => $request->user()->id]);
+        $author = $request->user();
+        $comment = $battle->comments()->create($data + ['author_id' => $author->id]);
+
+        foreach ([$battle->challenger, $battle->challenged] as $player) {
+            if (! $player->trashed() && ! $player->is($author)) {
+                $mail->send($player->email, new BattleCommentMail($author->username, $battle->shareUrl().'#comments-title'));
+            }
+        }
 
         return response()->json(['data' => $comment->publicData()], 201);
     }

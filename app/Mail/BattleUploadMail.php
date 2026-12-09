@@ -15,7 +15,7 @@ class BattleUploadMail extends Mailable
     public function build(): self
     {
         return $this->subject($this->heading.' · GUIT4R')
-            ->view('mail.battle-upload')
-            ->text('mail.battle-upload-text');
+            ->view('mail.battle-update')
+            ->text('mail.battle-update-text');
     }
 }

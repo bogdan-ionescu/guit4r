@@ -77,11 +77,13 @@
                     <li>
                         @php($postedAt = $comment->created_at->utc())
                         <span class="comment-avatar" aria-hidden="true"><x-player-avatar :guitarist="$comment->author" /></span>
-                        <div class="comment-meta">
-                            <strong><x-guitarist-handle :username="$comment->author->username" /></strong>
-                            <time datetime="{{ $postedAt->toIso8601String() }}">{{ $postedAt->format('M j, Y · H:i') }} UTC</time>
+                        <div class="comment-content">
+                            <div class="comment-meta">
+                                <strong><x-guitarist-handle :username="$comment->author->username" /></strong>
+                                <time datetime="{{ $postedAt->toIso8601String() }}">{{ $postedAt->format('M j, Y · H:i') }} UTC</time>
+                            </div>
+                            <p>{{ $comment->body }}</p>
                         </div>
-                        <p class="comment-content">{{ $comment->body }}</p>
                     </li>
                 @empty
                     <li class="empty">No comments yet.</li>
