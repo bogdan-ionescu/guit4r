@@ -3,8 +3,7 @@
 @section('title', '@'.$profile['username'])
 
 @section('content')
-    <header class="section-header directory-header">
-        <a class="back-link" href="{{ route('battles.index') }}">← All battles</a>
+    <header class="section-header directory-header public-profile-header">
         <div class="profile-identity">
             <div class="profile-heading">
                 <x-player-avatar :guitarist="$guitarist" />
@@ -31,6 +30,7 @@
         @if (filled($profile['bio']))
             <p class="profile-copy profile-bio">{{ $profile['bio'] }}</p>
         @endif
+        @include('guitarists.partials.attribution', ['compact' => true])
     </header>
     <div class="stack">
         <section class="panel" aria-labelledby="profile-battles-title">
@@ -77,6 +77,5 @@
             </ul>
         </section>
         @include('guitarists.partials.recordings')
-        @include('guitarists.partials.attribution')
     </div>
 @endsection

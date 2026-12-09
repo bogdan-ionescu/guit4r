@@ -39,8 +39,9 @@
         @endif
 
         @if ($next && $viewerId === $next['guitarist_id'])
-            <section class="panel" aria-labelledby="upload-title">
+            <section class="panel take-upload-panel" aria-labelledby="upload-title">
                 <h2 id="upload-title">Upload your take</h2>
+                <p class="hint">Publish your official performance for Round {{ $next['round'] }}. This completes your turn.</p>
                 <form class="stack" method="post" action="{{ $battlePath }}/submissions" enctype="multipart/form-data" data-submit="reload">
                     @csrf
                     <div class="form-errors" data-errors role="alert" tabindex="-1" hidden></div>
@@ -48,9 +49,9 @@
                     <div class="field">
                         <label for="audio">Audio file</label>
                         <input id="audio" name="audio" type="file" accept="audio/*,.wav" aria-describedby="audio-help" required>
-                        <p id="audio-help" class="muted hint">Round {{ $next['round'] }}. Choose an audio file up to 20 MB.</p>
+                        <p id="audio-help" class="hint">Choose an audio file up to 20 MB.</p>
                     </div>
-                    <button class="button button-primary" type="submit">Publish take</button>
+                    <button class="button button-secondary" type="submit">Publish take</button>
                 </form>
             </section>
         @endif

@@ -44,7 +44,8 @@ class BattleAssetTest extends TestCase
         $this->getJson($url)->assertJsonPath('data.status', 'pending')->assertJsonCount(0, 'data.submissions');
         $this->actingAs($opponent)->get($url)->assertOk()
             ->assertSeeText('Shared audio')->assertSeeText('Practice beat')
-            ->assertSeeText('Upload a track')
+            ->assertSeeText('Share reference audio')
+            ->assertSeeText('These files don’t count as round takes.')
             ->assertSee('src="'.$asset['audio_url'].'"', false)
             ->assertSee('href="'.$asset['download_url'].'"', false);
         $this->get($asset['audio_url'])->assertOk()->assertHeader('Content-Type', 'audio/mpeg');
@@ -67,7 +68,7 @@ class BattleAssetTest extends TestCase
             }
 
             $page = $this->get($url)->assertOk()->assertSeeText('Practice beat')
-                ->assertDontSeeText('Upload a track');
+                ->assertDontSeeText('Share reference audio');
             $document = new DOMDocument;
             $document->loadHTML('<?xml encoding="UTF-8">'.$page->getContent(), LIBXML_NOERROR | LIBXML_NOWARNING);
             $xpath = new DOMXPath($document);

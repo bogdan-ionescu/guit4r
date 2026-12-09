@@ -1,5 +1,6 @@
 <details @class(['panel', 'battle-assets-library' => $isBattlePlayer]) @if ($isBattlePlayer) open @endif>
     <summary class="battle-assets-summary"><h2>Shared audio</h2></summary>
+    <p class="hint battle-assets-intro">Backing tracks and audio references that help the players prepare. These files don’t count as round takes.</p>
 
     @if ($assets->isEmpty())
         <p class="empty">No audio has been shared yet.</p>
@@ -25,8 +26,8 @@
 
 @if ($isBattlePlayer && $battle->allowsAssetUploads())
     <section class="panel battle-assets-upload-panel" aria-labelledby="battle-assets-upload-title">
-        <h2 id="battle-assets-upload-title">Upload a track</h2>
-        <p class="hint">Anyone who visits this battle can play or download what you upload here.</p>
+        <h2 id="battle-assets-upload-title">Share reference audio</h2>
+        <p class="hint">Share a backing track, demo, or other reference. Visitors can play or download it, and your turn stays open.</p>
         <form class="stack battle-assets-upload" method="post" action="{{ route('battle-assets.store', $battle) }}"
             enctype="multipart/form-data" data-submit="reload">
             @csrf
