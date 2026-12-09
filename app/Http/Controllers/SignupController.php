@@ -74,6 +74,16 @@ class SignupController extends Controller
         $email = $identity->getEmail();
         abort_unless(is_string($email) && filter_var($email, FILTER_VALIDATE_EMAIL), 422, 'Google did not return a valid email address.');
 
+        if (($identity->getRaw()['email_verified'] ?? false) === true && Str::endsWith(Str::lower($email), '@gmail.com')) {
+            $user = $this->linkVerifiedGmail($email, $googleId);
+            if ($user) {
+                $request->session()->forget('google_invite');
+                $this->signIn($request, $user);
+
+                return redirect()->route('guitarists.show', $user->username);
+            }
+        }
+
         $request->session()->put('google_signup', [
             'google_id' => $googleId,
             'email' => $email,
@@ -82,6 +92,33 @@ class SignupController extends Controller
         ]);
 
         return redirect('/onboarding/username');
+    }
+
+    private function linkVerifiedGmail(string $email, string $googleId): ?User
+    {
+        $matches = User::withTrashed()->withEmail($email)->limit(2)->get();
+        $match = $matches->first();
+        if ($match === null) {
+            return null;
+        }
+
+        abort_if($matches->count() !== 1 || $match->trashed(), 403);
+
+        try {
+            return DB::transaction(function () use ($match, $email, $googleId) {
+                $user = User::lockForMutation($match->id);
+                abort_if(blank($user->username) || Str::lower($user->email) !== Str::lower($email), 403);
+                abort_if($user->google_id !== null && $user->google_id !== $googleId, 403,
+                    'This account is already linked to a different Google account.');
+
+                $user->google_id = $googleId;
+                $user->saveOrFail();
+
+                return $user;
+            });
+        } catch (UniqueConstraintViolationException) {
+            abort(403, 'This Google account could not be linked.');
+        }
     }
 
     public function claimUsername(Request $request): JsonResponse

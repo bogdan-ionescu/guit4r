@@ -68,8 +68,19 @@ p { margin: 0; }
 .battle-directory-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; }
 .panel { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 23px; min-width: 0; }
 .challenge-panel { border-top: 2px solid var(--accent); margin-bottom: 26px; }
-.challenge-panel form { max-width: 470px; }
-.challenge-panel form + form { margin-top: 16px; }
+.challenge-forms {
+    --challenge-spacing: clamp(14px, 2.5vw, 26px);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+}
+.challenge-forms form:first-child { padding-inline-end: var(--challenge-spacing); }
+.challenge-forms form + form { padding-inline-start: var(--challenge-spacing); border-inline-start: 1px solid var(--border); }
+@media (max-width: 640px) {
+    .challenge-forms { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+    .challenge-forms form:first-child, .challenge-forms form + form { padding-inline: 0; border-inline-start: 0; }
+    .challenge-forms form + form { padding-block-start: 16px; border-block-start: 1px solid var(--border); }
+}
 .share-link { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .share-link a { min-width: 0; overflow-wrap: anywhere; }
 .share-link p { flex-basis: 100%; }

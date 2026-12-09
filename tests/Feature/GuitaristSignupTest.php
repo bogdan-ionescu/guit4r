@@ -11,6 +11,7 @@ use Illuminate\Testing\TestResponse;
 use Laravel\Socialite\Contracts\Provider;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as GoogleUser;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Support\InteractsWithAudio;
 use Tests\TestCase;
 
@@ -96,6 +97,71 @@ class GuitaristSignupTest extends TestCase
         $this->assertSame($guitaristId, Auth::id());
         $provider->shouldHaveReceived('redirect')->once();
         $provider->shouldHaveReceived('user')->twice();
+    }
+
+    public function test_verified_gmail_links_to_an_existing_password_account(): void
+    {
+        $this->postJson('/register', $this->registration('fretpilot', 'pilot@gmail.com'))->assertCreated();
+        $member = User::findOrFail(Auth::id());
+        $userCount = User::count();
+        Auth::logout();
+
+        $this->mockGoogleCallback('google-pilot', 'PILOT@gmail.com', true, 'another-address@gmail.com');
+        $this->get('/auth/google/callback')->assertRedirect('/guitarists/fretpilot');
+        $this->assertAuthenticatedAs($member);
+        $this->assertSame('google-pilot', $member->fresh()->google_id);
+        $this->assertSame($member->password, $member->fresh()->password);
+        $this->assertDatabaseCount('users', $userCount);
+
+        Auth::logout();
+        $this->post('/sign-in', ['email' => 'pilot@gmail.com', 'password' => 'Fretboard-123!'])->assertRedirect('/battles');
+        $this->assertAuthenticatedAs($member);
+
+        Auth::logout();
+        $this->get('/auth/google/callback')->assertRedirect('/guitarists/fretpilot');
+        $this->assertAuthenticatedAs($member);
+    }
+
+    #[TestWith(['pilot@gmail.com', 'pilot@gmail.com', false])]
+    #[TestWith(['pilot@example.test', 'pilot@example.test', true])]
+    #[TestWith(['fret.pilot@gmail.com', 'fretpilot@gmail.com', true])]
+    public function test_google_does_not_link_an_unverified_non_gmail_or_nonmatching_address(string $stored, string $returned, bool $verified): void
+    {
+        $member = User::factory()->create(['username' => 'fretpilot', 'email' => $stored]);
+        $this->mockGoogleCallback('google-pilot', $returned, $verified);
+
+        $this->get('/auth/google/callback')->assertRedirect('/onboarding/username');
+        $this->assertGuest();
+        $this->assertNull($member->fresh()->google_id);
+    }
+
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function test_verified_gmail_cannot_replace_an_existing_google_link_or_reopen_a_deleted_account(bool $deleted): void
+    {
+        $member = User::factory()->create([
+            'username' => 'fretpilot',
+            'email' => 'pilot@gmail.com',
+            'google_id' => $deleted ? null : 'google-original',
+        ]);
+        if ($deleted) {
+            $member->delete();
+        }
+        $this->mockGoogleCallback('google-other', $member->email, true);
+
+        $this->get('/auth/google/callback')->assertForbidden();
+        $this->assertGuest();
+        $this->assertSame($member->google_id, $member->fresh()->google_id);
+    }
+
+    private function mockGoogleCallback(string $id, string $email, bool $verified, ?string $returnEmail = null): void
+    {
+        $identity = fn (string $address) => (new GoogleUser)
+            ->setRaw(['email_verified' => $verified])
+            ->map(['id' => $id, 'name' => 'Fret Pilot', 'email' => $address]);
+        $provider = $this->mock(Provider::class);
+        $provider->shouldReceive('user')->andReturn($identity($email), $identity($returnEmail ?? $email));
+        Socialite::shouldReceive('driver')->with('google')->andReturn($provider);
     }
 
     public function test_google_signup_shares_the_email_signup_username_registry(): void

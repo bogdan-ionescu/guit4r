@@ -20,26 +20,28 @@
 
     <section class="panel challenge-panel" id="challenge-panel" aria-label="Challenge a guitarist" @if (! $challengeOpen) hidden @endif>
         @if (filled(auth()->user()?->username))
-            <form method="post" action="{{ url('/battles') }}" class="stack" data-submit="challenge">
-                @csrf
-                <div class="form-errors" data-errors role="alert" tabindex="-1" hidden></div>
-                <div class="field">
-                    <label for="opponent-username">Opponent username</label>
-                    <input id="opponent-username" name="opponent_username" autocapitalize="none" spellcheck="false" maxlength="32"
-                        value="{{ $challengeOpen ? $opponent : '' }}" placeholder="e.g. stringpilot" required>
-                </div>
-                <button class="button button-primary" type="submit">Send challenge</button>
-            </form>
-            <form method="post" action="{{ url('/battles') }}" class="stack" data-submit="challenge">
-                @csrf
-                <div class="form-errors" data-errors role="alert" tabindex="-1" hidden></div>
-                <div class="field">
-                    <label for="opponent-email">Opponent email</label>
-                    <input id="opponent-email" name="opponent_email" type="email" maxlength="255" required>
-                </div>
-                <button class="button button-secondary" type="submit">Challenge by email</button>
-                <x-share-link />
-            </form>
+            <div class="challenge-forms">
+                <form method="post" action="{{ url('/battles') }}" class="stack" aria-label="Challenge by username" data-submit="challenge">
+                    @csrf
+                    <div class="form-errors" data-errors role="alert" tabindex="-1" hidden></div>
+                    <div class="field">
+                        <label for="opponent-username">Opponent username</label>
+                        <input id="opponent-username" name="opponent_username" autocapitalize="none" spellcheck="false" maxlength="32"
+                            value="{{ $challengeOpen ? $opponent : '' }}" placeholder="e.g. stringpilot" required>
+                    </div>
+                    <button class="button button-primary" type="submit">Send challenge</button>
+                </form>
+                <form method="post" action="{{ url('/battles') }}" class="stack" aria-label="Challenge by email" data-submit="challenge">
+                    @csrf
+                    <div class="form-errors" data-errors role="alert" tabindex="-1" hidden></div>
+                    <div class="field">
+                        <label for="opponent-email">Opponent email</label>
+                        <input id="opponent-email" name="opponent_email" type="email" maxlength="255" required>
+                    </div>
+                    <button class="button button-secondary" type="submit">Challenge by email</button>
+                    <x-share-link />
+                </form>
+            </div>
         @else
             <p class="muted">Sign in with a guitarist profile to start a battle.</p>
             <a class="button button-primary" href="{{ route('login') }}">Sign in to challenge</a>
