@@ -90,7 +90,7 @@
                     <li class="empty">No comments yet.</li>
                 @endforelse
             </ol>
-            @if (filled(auth()->user()?->username))
+            @if (auth()->user()?->isActiveGuitarist())
                 <form class="stack comment-form discussion-compose" method="post" action="{{ $battlePath }}/comments" data-submit="reload">
                     @csrf
                     <div class="form-errors" data-errors role="alert" tabindex="-1" hidden></div>

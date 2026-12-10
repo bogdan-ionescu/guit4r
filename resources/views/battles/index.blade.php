@@ -5,7 +5,7 @@
 @section('content')
     @php
         $opponent = request()->query('opponent');
-        $challengeOpen = is_string($opponent) && filled($opponent) && filled(auth()->user()?->username);
+        $challengeOpen = is_string($opponent) && filled($opponent) && auth()->user()?->isActiveGuitarist();
     @endphp
     <header class="section-header directory-header battle-directory-header">
         <h1>Guitar battles</h1>
@@ -13,13 +13,15 @@
             <summary><strong>{{ $status === '' ? 'All battles' : $statuses[$status] }}</strong></summary>
             @include('battles.partials.filters', ['filterClass' => 'mobile-battle-filter-options'])
         </details>
-        <button class="button button-primary" type="button" aria-expanded="{{ $challengeOpen ? 'true' : 'false' }}" aria-controls="challenge-panel" data-challenge-toggle>
-            Challenge a guitarist
-        </button>
+        @unless (auth()->user()?->membership_pending)
+            <button class="button button-primary" type="button" aria-expanded="{{ $challengeOpen ? 'true' : 'false' }}" aria-controls="challenge-panel" data-challenge-toggle>
+                Challenge a guitarist
+            </button>
+        @endunless
     </header>
 
     <section class="panel challenge-panel" id="challenge-panel" aria-label="Challenge a guitarist" @if (! $challengeOpen) hidden @endif>
-        @if (filled(auth()->user()?->username))
+        @if (auth()->user()?->isActiveGuitarist())
             <div class="challenge-forms">
                 <form method="post" action="{{ url('/battles') }}" class="stack" aria-label="Challenge by username" data-submit="challenge">
                     @csrf

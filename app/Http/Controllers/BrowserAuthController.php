@@ -47,9 +47,11 @@ class BrowserAuthController extends Controller
         $token = $request->query('invite');
         $invitation = Invitation::unredeemed($token);
 
-        return $invitation
-            ? view('auth.form', ['mode' => 'signup', 'invite' => $token, 'email' => $invitation->email])
-            : view('auth.form', ['mode' => 'invite-required']);
+        if ($token !== null && ! $invitation) {
+            return view('auth.form', ['mode' => 'invalid-invite']);
+        }
+
+        return view('auth.form', ['mode' => 'signup', 'invite' => $token, 'email' => $invitation?->email]);
     }
 
     public function showOnboarding(Request $request): View|RedirectResponse
@@ -59,7 +61,7 @@ class BrowserAuthController extends Controller
         }
 
         return $request->session()->has('google_signup')
-            ? view('auth.form', ['mode' => 'onboarding'])
+            ? view('auth.form', ['mode' => 'onboarding', 'invite' => $request->session()->get('google_signup.invite')])
             : redirect()->route('login');
     }
 

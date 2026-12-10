@@ -4,7 +4,7 @@
     $title = match ($mode) {
         'login' => 'Sign in',
         'signup' => 'Create your account',
-        'invite-required' => 'Invitation required',
+        'invalid-invite' => 'Invitation unavailable',
         default => 'Choose your username',
     };
 @endphp
@@ -43,10 +43,14 @@
             </form>
             <p class="form-link"><a href="{{ route('password.request') }}">Forgot your password?</a></p>
             <p class="form-link">New to GUIT4R? <a href="{{ route('signup') }}">Sign up</a></p>
-        @elseif ($mode === 'invite-required')
-            <p class="muted">Use an invitation link from a GUIT4R member to create an account.</p>
+        @elseif ($mode === 'invalid-invite')
+            <p class="muted">This invitation is invalid or has already been used.</p>
+            <p class="form-link"><a href="{{ route('signup') }}">Sign up without an invitation</a></p>
             <p class="form-link">Already a member? <a href="{{ route('login') }}">Sign in</a></p>
         @else
+            @unless ($invite)
+                <p class="muted">Set up your profile and upload recordings while you wait for a member invitation. Once invited, you can challenge other guitarists and vote on battles.</p>
+            @endunless
             <form method="post" action="{{ $mode === 'signup' ? '/register' : '/onboarding/username' }}" class="stack" data-submit="profile">
                 @csrf
                 <div class="form-errors" data-errors role="alert" tabindex="-1" hidden></div>
@@ -56,10 +60,12 @@
                     <p class="muted hint" id="username-help">Use letters, numbers, underscores, or hyphens. Your username is public.</p>
                 </div>
                 @if ($mode === 'signup')
-                    <input type="hidden" name="invite" value="{{ $invite }}">
+                    @if ($invite)
+                        <input type="hidden" name="invite" value="{{ $invite }}">
+                    @endif
                     <div class="field">
                         <label for="email">Email address</label>
-                        <input id="email" name="email" type="email" value="{{ $email }}" autocomplete="email" readonly required>
+                        <input id="email" name="email" type="email" value="{{ $email }}" autocomplete="email" @readonly($invite) required>
                     </div>
                     <div class="field">
                         <label for="password">Password</label>
@@ -78,7 +84,7 @@
         @endif
 
         @if (in_array($mode, ['login', 'signup'], true))
-            <a class="button button-secondary google-link" href="{{ $mode === 'signup' ? url()->query('/auth/google/redirect', ['invite' => $invite]) : url('/auth/google/redirect') }}">Continue with Google</a>
+            <a class="button button-secondary google-link" href="{{ $mode === 'signup' && $invite ? url()->query('/auth/google/redirect', ['invite' => $invite]) : url('/auth/google/redirect') }}">Continue with Google</a>
         @endif
     </section>
 @endsection

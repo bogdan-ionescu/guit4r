@@ -6,7 +6,11 @@ use Illuminate\Mail\Mailable;
 
 class BattleChallengeMail extends Mailable
 {
-    public function __construct(public readonly string $sender, public readonly string $link) {}
+    public function __construct(
+        public readonly string $sender,
+        public readonly string $link,
+        public readonly bool $activated = false,
+    ) {}
 
     public function build(): self
     {

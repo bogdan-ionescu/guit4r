@@ -58,7 +58,9 @@ class GuitaristSignupTest extends TestCase
         $this->assertGuest();
     }
 
-    public function test_google_signup_publishes_a_profile_as_soon_as_the_guitarist_claims_a_username(): void
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function test_google_signup_publishes_a_profile_as_soon_as_the_guitarist_claims_a_username(bool $invited): void
     {
         $authorizationUrl = 'https://accounts.google.com/o/oauth2/v2/auth?state=test-state';
         $googleUser = (new GoogleUser)->map([
@@ -72,15 +74,18 @@ class GuitaristSignupTest extends TestCase
         $provider->shouldReceive('user')->andReturn($googleUser);
         Socialite::shouldReceive('driver')->with('google')->andReturn($provider);
 
-        $token = $this->invitationFor('pilot@example.test');
-        $this->get('/auth/google/redirect?invite='.$token)->assertRedirect($authorizationUrl);
+        $redirect = '/auth/google/redirect';
+        if ($invited) {
+            $redirect .= '?invite='.$this->invitationFor('pilot@example.test');
+        }
+        $this->get($redirect)->assertRedirect($authorizationUrl);
         $this->get('/auth/google/callback?code=test-code&state=test-state')
             ->assertRedirect('/onboarding/username');
 
         $this->getJson('/guitarists/fretpilot')->assertNotFound();
 
         $this->postJson('/onboarding/username', ['username' => 'fretpilot'])
-            ->assertCreated();
+            ->assertCreated()->assertJsonPath('data.membership_pending', ! $invited);
 
         $this->assertAuthenticated();
         $guitaristId = Auth::id();
@@ -182,8 +187,8 @@ class GuitaristSignupTest extends TestCase
 
         $this->get('/auth/google/callback?code=test-code&state=test-state')
             ->assertRedirect('/onboarding/username');
-        $this->postJson('/onboarding/username', ['username' => 'new-handle'])
-            ->assertUnprocessable()->assertJsonValidationErrors('invite');
+        $this->postJson('/onboarding/username', ['username' => 'fretpilot'])
+            ->assertUnprocessable()->assertJsonValidationErrors('username');
 
         $wrong = $this->invitationFor('wrong@example.test');
         $this->get('/auth/google/redirect?invite='.$wrong)->assertRedirect();

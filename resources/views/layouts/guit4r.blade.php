@@ -14,7 +14,7 @@
             <a class="wordmark" href="{{ route('battles.index') }}" aria-label="GUIT4R battles">GUIT<span class="wordmark-four">4</span>R<span class="brand-dot">.</span></a>
             <a class="nav-link battles-nav-link" href="{{ route('battles.index') }}" @if(request()->routeIs('battles.index')) aria-current="page" @endif>Battles</a>
             <a class="nav-link members-nav-link" href="{{ route('guitarists.index', absolute: false) }}" @if(request()->routeIs('guitarists.index')) aria-current="page" @endif>Members</a>
-            @if (filled(auth()->user()?->username))
+            @if (auth()->user()?->isActiveGuitarist())
                 <a class="nav-link invitations-nav-link" href="{{ route('guitarists.manage', ['guitarist' => auth()->user()->username, 'section' => 'invitations'], absolute: false) }}"
                     @if (request()->routeIs('guitarists.manage') && request()->query('section') === 'invitations') aria-current="page" @endif>Invitations</a>
             @endif

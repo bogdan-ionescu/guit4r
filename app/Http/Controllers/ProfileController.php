@@ -22,7 +22,7 @@ class ProfileController extends Controller
     public function index(): View
     {
         return view('guitarists.index', [
-            'members' => User::query()->whereNotNull('username')->orderBy('username')->simplePaginate(24),
+            'members' => User::query()->whereNotNull('username')->where('membership_pending', false)->orderBy('username')->simplePaginate(24),
         ]);
     }
 
@@ -100,6 +100,10 @@ class ProfileController extends Controller
             'invitations' => 'Invitations',
             'password' => 'Password',
         ];
+        if (! $guitarist->isActiveGuitarist()) {
+            unset($sections['invitations']);
+        }
+
         $section = $request->query('section', 'profile');
         abort_unless(is_string($section) && isset($sections[$section]), 404);
 
@@ -122,6 +126,7 @@ class ProfileController extends Controller
             'location' => $guitarist->location,
             'external_url' => $guitarist->external_url,
             'accepts_challenges' => $guitarist->accepts_challenges,
+            'membership_pending' => $guitarist->membership_pending,
         ];
     }
 

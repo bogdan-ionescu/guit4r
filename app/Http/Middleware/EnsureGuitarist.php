@@ -12,6 +12,8 @@ class EnsureGuitarist
     {
         abort_if($request->user()?->username === null, 403, 'A guitarist profile is required.');
 
+        abort_unless($request->user()->isActiveGuitarist(), 403, 'A member invitation is required.');
+
         return $next($request);
     }
 }

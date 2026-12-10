@@ -82,7 +82,7 @@ class BattleController extends Controller
             ]);
         }
 
-        $battle = DB::transaction(function () use ($challenger, $challenged, $email) {
+        [$battle, $activated] = DB::transaction(function () use ($challenger, $challenged, $email, $invitations) {
             $opponent = User::lockForMutation($challenged->id);
             if (! $opponent->accepts_challenges) {
                 throw ValidationException::withMessages([
@@ -90,10 +90,12 @@ class BattleController extends Controller
                 ]);
             }
 
-            return Battle::issue($challenger->id, $opponent->id);
+            $activated = $invitations->activate($challenger, $opponent, challenge: true);
+
+            return [Battle::issue($challenger->id, $opponent->id), $activated];
         });
         $link = $battle->shareUrl();
-        $sent = $mail->send($challenged->email, new BattleChallengeMail($challenger->username, $link));
+        $sent = $mail->send($challenged->email, new BattleChallengeMail($challenger->username, $link, $activated));
 
         return response()->json(['data' => $this->summary($battle) + ['battle_url' => $link, 'mail_sent' => $sent]], 201);
     }
@@ -131,7 +133,7 @@ class BattleController extends Controller
             ]);
             $viewer = $request->user();
             $canVote = $summary['status'] === Battle::VOTING
-                && filled($viewer?->username)
+                && $viewer?->isActiveGuitarist()
                 && ! $battle->hasParticipant($viewer->id);
 
             return view('battles.show', [

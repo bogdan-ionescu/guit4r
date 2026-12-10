@@ -16,7 +16,7 @@
                 </a>
                 @if (! $member->accepts_challenges)
                     <span class="hint">Not accepting challenges</span>
-                @elseif (filled(auth()->user()?->username) && auth()->id() !== $member->id)
+                @elseif (auth()->user()?->isActiveGuitarist() && auth()->id() !== $member->id)
                     <a class="button button-secondary" href="{{ route('battles.index', ['opponent' => $member->username], absolute: false) }}"
                         aria-label="Challenge {{ '@'.$member->username }}">Challenge</a>
                 @endif

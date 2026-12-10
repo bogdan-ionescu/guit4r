@@ -63,6 +63,7 @@ Route::get('/media/battle-assets/{asset}/download', [BattleAssetController::clas
 
 Route::middleware(['auth', EnsureGuitarist::class])->group(function () {
     Route::post('/battles/{battle}/assets', [BattleAssetController::class, 'store'])->name('battle-assets.store');
+    Route::post('/guitarists/{guitarist:username}/invite', [InvitationController::class, 'inviteProfile'])->name('guitarists.invite');
     Route::post('/invitations', [InvitationController::class, 'store'])->name('invitations.store');
     Route::post('/battles', [BattleController::class, 'store']);
     Route::post('/battles/{battle}/accept', [BattleController::class, 'accept']);

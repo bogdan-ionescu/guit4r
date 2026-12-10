@@ -29,9 +29,9 @@ class SignupController extends Controller
             'username' => $this->usernameRules(),
             'email' => ['required', 'string', 'email', 'max:255'],
             'password' => ['required', 'confirmed', Password::defaults()],
-            'invite' => ['required', 'string', 'size:64'],
+            'invite' => ['nullable', 'string', 'size:64'],
         ]);
-        $token = $data['invite'];
+        $token = $data['invite'] ?? null;
         unset($data['invite']);
 
         return $this->createAccount($request, $data + ['name' => $data['username']], $token);
@@ -42,7 +42,8 @@ class SignupController extends Controller
         $this->requireGuest();
         $request->session()->forget(['google_invite', 'google_signup']);
         $token = $request->query('invite');
-        if (is_string($token) && strlen($token) === 64) {
+        if ($token !== null) {
+            abort_unless(is_string($token) && strlen($token) === 64, 422, 'This invitation is invalid.');
             $request->session()->put('google_invite', $token);
         }
 
@@ -141,8 +142,8 @@ class SignupController extends Controller
     private function createAccount(Request $request, array $data, ?string $token): JsonResponse
     {
         $invitation = Invitation::unredeemed($token);
-        if (! $invitation) {
-            throw ValidationException::withMessages(['invite' => 'A valid, unused invitation is required.']);
+        if ($token !== null && ! $invitation) {
+            throw ValidationException::withMessages(['invite' => 'This invitation is invalid or has already been used.']);
         }
 
         $data['email'] = Str::lower($data['email']);
@@ -154,11 +155,11 @@ class SignupController extends Controller
 
         try {
             [$user, $battle] = DB::transaction(function () use ($invitation, $data, $rules) {
-                $invite = Invitation::lockForMutation($invitation->id);
-                if ($invite->redeemed_by_id !== null) {
+                $invite = $invitation ? Invitation::lockForMutation($invitation->id) : null;
+                if ($invite?->redeemed_by_id !== null) {
                     throw ValidationException::withMessages(['invite' => 'This invitation has already been used.']);
                 }
-                if ($data['email'] !== $invite->email) {
+                if ($invite && $data['email'] !== $invite->email) {
                     throw ValidationException::withMessages(['email' => 'Use the email address this invitation was sent to.']);
                 }
 
@@ -167,9 +168,11 @@ class SignupController extends Controller
                     throw ValidationException::withMessages(['email' => 'This email address already belongs to an account.']);
                 }
 
-                $user = User::create($data);
-                $invite->recipient()->associate($user)->save();
-                $battle = $invite->challenge ? Battle::issue($invite->sender_id, $user->id) : null;
+                $user = new User($data);
+                $user->membership_pending = $invite === null;
+                $user->saveOrFail();
+                $invite?->recipient()->associate($user)->save();
+                $battle = $invite?->challenge ? Battle::issue($invite->sender_id, $user->id) : null;
 
                 return [$user, $battle];
             });
@@ -180,7 +183,7 @@ class SignupController extends Controller
 
         $this->signIn($request, $user);
 
-        $payload = ['username' => $user->username];
+        $payload = ['username' => $user->username, 'membership_pending' => $user->membership_pending];
         if ($battle) {
             $payload['battle_url'] = $battle->shareUrl();
         }

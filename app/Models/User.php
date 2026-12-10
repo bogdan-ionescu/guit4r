@@ -45,6 +45,11 @@ class User extends Authenticatable
         $query->whereRaw('LOWER(email) = ?', [Str::lower($email)]);
     }
 
+    public function isActiveGuitarist(): bool
+    {
+        return filled($this->username) && ! $this->membership_pending;
+    }
+
     public function avatarUrl(): ?string
     {
         return $this->avatar_path ? route('avatars.show', [
@@ -64,6 +69,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'accepts_challenges' => 'boolean',
+            'membership_pending' => 'boolean',
         ];
     }
 }

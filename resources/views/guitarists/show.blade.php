@@ -12,13 +12,37 @@
             @can('manage', $guitarist)
                 <a class="button button-secondary" href="{{ route('guitarists.manage', $guitarist->username) }}">Manage profile</a>
             @else
-                @if (! $guitarist->accepts_challenges)
-                    <span class="hint">Not accepting challenges</span>
-                @elseif (filled(auth()->user()?->username))
-                    <a class="button button-primary" href="{{ route('battles.index', ['opponent' => $guitarist->username], absolute: false) }}">Challenge</a>
-                @endif
+                <div class="button-row profile-actions">
+                    @if (auth()->user()?->isActiveGuitarist() && $guitarist->membership_pending)
+                        <form method="post" action="{{ route('guitarists.invite', $guitarist->username) }}" data-submit="reload">
+                            @csrf
+                            <button class="button button-primary" type="submit">Invite</button>
+                            <div class="form-errors" data-errors role="alert" tabindex="-1" hidden></div>
+                        </form>
+                    @endif
+                    @if (! $guitarist->accepts_challenges)
+                        <span class="hint">Not accepting challenges</span>
+                    @elseif (auth()->user()?->isActiveGuitarist())
+                        <a @class(['button', 'button-secondary' => $guitarist->membership_pending, 'button-primary' => ! $guitarist->membership_pending])
+                            href="{{ route('battles.index', ['opponent' => $guitarist->username], absolute: false) }}">Challenge</a>
+                    @endif
+                </div>
             @endcan
         </div>
+        @if ($guitarist->membership_pending)
+            @can('manage', $guitarist)
+                <p class="profile-membership"><strong>Membership pending.</strong> Share your profile link with a GUIT4R member. Once they invite or challenge you, you can start challenges and vote on battles.</p>
+            @else
+                <p class="profile-membership">
+                    <strong>Membership pending.</strong>
+                    @if (auth()->user()?->isActiveGuitarist())
+                        {{ $guitarist->accepts_challenges ? 'Invite or challenge this guitarist to activate their membership.' : 'Invite this guitarist to activate their membership.' }}
+                    @else
+                        This guitarist is waiting for an invitation.
+                    @endif
+                </p>
+            @endcan
+        @endif
         @if (filled($profile['location']) || filled($profile['external_url']))
             <div class="profile-public-details">
                 @if (filled($profile['location']))

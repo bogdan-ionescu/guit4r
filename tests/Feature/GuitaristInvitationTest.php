@@ -52,20 +52,19 @@ class GuitaristInvitationTest extends TestCase
         $this->get('/guitarists/fretpilot', self::HTML)->assertOk()->assertDontSee($url)->assertDontSee('new@example.test');
     }
 
-    public function test_signup_requires_a_matching_unused_invitation_and_invalid_submissions_leave_it_available(): void
+    public function test_signup_with_an_invitation_requires_a_matching_unused_token(): void
     {
         Mail::fake();
         $sender = User::factory()->create(['username' => 'fretpilot']);
         $token = $this->token($this->invite($sender, 'new@example.test'));
         Auth::logout();
 
-        $this->register('new-player', 'new@example.test')->assertUnprocessable()->assertJsonValidationErrors('invite');
         $this->register('new-player', 'different@example.test', $token)->assertUnprocessable()->assertJsonValidationErrors('email');
         $this->register('fretpilot', 'new@example.test', $token)->assertUnprocessable()->assertJsonValidationErrors('username');
         $this->assertGuest();
 
         $this->travel(365)->days();
-        $this->register('new-player', 'NEW@example.test', $token)->assertCreated();
+        $this->register('new-player', 'NEW@example.test', $token)->assertCreated()->assertJsonPath('data.membership_pending', false);
         $this->assertAuthenticated();
         Auth::logout();
         $this->post('/sign-in', ['email' => 'NEW@example.test', 'password' => 'Fretboard-123!'])->assertRedirect('/battles');

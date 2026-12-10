@@ -46,6 +46,8 @@
             </form>
         @elseif (! auth()->check())
             <a class="button button-primary" href="{{ $signIn }}">Sign in to vote</a>
+        @elseif (auth()->user()?->membership_pending)
+            <p class="muted">You can vote after a member invites you.</p>
         @elseif ($battle->hasParticipant($viewerId))
             <p class="muted">Spectators score this battle.</p>
         @endif
