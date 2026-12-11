@@ -461,9 +461,11 @@ class GuitarBattleTest extends TestCase
         $this->assertSame('4/4 takes · 1 comment · — votes', $xpath->evaluate("normalize-space(//*[@id='battle-{$voting}-stats'])"));
 
         $homepage->assertSeeText('Create your profile')->assertSeeText('Listen to the battle');
-        $inProgressPage = $this->get('/battles?status=in_progress', ['Accept' => 'text/html'])->assertOk();
-        $this->assertStringEndsWith($this->battlePath($inProgress), $this->battleHtml($inProgressPage)
-            ->evaluate("string(//a[@class='featured-matchup']/@href)"));
+        $this->get('/battles?status=in_progress', ['Accept' => 'text/html'])
+            ->assertOk()->assertDontSeeText('Featured battle')->assertSee($this->battlePath($inProgress));
+        $this->get('/battles?status=pending', ['Accept' => 'text/html'])
+            ->assertOk()->assertSeeText('No pending battles right now.')->assertSeeText('View all battles')
+            ->assertDontSeeText('Challenge a guitarist');
 
         $filtered = $this->get('/battles?status=concluded', ['Accept' => 'text/html'])
             ->assertOk()

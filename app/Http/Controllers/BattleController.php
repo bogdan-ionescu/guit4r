@@ -40,12 +40,10 @@ class BattleController extends Controller
 
         if ($html) {
             $query->with(['challenger', 'challenged'])->withCount(['submissions', 'comments', 'ballots']);
-            $featured = match ($filters['status'] ?? '') {
-                '' => (clone $query)->withStatus(Battle::VOTING, $time)->first()
-                    ?? (clone $query)->withStatus(Battle::IN_PROGRESS, $time)->first(),
-                Battle::VOTING, Battle::IN_PROGRESS => (clone $query)->first(),
-                default => null,
-            };
+            $featured = isset($filters['status']) ? null : (
+                (clone $query)->withStatus(Battle::VOTING, $time)->first()
+                ?? (clone $query)->withStatus(Battle::IN_PROGRESS, $time)->first()
+            );
 
             return view('battles.index', [
                 'featured' => $featured,

@@ -137,6 +137,10 @@ input[type=file]::file-selector-button { margin-inline-end: 8px; border: 0; bord
 .filters, .pagination { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .filters { margin-bottom: 16px; }
 .battle-directory-header .desktop-battle-filters { gap: 6px; margin: 0; }
+.battle-directory-header-filtered { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+.battle-directory-header-filtered .desktop-battle-filters { grid-column: 1 / -1; grid-row: 2; }
+.battle-directory-header-filtered > .button { grid-column: 2; grid-row: 1; }
+.battle-directory-empty { display: grid; justify-items: start; gap: 12px; color: var(--muted); }
 .desktop-battle-filters .button { min-height: 36px; padding: 6px 10px; font-size: .82rem; }
 .mobile-battle-filters { display: none; }
 .pagination { margin-top: 18px; }
@@ -204,16 +208,16 @@ input[type=file]::file-selector-button { margin-inline-end: 8px; border: 0; bord
     height: 100%;
     object-fit: cover;
     object-position: center;
-    opacity: .25;
-    filter: grayscale(1);
+    opacity: .19;
+    filter: grayscale(1) brightness(.58);
     mask-image:
-        radial-gradient(ellipse at var(--backdrop-focus) 24%, #000 10%, transparent 75%),
-        linear-gradient(to right, transparent, #000 18%, #000 82%, transparent);
+        radial-gradient(ellipse 52% 62% at 50% 40%, #000 12%, #000b 40%, #0004 68%, transparent 95%),
+        linear-gradient(to right, transparent, #000 14%, #000 86%, transparent);
     mask-composite: intersect;
     pointer-events: none;
 }
-.featured-battle-backdrop-left { left: 0; --backdrop-focus: 12%; }
-.featured-battle-backdrop-right { right: 0; --backdrop-focus: 88%; }
+.featured-battle-backdrop-left { left: 0; }
+.featured-battle-backdrop-right { right: 0; }
 .featured-battle h2 { color: var(--muted); font-size: clamp(.9rem, 2vw, 1.15rem); font-weight: 650; }
 .featured-matchup { width: min(100%, 820px); }
 .featured-matchup .battle-matchup {
@@ -229,7 +233,9 @@ input[type=file]::file-selector-button { margin-inline-end: 8px; border: 0; bord
     --avatar-size: var(--featured-avatar);
     font-size: clamp(1.85rem, 8vw, 5rem);
     color: var(--avatar-accent);
-    box-shadow: 0 0 clamp(20px, 6vw, 65px) color-mix(in srgb, var(--avatar-accent) 48%, transparent);
+}
+.featured-matchup .battle-avatar:not(:has(img)) {
+    box-shadow: 0 0 clamp(20px, 6vw, 62px) color-mix(in srgb, var(--avatar-accent) 52%, transparent);
 }
 .featured-matchup .battle-avatar:nth-child(2) { grid-column: 1; --avatar-accent: var(--accent); }
 .featured-matchup .battle-avatar:nth-child(4) { grid-column: 3; --avatar-accent: var(--violet); }
@@ -242,7 +248,7 @@ input[type=file]::file-selector-button { margin-inline-end: 8px; border: 0; bord
     isolation: isolate;
     padding-bottom: .28em;
     background: transparent;
-    filter: drop-shadow(0 0 clamp(8px, 2.5vw, 24px) #c9fc67a0);
+    filter: drop-shadow(0 0 clamp(2px, .55vw, 5px) #c9fc67a0);
     font-size: clamp(.95rem, 4vw, 2.5rem);
 }
 .featured-matchup .faceoff-versus::before {
@@ -252,6 +258,27 @@ input[type=file]::file-selector-button { margin-inline-end: 8px; border: 0; bord
     inset: 0;
     background: var(--accent);
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 4 C23 4 3 14 3 32 C3 49 29 82 43 94 C48 99 52 99 57 94 C71 82 97 49 97 32 C97 14 77 4 50 4 Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+}
+.featured-matchup .faceoff-versus::after {
+    content: "";
+    position: absolute;
+    z-index: -2;
+    inset: -68% -16%;
+    background:
+        radial-gradient(ellipse 48% 48% at center,
+            color-mix(in srgb, var(--accent) 28%, transparent),
+            color-mix(in srgb, var(--accent) 13%, transparent) 42%,
+            color-mix(in srgb, var(--accent) 4%, transparent) 70%,
+            transparent
+        ) center / 58% 100% no-repeat,
+        radial-gradient(ellipse 48% 48% at center,
+            color-mix(in srgb, var(--accent) 35%, transparent),
+            color-mix(in srgb, var(--accent) 19%, transparent) 32%,
+            color-mix(in srgb, var(--accent) 7%, transparent) 60%,
+            color-mix(in srgb, var(--accent) 2%, transparent) 80%,
+            transparent
+        ) center / 100% 79% no-repeat;
+    pointer-events: none;
 }
 .featured-battle-stats { font-size: clamp(.88rem, 2vw, 1.25rem); }
 .featured-battle-stats span { white-space: nowrap; }
@@ -632,6 +659,7 @@ input[type=file]::file-selector-button { margin-inline-end: 8px; border: 0; bord
 @media (max-width: 640px) {
     .battles-nav-link { display: none; }
     .battle-directory-header { gap: 8px 12px; }
+    .battle-directory-header-filtered { display: flex; }
     .battle-directory-header h1 { font-size: clamp(1.4rem, 5.5vw, 2.25rem); }
     .featured-battle-actions .button-primary { width: 100%; }
     .featured-battle-actions .featured-listen { border-color: transparent; }

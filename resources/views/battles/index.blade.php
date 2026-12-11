@@ -56,22 +56,22 @@
         };
     @endphp
     <section class="battle-directory" aria-label="Battle directory">
-        <header class="battle-directory-header">
+        <header @class(['battle-directory-header', 'battle-directory-header-filtered' => $status !== ''])>
             <h1>{{ $listTitle }}</h1>
             @include('battles.partials.filters', ['filterClass' => 'desktop-battle-filters'])
             <details class="mobile-battle-filters">
                 <summary>{{ $status === '' ? 'All statuses' : $statuses[$status] }}</summary>
                 @include('battles.partials.filters', ['filterClass' => 'mobile-battle-filter-options'])
             </details>
-            @if (auth()->user()?->isActiveGuitarist() || (! $featured && ! auth()->check()))
+            @if (auth()->user()?->isActiveGuitarist())
                 <button class="button button-primary" type="button" aria-expanded="{{ $challengeOpen ? 'true' : 'false' }}" aria-controls="challenge-panel" data-challenge-toggle>
                     Challenge a guitarist
                 </button>
             @endif
         </header>
 
-        <section class="panel challenge-panel" id="challenge-panel" aria-label="Challenge a guitarist" @if (! $challengeOpen) hidden @endif>
-            @if (auth()->user()?->isActiveGuitarist())
+        @if (auth()->user()?->isActiveGuitarist())
+            <section class="panel challenge-panel" id="challenge-panel" aria-label="Challenge a guitarist" @if (! $challengeOpen) hidden @endif>
                 <div class="challenge-forms">
                     <form method="post" action="{{ url('/battles') }}" class="stack" aria-label="Challenge by username" data-submit="challenge">
                         @csrf
@@ -94,11 +94,8 @@
                         <x-share-link />
                     </form>
                 </div>
-            @else
-                <p class="muted">Sign in with a guitarist profile to start a battle.</p>
-                <a class="button button-primary" href="{{ route('login') }}">Sign in to challenge</a>
-            @endif
-        </section>
+            </section>
+        @endif
 
         <ul class="battle-list" aria-label="{{ $listTitle }}">
             @forelse ($battles as $battle)
@@ -120,7 +117,12 @@
                     </a>
                 </li>
             @empty
-                <li class="empty">No battles match this view.</li>
+                <li class="panel battle-directory-empty">
+                    <p>{{ $status === '' ? 'No battles yet.' : 'No '.Str::lower($listTitle).' right now.' }}</p>
+                    @if ($status !== '')
+                        <a class="button button-secondary" href="{{ route('battles.index') }}">View all battles</a>
+                    @endif
+                </li>
             @endforelse
         </ul>
         @if ($battles->hasPages())
