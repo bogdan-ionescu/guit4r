@@ -55,7 +55,8 @@ class PendingMembershipTest extends TestCase
             ->assertJsonPath('data.membership_pending', true);
         $this->get('/guitarists/new-player', ['Accept' => 'text/html'])->assertOk()
             ->assertSeeText('Share your profile link with a GUIT4R member.');
-        $this->get('/guitarists')->assertOk()->assertDontSee('<strong>@new-player</strong>', false);
+        $this->get('/guitarists')->assertOk()->assertSeeText('1 guitarist in line to join')
+            ->assertDontSee('<strong>@new-player</strong>', false);
 
         $this->postJson('/battles', ['opponent_username' => 'member'])->assertForbidden();
         $votes = route('battles.votes', $battle, absolute: false);
@@ -111,7 +112,7 @@ class PendingMembershipTest extends TestCase
         $this->getJson('/guitarists/new-player')->assertOk()
             ->assertJsonPath('data.membership_pending', false)
             ->assertJsonPath('data.invited_by.username', 'member');
-        $this->get('/guitarists')->assertOk()->assertSeeText('@new-player');
+        $this->get('/guitarists')->assertOk()->assertSeeText('@new-player')->assertDontSeeText('in line to join');
 
         $this->postJson('/guitarists/new-player/invite')->assertOk()->assertJsonPath('data.activated', false);
         $this->assertDatabaseCount('invitations', 1);

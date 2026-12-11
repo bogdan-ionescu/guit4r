@@ -9,6 +9,7 @@ use App\Services\BattleUploadNotifications;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use PostHog\Laravel\Facades\PostHog;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
@@ -63,6 +64,13 @@ class BattleSubmissionController extends Controller
         }
 
         $notifications->takePublished($battle, $request->user(), $submission->turn);
+
+        PostHog::capture('battle_take_submitted', [
+            'battle_id' => $battle->id,
+            'turn' => $submission->turn,
+            'round' => (int) $request->input('round'),
+            'opened_voting' => $submission->turn === 4,
+        ]);
 
         return response()->json(['data' => $submission->publicData()], 201);
     }

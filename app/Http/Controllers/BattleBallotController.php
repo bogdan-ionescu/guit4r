@@ -8,6 +8,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use PostHog\Laravel\Facades\PostHog;
 
 class BattleBallotController extends Controller
 {
@@ -79,6 +80,12 @@ class BattleBallotController extends Controller
                 'challenged_points' => array_sum(array_column($scores, $challenged)),
             ]);
         });
+
+        PostHog::capture('battle_vote_cast', [
+            'battle_id' => $battle->id,
+            'challenger_points' => (int) $ballot->challenger_points,
+            'challenged_points' => (int) $ballot->challenged_points,
+        ]);
 
         return response()->json(['data' => ['skills' => $ballot->skills]], 201);
     }

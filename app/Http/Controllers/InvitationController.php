@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use PostHog\Laravel\Facades\PostHog;
 
 class InvitationController extends Controller
 {
@@ -18,7 +19,10 @@ class InvitationController extends Controller
 
         $recipient = User::withTrashed()->withEmail($email)->first();
         if (! $recipient) {
-            return response()->json(['data' => $invitations->issue($request->user(), $email)], 201);
+            $invitation = $invitations->issue($request->user(), $email);
+            PostHog::capture('guitarist_invited', ['invite_type' => 'email', 'recipient_activated' => false]);
+
+            return response()->json(['data' => $invitation], 201);
         }
 
         if ($recipient->trashed() || ! $recipient->membership_pending) {
@@ -40,6 +44,11 @@ class InvitationController extends Controller
 
             return $invitations->activate($sender, $recipient);
         });
+
+        PostHog::capture('guitarist_invited', [
+            'invite_type' => 'pending_member',
+            'recipient_activated' => $activated,
+        ]);
 
         return response()->json(['data' => [
             'activated' => $activated,

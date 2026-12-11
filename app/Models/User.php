@@ -50,6 +50,29 @@ class User extends Authenticatable
         return filled($this->username) && ! $this->membership_pending;
     }
 
+    /**
+     * Stable PostHog distinct ID: the primary key, never the email or username, which can change.
+     */
+    public function getPostHogDistinctId(): string
+    {
+        return (string) $this->getAuthIdentifier();
+    }
+
+    /**
+     * PostHog person properties. PII belongs on the person, not on event properties.
+     *
+     * @return array<string, mixed>
+     */
+    public function getPostHogProperties(): array
+    {
+        return array_filter([
+            'email' => $this->email,
+            'name' => $this->name,
+            'username' => $this->username,
+            'created_at' => $this->created_at?->toISOString(),
+        ], fn ($value) => $value !== null);
+    }
+
     public function avatarUrl(): ?string
     {
         return $this->avatar_path ? route('avatars.show', [

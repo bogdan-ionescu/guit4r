@@ -16,13 +16,17 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use PostHog\Laravel\Facades\PostHog;
 
 class ProfileController extends Controller
 {
     public function index(): View
     {
+        $guitarists = User::query()->whereNotNull('username');
+
         return view('guitarists.index', [
-            'members' => User::query()->whereNotNull('username')->where('membership_pending', false)->orderBy('username')->simplePaginate(24),
+            'members' => (clone $guitarists)->where('membership_pending', false)->orderBy('username')->simplePaginate(24),
+            'pendingCount' => $guitarists->where('membership_pending', true)->count(),
         ]);
     }
 
@@ -177,6 +181,12 @@ class ProfileController extends Controller
 
         $audio->delete($paths);
         $avatars->delete($avatar);
+
+        // Capture before logout, while the request still has a signed-in user.
+        PostHog::capture('account_deleted', [
+            'recordings_deleted' => count($paths),
+            'had_avatar' => $avatar !== null,
+        ]);
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();

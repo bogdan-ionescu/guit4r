@@ -5,12 +5,14 @@ namespace App\Http\Controllers;
 use App\Models\Recording;
 use App\Models\User;
 use App\Services\AudioStorage;
+use App\Support\PostHogLogs;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use PostHog\Laravel\Facades\PostHog;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
@@ -46,8 +48,19 @@ class RecordingController extends Controller
                 $audio->delete($path);
             }
 
+            PostHogLogs::error('Recording upload failed', ['exception_class' => $exception::class]);
+
             throw $exception;
         }
+
+        PostHogLogs::info('Recording uploaded', ['recording_id' => $recording->id]);
+
+        PostHog::capture('recording_uploaded', [
+            'recording_id' => $recording->id,
+            'has_description' => filled($data['description'] ?? null),
+            'has_tuning' => filled($data['tuning'] ?? null),
+            'has_gear' => filled($data['gear'] ?? null),
+        ]);
 
         return response()->json(['data' => $recording->publicData()], 201);
     }

@@ -16,6 +16,7 @@ use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\InvalidStateException;
+use PostHog\Laravel\Facades\PostHog;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 
 class SignupController extends Controller
@@ -68,6 +69,7 @@ class SignupController extends Controller
         if ($user) {
             abort_if($user->trashed(), 403);
             $this->signIn($request, $user);
+            PostHog::capture('user_logged_in', ['login_method' => 'google'], $user->getPostHogDistinctId());
 
             return redirect()->route('guitarists.show', $user->username);
         }
@@ -80,6 +82,7 @@ class SignupController extends Controller
             if ($user) {
                 $request->session()->forget('google_invite');
                 $this->signIn($request, $user);
+                PostHog::capture('user_logged_in', ['login_method' => 'google'], $user->getPostHogDistinctId());
 
                 return redirect()->route('guitarists.show', $user->username);
             }
@@ -182,6 +185,12 @@ class SignupController extends Controller
         }
 
         $this->signIn($request, $user);
+        PostHog::capture('user_signed_up', [
+            'signup_method' => isset($data['google_id']) ? 'google' : 'form',
+            'invited' => $invitation !== null,
+            'challenge_invite' => $battle !== null,
+            'membership_pending' => $user->membership_pending,
+        ], $user->getPostHogDistinctId());
 
         $payload = ['username' => $user->username, 'membership_pending' => $user->membership_pending];
         if ($battle) {
@@ -196,6 +205,12 @@ class SignupController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
         $request->session()->forget(['google_signup', 'google_invite']);
+
+        // Identity changes mid-request here, so identify explicitly with the stable primary key.
+        PostHog::identify([
+            'distinctId' => $user->getPostHogDistinctId(),
+            'properties' => $user->getPostHogProperties(),
+        ]);
     }
 
     private function requireGuest(): void

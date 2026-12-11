@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use PostHog\Laravel\Facades\PostHog;
 
 class BattleController extends Controller
 {
@@ -70,6 +71,8 @@ class BattleController extends Controller
         if ($email !== null) {
             $challenged = User::withTrashed()->withEmail($email)->first();
             if (! $challenged) {
+                PostHog::capture('battle_challenge_sent', ['opponent_type' => 'email_invitee']);
+
                 return response()->json(['data' => $invitations->issue($challenger, $email, challenge: true)], 201);
             }
         } else {
@@ -96,6 +99,11 @@ class BattleController extends Controller
         });
         $link = $battle->shareUrl();
         $sent = $mail->send($challenged->email, new BattleChallengeMail($challenger->username, $link, $activated));
+        PostHog::capture('battle_challenge_sent', [
+            'opponent_type' => 'member',
+            'battle_id' => $battle->id,
+            'activated_pending_member' => $activated,
+        ]);
 
         return response()->json(['data' => $this->summary($battle) + ['battle_url' => $link, 'mail_sent' => $sent]], 201);
     }
@@ -176,6 +184,10 @@ class BattleController extends Controller
         abort_unless($changed, 409, 'The challenge has already been answered.');
 
         $battle->status = $status;
+        PostHog::capture('battle_challenge_answered', [
+            'battle_id' => $battle->id,
+            'answer' => $status === Battle::IN_PROGRESS ? 'accepted' : 'declined',
+        ]);
 
         return response()->json(['data' => $this->summary($battle)]);
     }

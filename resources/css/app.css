@@ -423,12 +423,20 @@ input[type=file]::file-selector-button { margin-inline-end: 8px; border: 0; bord
 .profile-identity { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 18px; }
 .profile-actions { align-items: flex-start; margin-inline-start: auto; }
 .profile-actions:empty { display: none; }
-.profile-actions .hint { align-self: center; }
 .profile-actions .form-errors { max-width: 24ch; margin-top: 8px; }
 .section-header .profile-membership { max-width: 65ch; }
 .profile-membership strong { color: var(--ink); }
 .profile-heading { display: flex; min-width: 0; align-items: center; gap: 14px; }
-.profile-heading h1 { min-width: 0; }
+.profile-name { min-width: 0; overflow-wrap: anywhere; }
+.profile-challenge-status {
+    display: inline-block;
+    margin-top: 8px;
+    padding: 3px 9px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--muted);
+    font-size: .82rem;
+}
 .profile-heading .battle-avatar { --avatar-size: clamp(54px, 8vw, 80px); flex: none; font-size: 1.2rem; }
 .page:has(> .public-profile-header) { padding-block-start: clamp(24px, 4vw, 38px); }
 .public-profile-header .profile-heading h1 {
@@ -459,10 +467,22 @@ input[type=file]::file-selector-button { margin-inline-end: 8px; border: 0; bord
 .profile-photo-panel form + form { margin-top: 12px; }
 .profile-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .profile-list { margin-top: 14px; display: grid; gap: 12px; }
+.members-directory-header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 18px; }
+.pending-members-count { color: var(--muted); font-size: .9rem; }
+.pending-members-count strong { color: var(--ink); }
 .member-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 12px; }
-.member-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 14px; }
-.member-profile { display: flex; align-items: center; gap: 10px; min-width: 0; overflow-wrap: anywhere; }
+.member-card { display: flex; align-items: center; gap: 12px; padding: 14px; }
+.member-card > .button { flex: none; white-space: nowrap; }
+.member-profile { display: flex; flex: 1; align-items: center; gap: 10px; min-width: 0; overflow-wrap: anywhere; }
 .member-profile .battle-avatar { --avatar-size: 40px; flex: none; }
+.member-name { display: grid; gap: 2px; min-width: 0; line-height: 1.15; }
+.member-name strong {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+}
+.member-challenge-status { color: var(--muted); font-size: .75rem; }
 .profile-battle-list { gap: 12px; }
 .profile-battle-link {
     display: block;

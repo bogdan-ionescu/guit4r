@@ -7,6 +7,7 @@ use App\Models\Battle;
 use App\Services\MailDelivery;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use PostHog\Laravel\Facades\PostHog;
 
 class BattleCommentController extends Controller
 {
@@ -28,6 +29,11 @@ class BattleCommentController extends Controller
                 $mail->send($player->email, new BattleCommentMail($author->username, $battle->shareUrl().'#comments-title'));
             }
         }
+
+        PostHog::capture('battle_comment_posted', [
+            'battle_id' => $battle->id,
+            'comment_length' => mb_strlen($data['body']),
+        ]);
 
         return response()->json(['data' => $comment->publicData()], 201);
     }

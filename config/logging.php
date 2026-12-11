@@ -38,6 +38,22 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | PostHog Logs
+    |--------------------------------------------------------------------------
+    |
+    | Settings for the dedicated PostHog OTLP log exporter (App\Support\PostHogLogs).
+    | Only lines emitted through that class are exported. A blank key disables it.
+    |
+    */
+
+    'posthog' => [
+        'api_key' => env('POSTHOG_API_KEY'),
+        'host' => env('POSTHOG_HOST'),
+        'enabled' => env('POSTHOG_ENABLED', true),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Log Channels
     |--------------------------------------------------------------------------
     |

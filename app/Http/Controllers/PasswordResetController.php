@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password as PasswordRule;
 use Illuminate\Validation\ValidationException;
+use PostHog\Laravel\Facades\PostHog;
 use Illuminate\View\View;
 use Throwable;
 
@@ -97,6 +98,10 @@ class PasswordResetController extends Controller
         if ($status !== Password::PASSWORD_RESET) {
             throw ValidationException::withMessages(['email' => 'This reset link is invalid or has expired. Request a new one.']);
         }
+
+        PostHog::capture('password_reset_completed', [
+            'was_signed_in' => $request->user() !== null,
+        ], $member->getPostHogDistinctId());
 
         if ($request->user()) {
             $request->session()->regenerate();

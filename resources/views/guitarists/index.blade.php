@@ -3,20 +3,26 @@
 @section('title', 'Members')
 
 @section('content')
-    <header class="directory-header">
+    <header class="directory-header members-directory-header">
         <h1>Members</h1>
+        @if ($pendingCount > 0)
+            <p class="pending-members-count"><strong>{{ number_format($pendingCount) }}</strong> {{ Str::plural('guitarist', $pendingCount) }} in line to join</p>
+        @endif
     </header>
 
     <ul class="member-list" aria-label="Members">
         @forelse ($members as $member)
             <li class="panel member-card">
-                <a class="member-profile" href="{{ route('guitarists.show', $member->username, absolute: false) }}">
+                <a class="member-profile" href="{{ route('guitarists.show', $member->username, absolute: false) }}" title="{{ '@'.$member->username }}">
                     <x-player-avatar :guitarist="$member" />
-                    <strong>{{ '@'.$member->username }}</strong>
+                    <span class="member-name">
+                        <strong>{{ '@'.$member->username }}</strong>
+                        @if (! $member->accepts_challenges)
+                            <span class="member-challenge-status">Not accepting challenges</span>
+                        @endif
+                    </span>
                 </a>
-                @if (! $member->accepts_challenges)
-                    <span class="hint">Not accepting challenges</span>
-                @elseif (auth()->user()?->isActiveGuitarist() && auth()->id() !== $member->id)
+                @if ($member->accepts_challenges && auth()->user()?->isActiveGuitarist() && auth()->id() !== $member->id)
                     <a class="button button-secondary" href="{{ route('battles.index', ['opponent' => $member->username], absolute: false) }}"
                         aria-label="Challenge {{ '@'.$member->username }}">Challenge</a>
                 @endif

@@ -1,6 +1,23 @@
 <!doctype html>
 <html lang="en">
 <head>
+    @if (request()->routeIs('password.reset') || (request()->routeIs('signup') && request()->has('invite')))
+        <meta name="referrer" content="no-referrer">
+    @else
+        <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-523WJGXC"></script>
+        <script>
+            window.dataLayer = window.dataLayer || [];
+            function gtag() { dataLayer.push(arguments); }
+            gtag('js', new Date());
+        </script>
+        @php
+            $posthogToken = trim((string) config('posthog.project_token')) ?: trim((string) config('posthog.api_key'));
+            $posthogHost = trim((string) config('posthog.host'));
+        @endphp
+        @if (config('posthog.enabled') && str_starts_with($posthogToken, 'phc_') && $posthogHost !== '')
+            <meta name="posthog-project" content="{{ $posthogToken }}" data-host="{{ $posthogHost }}">
+        @endif
+    @endif
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">

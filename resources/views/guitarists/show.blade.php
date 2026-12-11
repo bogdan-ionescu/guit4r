@@ -7,7 +7,12 @@
         <div class="profile-identity">
             <div class="profile-heading">
                 <x-player-avatar :guitarist="$guitarist" />
-                <h1>{{ '@'.$profile['username'] }}</h1>
+                <div class="profile-name">
+                    <h1>{{ '@'.$profile['username'] }}</h1>
+                    @if (! $guitarist->accepts_challenges)
+                        <span class="profile-challenge-status">Not accepting challenges</span>
+                    @endif
+                </div>
             </div>
             @can('manage', $guitarist)
                 <a class="button button-secondary" href="{{ route('guitarists.manage', $guitarist->username) }}">Manage profile</a>
@@ -20,9 +25,7 @@
                             <div class="form-errors" data-errors role="alert" tabindex="-1" hidden></div>
                         </form>
                     @endif
-                    @if (! $guitarist->accepts_challenges)
-                        <span class="hint">Not accepting challenges</span>
-                    @elseif (auth()->user()?->isActiveGuitarist())
+                    @if ($guitarist->accepts_challenges && auth()->user()?->isActiveGuitarist())
                         <a @class(['button', 'button-secondary' => $guitarist->membership_pending, 'button-primary' => ! $guitarist->membership_pending])
                             href="{{ route('battles.index', ['opponent' => $guitarist->username], absolute: false) }}">Challenge</a>
                     @endif
