@@ -13,11 +13,7 @@
             $featuredUrl = route('battles.show', $featured);
         @endphp
         <section class="featured-battle" aria-labelledby="featured-battle-title">
-            @foreach (['left' => $featured->challenger, 'right' => $featured->challenged] as $side => $player)
-                @if ($backdrop = $player->avatarUrl())
-                    <img class="featured-battle-backdrop featured-battle-backdrop-{{ $side }}" src="{{ $backdrop }}" alt="">
-                @endif
-            @endforeach
+            <x-battle-backdrops :challenger="$featured->challenger" :opponent="$featured->challenged" />
             <h2 id="featured-battle-title">Featured battle</h2>
             <a class="featured-matchup" href="{{ $featuredUrl }}"
                 aria-label="{{ '@'.$featured->challenger->username.' vs @'.$featured->challenged->username }}"

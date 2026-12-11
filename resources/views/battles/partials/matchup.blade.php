@@ -12,6 +12,7 @@
     @endif
 
     <div class="faceoff-players">
+        <x-battle-backdrops :challenger="$battle->challenger" :opponent="$battle->challenged" />
         @foreach (['challenger' => 'Challenger', 'challenged' => 'Opponent'] as $role => $label)
             @php
                 $participant = $data['participants'][$role];
@@ -27,7 +28,8 @@
             @endif
 
             <section @class(['faceoff-player', 'faceoff-winner' => $winner === $id, 'faceoff-player-next' => $isNext]) aria-labelledby="{{ $role }}-role {{ $role }}-handle">
-                <x-player-avatar :guitarist="$guitarist" />
+                <x-player-avatar :guitarist="$guitarist"
+                    :class="$loop->first ? 'battle-hero-avatar battle-hero-avatar-left' : 'battle-hero-avatar battle-hero-avatar-right'" />
                 <div class="faceoff-player-details">
                     <p class="player-role" id="{{ $role }}-role">{{ $label }}</p>
                     <h2 class="player-handle" id="{{ $role }}-handle">

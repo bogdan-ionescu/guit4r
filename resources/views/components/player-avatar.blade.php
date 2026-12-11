@@ -4,7 +4,7 @@
     $url = $guitarist->avatarUrl();
 @endphp
 
-<span class="battle-avatar">
+<span {{ $attributes->class(['battle-avatar']) }}>
     @if ($url)
         <img src="{{ $url }}" alt="Photo of {{ '@'.$guitarist->username }}" data-avatar-image>
     @endif
