@@ -235,10 +235,50 @@ input[type=file]::file-selector-button { margin-inline-end: 8px; border: 0; bord
     color: var(--avatar-accent);
 }
 .featured-matchup .battle-avatar:not(:has(img)) {
-    box-shadow: 0 0 clamp(20px, 6vw, 62px) color-mix(in srgb, var(--avatar-accent) 52%, transparent);
+    position: relative;
+    isolation: isolate;
+    overflow: visible;
+    background: transparent;
 }
-.featured-matchup .battle-avatar:nth-child(2) { grid-column: 1; --avatar-accent: var(--accent); }
-.featured-matchup .battle-avatar:nth-child(4) { grid-column: 3; --avatar-accent: var(--violet); }
+.featured-matchup .battle-avatar:not(:has(img))::before,
+.featured-matchup .battle-avatar:not(:has(img))::after {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+}
+.featured-matchup .battle-avatar:not(:has(img))::before {
+    z-index: -2;
+    inset: -45% -58%;
+    background:
+        radial-gradient(ellipse 42% 45% at 50% 49%,
+            color-mix(in srgb, var(--avatar-glow) 89%, transparent),
+            color-mix(in srgb, var(--avatar-glow) 62%, transparent) 41%,
+            color-mix(in srgb, var(--avatar-glow) 17%, transparent) 66%,
+            transparent
+        ),
+        radial-gradient(ellipse 33% 37% at var(--avatar-glow-wash) 58%,
+            color-mix(in srgb, var(--avatar-glow) 32%, transparent),
+            transparent
+        );
+}
+.featured-matchup .battle-avatar:not(:has(img))::after {
+    z-index: -1;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--inset);
+}
+.featured-matchup .battle-avatar:nth-child(2) {
+    grid-column: 1;
+    --avatar-accent: var(--accent);
+    --avatar-glow: #b7ee32;
+    --avatar-glow-wash: 34%;
+}
+.featured-matchup .battle-avatar:nth-child(4) {
+    grid-column: 3;
+    --avatar-accent: var(--violet);
+    --avatar-glow: #bb78f7;
+    --avatar-glow-wash: 66%;
+}
 .featured-matchup .faceoff-versus {
     grid-area: 1 / 2;
     width: clamp(38px, 10vw, 100px);
@@ -661,6 +701,7 @@ input[type=file]::file-selector-button { margin-inline-end: 8px; border: 0; bord
     .battle-directory-header { gap: 8px 12px; }
     .battle-directory-header-filtered { display: flex; }
     .battle-directory-header h1 { font-size: clamp(1.4rem, 5.5vw, 2.25rem); }
+    .featured-matchup .battle-avatar:not(:has(img))::before { inset-inline: -26%; }
     .featured-battle-actions .button-primary { width: 100%; }
     .featured-battle-actions .featured-listen { border-color: transparent; }
     .battle-directory-header > .button { flex-basis: 100%; padding-inline: 10px; font-size: .82rem; }
