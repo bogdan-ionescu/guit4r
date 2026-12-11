@@ -206,7 +206,10 @@ input[type=file]::file-selector-button { margin-inline-end: 8px; border: 0; bord
     object-position: center;
     opacity: .25;
     filter: grayscale(1);
-    mask-image: radial-gradient(ellipse at var(--backdrop-focus) 24%, #000 10%, transparent 75%);
+    mask-image:
+        radial-gradient(ellipse at var(--backdrop-focus) 24%, #000 10%, transparent 75%),
+        linear-gradient(to right, transparent, #000 18%, #000 82%, transparent);
+    mask-composite: intersect;
     pointer-events: none;
 }
 .featured-battle-backdrop-left { left: 0; --backdrop-focus: 12%; }
@@ -225,10 +228,11 @@ input[type=file]::file-selector-button { margin-inline-end: 8px; border: 0; bord
     grid-row: 1;
     --avatar-size: var(--featured-avatar);
     font-size: clamp(1.85rem, 8vw, 5rem);
-    box-shadow: 0 0 clamp(20px, 6vw, 65px) #a36be38c;
+    color: var(--avatar-accent);
+    box-shadow: 0 0 clamp(20px, 6vw, 65px) color-mix(in srgb, var(--avatar-accent) 48%, transparent);
 }
-.featured-matchup .battle-avatar:nth-child(2) { grid-column: 1; box-shadow: 0 0 36px #a36be324; }
-.featured-matchup .battle-avatar:nth-child(4) { grid-column: 3; }
+.featured-matchup .battle-avatar:nth-child(2) { grid-column: 1; --avatar-accent: var(--accent); }
+.featured-matchup .battle-avatar:nth-child(4) { grid-column: 3; --avatar-accent: var(--violet); }
 .featured-matchup .faceoff-versus {
     grid-area: 1 / 2;
     width: clamp(38px, 10vw, 100px);
