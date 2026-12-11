@@ -7,61 +7,42 @@
         $opponent = request()->query('opponent');
         $challengeOpen = is_string($opponent) && filled($opponent) && auth()->user()?->isActiveGuitarist();
     @endphp
-    <header class="section-header directory-header battle-directory-header">
-        <h1>Guitar battles</h1>
-        <details class="mobile-battle-filters">
-            <summary><strong>{{ $status === '' ? 'All battles' : $statuses[$status] }}</strong></summary>
-            @include('battles.partials.filters', ['filterClass' => 'mobile-battle-filter-options'])
-        </details>
-        @unless (auth()->user()?->membership_pending)
-            <button class="button button-primary" type="button" aria-expanded="{{ $challengeOpen ? 'true' : 'false' }}" aria-controls="challenge-panel" data-challenge-toggle>
-                Challenge a guitarist
-            </button>
-        @endunless
-    </header>
-
-    <section class="panel challenge-panel" id="challenge-panel" aria-label="Challenge a guitarist" @if (! $challengeOpen) hidden @endif>
-        @if (auth()->user()?->isActiveGuitarist())
-            <div class="challenge-forms">
-                <form method="post" action="{{ url('/battles') }}" class="stack" aria-label="Challenge by username" data-submit="challenge">
-                    @csrf
-                    <div class="form-errors" data-errors role="alert" tabindex="-1" hidden></div>
-                    <div class="field">
-                        <label for="opponent-username">Opponent username</label>
-                        <input id="opponent-username" name="opponent_username" autocapitalize="none" spellcheck="false" maxlength="32"
-                            value="{{ $challengeOpen ? $opponent : '' }}" placeholder="e.g. stringpilot" required>
-                    </div>
-                    <button class="button button-primary" type="submit">Send challenge</button>
-                </form>
-                <form method="post" action="{{ url('/battles') }}" class="stack" aria-label="Challenge by email" data-submit="challenge">
-                    @csrf
-                    <div class="form-errors" data-errors role="alert" tabindex="-1" hidden></div>
-                    <div class="field">
-                        <label for="opponent-email">Opponent email</label>
-                        <input id="opponent-email" name="opponent_email" type="email" maxlength="255" required>
-                    </div>
-                    <button class="button button-secondary" type="submit">Challenge by email</button>
-                    <x-share-link />
-                </form>
-            </div>
-        @else
-            <p class="muted">Sign in with a guitarist profile to start a battle.</p>
-            <a class="button button-primary" href="{{ route('login') }}">Sign in to challenge</a>
-        @endif
-    </section>
-
-    @if ($featured)
+    @if ($featured && ! $challengeOpen)
         @php
             $state = $featured->statusAt($time);
+            $featuredUrl = route('battles.show', $featured);
         @endphp
-        <section class="directory-header" aria-labelledby="featured-battle-title">
-            <h2 class="section-title" id="featured-battle-title">Featured battle</h2>
-            <a class="panel featured-battle" href="{{ route('battles.show', $featured) }}"
+        <section class="featured-battle" aria-labelledby="featured-battle-title">
+            @foreach (['left' => $featured->challenger, 'right' => $featured->challenged] as $side => $player)
+                @if ($backdrop = $player->avatarUrl())
+                    <img class="featured-battle-backdrop featured-battle-backdrop-{{ $side }}" src="{{ $backdrop }}" alt="">
+                @endif
+            @endforeach
+            <h2 id="featured-battle-title">Featured battle</h2>
+            <a class="featured-matchup" href="{{ $featuredUrl }}"
                 aria-label="{{ '@'.$featured->challenger->username.' vs @'.$featured->challenged->username }}"
                 aria-describedby="featured-battle-status">
-                <span class="status status-{{ $state }}" id="featured-battle-status">{{ $statuses[$state] }}</span>
                 <x-battle-matchup :challenger="$featured->challenger" :opponent="$featured->challenged" :featured="true" />
             </a>
+            <p class="featured-battle-stats" id="featured-battle-status">
+                <span>{{ $statuses[$state] }}</span> ·
+                <span>{{ $featured->submissions_count }}/4 takes</span> ·
+                <span>{{ $featured->comments_count }} {{ Str::plural('comment', $featured->comments_count) }}</span>
+            </p>
+            <div class="featured-battle-actions">
+                @guest
+                    <a class="button button-primary" href="{{ route('signup') }}">Create your profile</a>
+                @endguest
+                <a class="button button-quiet featured-listen" href="{{ $featuredUrl }}">
+                    @if ($featured->submissions_count)
+                        <span class="featured-play" aria-hidden="true"></span>
+                    @endif
+                    {{ $featured->submissions_count ? 'Listen to the battle' : 'View the battle' }}
+                </a>
+            </div>
+            @guest
+                <p class="hint">A member invite or challenge unlocks battles.</p>
+            @endguest
         </section>
     @endif
 
@@ -75,7 +56,49 @@
         };
     @endphp
     <section class="battle-directory" aria-label="Battle directory">
-        @include('battles.partials.filters', ['filterClass' => 'desktop-battle-filters'])
+        <header class="battle-directory-header">
+            <h1>{{ $listTitle }}</h1>
+            @include('battles.partials.filters', ['filterClass' => 'desktop-battle-filters'])
+            <details class="mobile-battle-filters">
+                <summary>{{ $status === '' ? 'All statuses' : $statuses[$status] }}</summary>
+                @include('battles.partials.filters', ['filterClass' => 'mobile-battle-filter-options'])
+            </details>
+            @if (auth()->user()?->isActiveGuitarist() || (! $featured && ! auth()->check()))
+                <button class="button button-primary" type="button" aria-expanded="{{ $challengeOpen ? 'true' : 'false' }}" aria-controls="challenge-panel" data-challenge-toggle>
+                    Challenge a guitarist
+                </button>
+            @endif
+        </header>
+
+        <section class="panel challenge-panel" id="challenge-panel" aria-label="Challenge a guitarist" @if (! $challengeOpen) hidden @endif>
+            @if (auth()->user()?->isActiveGuitarist())
+                <div class="challenge-forms">
+                    <form method="post" action="{{ url('/battles') }}" class="stack" aria-label="Challenge by username" data-submit="challenge">
+                        @csrf
+                        <div class="form-errors" data-errors role="alert" tabindex="-1" hidden></div>
+                        <div class="field">
+                            <label for="opponent-username">Opponent username</label>
+                            <input id="opponent-username" name="opponent_username" autocapitalize="none" spellcheck="false" maxlength="32"
+                                value="{{ $challengeOpen ? $opponent : '' }}" placeholder="e.g. stringpilot" required>
+                        </div>
+                        <button class="button button-primary" type="submit">Send challenge</button>
+                    </form>
+                    <form method="post" action="{{ url('/battles') }}" class="stack" aria-label="Challenge by email" data-submit="challenge">
+                        @csrf
+                        <div class="form-errors" data-errors role="alert" tabindex="-1" hidden></div>
+                        <div class="field">
+                            <label for="opponent-email">Opponent email</label>
+                            <input id="opponent-email" name="opponent_email" type="email" maxlength="255" required>
+                        </div>
+                        <button class="button button-secondary" type="submit">Challenge by email</button>
+                        <x-share-link />
+                    </form>
+                </div>
+            @else
+                <p class="muted">Sign in with a guitarist profile to start a battle.</p>
+                <a class="button button-primary" href="{{ route('login') }}">Sign in to challenge</a>
+            @endif
+        </section>
 
         <ul class="battle-list" aria-label="{{ $listTitle }}">
             @forelse ($battles as $battle)

@@ -452,13 +452,18 @@ class GuitarBattleTest extends TestCase
             ->assertOk()
             ->assertSeeText('@'.$longHandle->username);
         $xpath = $this->battleHtml($homepage);
-        $featured = $xpath->query("//*[@aria-labelledby='featured-battle-title']//a");
+        $featured = $xpath->query("//*[@aria-labelledby='featured-battle-title']//a[@class='featured-matchup']");
         $this->assertCount(1, $featured);
         $this->assertStringEndsWith($this->battlePath($newest), $featured->item(0)->getAttribute('href'));
         $this->assertStringContainsString('@'.$longHandle->username, $featured->item(0)->textContent);
         $this->assertSame('4/4 takes · 0 comments · 1 vote', $xpath->evaluate("normalize-space(//*[@id='battle-{$concluded}-stats'])"));
         $this->assertSame('0/4 takes · 0 comments · — votes', $xpath->evaluate("normalize-space(//*[@id='battle-{$inProgress}-stats'])"));
         $this->assertSame('4/4 takes · 1 comment · — votes', $xpath->evaluate("normalize-space(//*[@id='battle-{$voting}-stats'])"));
+
+        $homepage->assertSeeText('Create your profile')->assertSeeText('Listen to the battle');
+        $inProgressPage = $this->get('/battles?status=in_progress', ['Accept' => 'text/html'])->assertOk();
+        $this->assertStringEndsWith($this->battlePath($inProgress), $this->battleHtml($inProgressPage)
+            ->evaluate("string(//a[@class='featured-matchup']/@href)"));
 
         $filtered = $this->get('/battles?status=concluded', ['Accept' => 'text/html'])
             ->assertOk()
