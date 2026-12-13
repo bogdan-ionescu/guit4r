@@ -159,7 +159,7 @@ class BattleController extends Controller
                 ],
                 'canVote' => $canVote,
                 'hasVoted' => $canVote && $battle->ballots()->where('voter_id', $viewer->id)->exists(),
-                'skills' => BattleBallot::SKILLS,
+                'skills' => BattleBallot::SKILL_DESCRIPTIONS,
             ]);
         }
 

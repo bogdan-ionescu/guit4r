@@ -32,6 +32,11 @@ class BattleBallotController extends Controller
 
         if ($request->prefers(['application/json', 'text/html']) === 'text/html') {
             $battle->load(['challenger', 'challenged']);
+            $scoredSkills = $scorecards->flatMap(fn (array $card) => array_keys($card['skills']))->unique();
+            $skills = [
+                ...array_intersect(BattleBallot::SKILLS, $scoredSkills->all()),
+                ...$scoredSkills->diff(BattleBallot::SKILLS)->values(),
+            ];
 
             return view('battles.votes', [
                 'battle' => $battle,
@@ -40,7 +45,7 @@ class BattleBallotController extends Controller
                     $battle->challenger_id => '@'.$battle->challenger->username,
                     $battle->challenged_id => '@'.$battle->challenged->username,
                 ],
-                'skills' => BattleBallot::SKILLS,
+                'skills' => $skills,
             ]);
         }
 

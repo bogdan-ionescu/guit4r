@@ -19,7 +19,7 @@
             <span class="status status-{{ $state }}">{{ \App\Models\Battle::STATUS_LABELS[$state] }}</span>
         </div>
         @if (in_array($state, ['pending', 'declined', 'voting'], true))
-            <div class="battle-subhead">
+            <div @class(['battle-subhead', 'battle-voting-deadline' => $state === 'voting'])>
                 <div>
                     @if ($state === 'pending')
                         <p class="muted">Waiting for <x-guitarist-handle :username="$battle->challenged->username" /> to accept.</p>
@@ -33,13 +33,13 @@
         @endif
     </header>
 
-    <div @class(['battle-grid', 'battle-grid-actions' => $state === 'voting'])>
-        @if ($state === 'pending' && $viewerId === $battle->challenged_id)
+    <div class="battle-grid">
+        @if ($state === 'voting' || ($state === 'pending' && $viewerId === $battle->challenged_id))
             @include('battles.partials.actions')
         @endif
 
         @if ($next && $viewerId === $next['guitarist_id'])
-            <section class="panel take-upload-panel" aria-labelledby="upload-title">
+            <section class="panel battle-action-panel" aria-labelledby="upload-title">
                 <h2 id="upload-title">Upload your take</h2>
                 <p class="hint">Publish your official performance for Round {{ $next['round'] }}. This completes your turn.</p>
                 <form class="stack" method="post" action="{{ $battlePath }}/submissions" enctype="multipart/form-data" data-submit="reload">
@@ -60,12 +60,6 @@
 
         @if ($isBattlePlayer || $assets->isNotEmpty())
             @include('battles.partials.assets')
-        @endif
-
-        @if ($state === 'voting')
-            <aside class="battle-side" aria-label="Battle actions">
-                @include('battles.partials.actions')
-            </aside>
         @endif
 
         <section class="panel discussion-panel" aria-labelledby="comments-title">

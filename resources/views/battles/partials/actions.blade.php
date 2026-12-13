@@ -13,7 +13,7 @@
 @endif
 
 @if ($state === 'voting')
-    <section class="panel" aria-labelledby="ballot-title">
+    <section @class(['panel', 'battle-action-panel', 'ballot-sign-in' => ! auth()->check()]) aria-labelledby="ballot-title">
         <h2 id="ballot-title">Score this battle</h2>
         @if ($hasVoted)
             <p class="confirmation" role="status">Your ballot is recorded.</p>
@@ -23,9 +23,10 @@
             <form class="stack ballot" method="post" action="{{ $battlePath }}/votes" data-submit="ballot" aria-describedby="ballot-disclosure">
                 @csrf
                 <div class="form-errors" data-errors role="alert" tabindex="-1" hidden></div>
-                @foreach ($skills as $skill)
+                @foreach ($skills as $skill => $description)
                     <fieldset>
                         <legend>{{ ucfirst($skill) }}</legend>
+                        <p class="ballot-category-description">{{ $description }}</p>
                         <div class="score-row">
                             @foreach ($names as $id => $handle)
                                 <div class="field score-field">
@@ -42,10 +43,10 @@
                         </div>
                     </fieldset>
                 @endforeach
-                <button class="button button-primary" type="submit">Submit ballot</button>
+                <button class="button button-secondary" type="submit">Submit ballot</button>
             </form>
         @elseif (! auth()->check())
-            <a class="button button-primary" href="{{ $signIn }}">Sign in to vote</a>
+            <a class="button button-secondary" href="{{ $signIn }}">Sign in to vote</a>
         @elseif (auth()->user()?->membership_pending)
             <p class="muted">You can vote after a member invites you.</p>
         @elseif ($battle->hasParticipant($viewerId))

@@ -266,7 +266,7 @@ test('a challenge becomes a public, playable and scored battle', { timeout: 90_0
         assert.ok(await notice.isVisible(), 'The voter sees the publication notice before submitting a ballot');
     });
 
-    const categories = ['Precision', 'Rhythm', 'Phrasing', 'Originality', 'Response'];
+    const categories = ['Precision', 'Rhythm', 'Feel', 'Phrasing', 'Creativity'];
     for (const [index, category] of categories.entries()) {
         await spectator.getByLabel(`${category} for @riffmaker`, { exact: true })
             .selectOption(String([4, 4, 4, 1, 1][index]));
@@ -340,8 +340,8 @@ test('a challenge becomes a public, playable and scored battle', { timeout: 90_0
 
         const criteria = table.locator('thead tr').nth(1).getByRole('columnheader');
         assert.deepEqual(await criteria.evaluateAll((headers) => headers.map((header) => header.getAttribute('aria-label'))),
-            ['Precision', 'Rhythm', 'Phrasing', 'Originality', 'Response', 'Total',
-                'Precision', 'Rhythm', 'Phrasing', 'Originality', 'Response', 'Total']);
+            ['Precision', 'Rhythm', 'Feel', 'Phrasing', 'Creativity', 'Total',
+                'Precision', 'Rhythm', 'Feel', 'Phrasing', 'Creativity', 'Total']);
 
         const precision = table.getByRole('columnheader', { name: 'Precision', exact: true }).first();
         assert.ok(await precision.isVisible(), 'The abbreviated mobile label keeps its full accessible name');

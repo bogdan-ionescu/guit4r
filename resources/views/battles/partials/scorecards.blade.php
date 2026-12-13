@@ -10,6 +10,7 @@
                 'precision' => 'Prec.',
                 'rhythm' => 'Rhy.',
                 'phrasing' => 'Phr.',
+                'creativity' => 'Creat.',
                 'originality' => 'Orig.',
                 'response' => 'Resp.',
             ];
@@ -45,7 +46,7 @@
                         <th scope="row" class="scorecard-voter"><x-guitarist-handle :username="$card['voter']['username']" /></th>
                         @foreach ($players as $id)
                             @foreach ($skills as $skill)
-                                <td>{{ $card['skills'][$skill][$id] }}</td>
+                                <td>{{ $card['skills'][$skill][$id] ?? '—' }}</td>
                             @endforeach
                             <td class="scorecard-total">{{ $card['totals'][$id] }}</td>
                         @endforeach

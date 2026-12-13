@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Battle;
+use App\Models\BattleBallot;
 use App\Models\User;
 use DOMDocument;
 use DOMXPath;
@@ -331,10 +332,10 @@ class GuitarBattleTest extends TestCase
         $this->finishPerformances($battle);
 
         $missingSkill = $this->ballot();
-        unset($missingSkill['response']);
+        unset($missingSkill['feel']);
         $this->vote($battle, $this->voter, $missingSkill)
             ->assertUnprocessable()
-            ->assertJsonValidationErrors('skills.response');
+            ->assertJsonValidationErrors('skills.feel');
 
         $missingScore = $this->ballot();
         unset($missingScore['rhythm'][$this->challenged->id]);
@@ -547,6 +548,36 @@ class GuitarBattleTest extends TestCase
             ->assertJsonPath("data.result.totals.{$this->challenged->id}", 0);
     }
 
+    public function test_scorecards_keep_legacy_categories_when_a_battle_has_both_ballot_formats(): void
+    {
+        $this->withoutVite();
+        $battle = Battle::create([
+            'challenger_id' => $this->challenger->id,
+            'challenged_id' => $this->challenged->id,
+            'status' => Battle::VOTING,
+            'voting_ends_at' => now()->addHour(),
+        ]);
+        $legacy = array_fill_keys(['precision', 'rhythm', 'phrasing', 'originality', 'response'], [
+            $this->challenger->id => 3,
+            $this->challenged->id => 3,
+        ]);
+        $battle->ballots()->create([
+            'voter_id' => $this->voter->id,
+            'skills' => $legacy,
+            'challenger_points' => 15,
+            'challenged_points' => 15,
+        ]);
+        $newVoter = User::factory()->create(['username' => 'new-voter']);
+        $this->actingAs($newVoter)->get(route('battles.show', $battle), ['Accept' => 'text/html'])
+            ->assertOk()->assertSeeTextInOrder(array_values(BattleBallot::SKILL_DESCRIPTIONS));
+        $this->vote($battle->id, $newVoter)->assertCreated();
+
+        $this->travel(2)->hours();
+        $this->get(route('battles.votes', $battle), ['Accept' => 'text/html'])->assertOk()
+            ->assertSeeText('Originality')->assertSeeText('Response')
+            ->assertSeeText('Feel')->assertSeeText('Creativity')->assertSeeText('—');
+    }
+
     #[TestWith(['html'])]
     #[TestWith(['json'])]
     public function test_guest_scorecards_are_published_at_the_exact_voting_deadline(string $format): void
@@ -568,8 +599,8 @@ class GuitarBattleTest extends TestCase
                 'precision' => [$challenger => 1, $opponent => 5],
                 'rhythm' => [$challenger => 2, $opponent => 4],
                 'phrasing' => [$challenger => 3, $opponent => 3],
-                'originality' => [$challenger => 4, $opponent => 2],
-                'response' => [$challenger => 5, $opponent => 1],
+                'creativity' => [$challenger => 4, $opponent => 2],
+                'feel' => [$challenger => 5, $opponent => 1],
             ], [$challenger => 15, $opponent => 15]],
         ];
 
@@ -634,7 +665,7 @@ class GuitarBattleTest extends TestCase
             }
 
             $columns = $xpath->query('./thead/tr[2]/th', $table);
-            $criteria = ['Precision', 'Rhythm', 'Phrasing', 'Originality', 'Response', 'Total'];
+            $criteria = ['Precision', 'Rhythm', 'Feel', 'Phrasing', 'Creativity', 'Total'];
             $this->assertSame(
                 [...$criteria, ...$criteria],
                 array_map(fn ($column) => $column->getAttribute('aria-label') ?: trim($column->textContent), iterator_to_array($columns)),
@@ -649,8 +680,8 @@ class GuitarBattleTest extends TestCase
 
                 $expected = ['@'.$voter->username];
                 foreach ([$challenger, $opponent] as $player) {
-                    foreach ($scores as $marks) {
-                        $expected[] = (string) $marks[$player];
+                    foreach (BattleBallot::SKILLS as $skill) {
+                        $expected[] = (string) $scores[$skill][$player];
                     }
                     $expected[] = (string) $subtotals[$player];
                 }
@@ -919,8 +950,8 @@ class GuitarBattleTest extends TestCase
             'precision' => [$this->challenger->id => 4, $this->challenged->id => 3],
             'rhythm' => [$this->challenger->id => 4, $this->challenged->id => 3],
             'phrasing' => [$this->challenger->id => 4, $this->challenged->id => 3],
-            'originality' => [$this->challenger->id => 1, $this->challenged->id => 3],
-            'response' => [$this->challenger->id => 1, $this->challenged->id => 4],
+            'creativity' => [$this->challenger->id => 1, $this->challenged->id => 3],
+            'feel' => [$this->challenger->id => 1, $this->challenged->id => 4],
         ];
     }
 }

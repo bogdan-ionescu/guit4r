@@ -345,10 +345,8 @@ input[type=file]::file-selector-button { margin-inline-end: 8px; border: 0; bord
 .battle-heading .status { margin-inline-start: auto; }
 .battle-subhead { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 20px; margin-top: 10px; }
 .battle-subhead > div { min-width: 0; overflow-wrap: anywhere; }
+.battle-voting-deadline { justify-content: flex-end; text-align: end; }
 .battle-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-items: start; }
-.battle-grid-actions { grid-template-columns: minmax(0, 1fr) minmax(300px, .56fr); }
-.battle-side { grid-column: 2; grid-row: 1 / span 2; min-width: 0; }
-.discussion-panel { grid-column: 1; }
 
 .faceoff {
     --matchup-gap: clamp(8px, 2vw, 20px);
@@ -520,6 +518,7 @@ input[type=file]::file-selector-button { margin-inline-end: 8px; border: 0; bord
 .ballot-disclosure { margin-top: 8px; color: var(--ink); font-size: .88rem; }
 .ballot fieldset { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; min-width: 0; }
 .ballot legend { padding-inline: 5px; font-size: .91rem; }
+.ballot-category-description { margin-bottom: 8px; color: #35451b; font-size: .88rem; }
 .score-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .score-field .guitarist-handle { overflow-wrap: anywhere; font-size: .82rem; }
 .confirmation { color: var(--accent); font-weight: 750; }
@@ -621,10 +620,13 @@ input[type=file]::file-selector-button { margin-inline-end: 8px; border: 0; bord
 .profile-battle-score { display: flex; align-items: baseline; justify-content: center; flex-wrap: wrap; gap: 4px 6px; color: var(--muted); font-size: .85rem; }
 .profile-battle-score > strong { color: var(--ink); font-size: 1.2rem; font-variant-numeric: tabular-nums; }
 .profile-recording { min-width: 0; overflow-wrap: anywhere; padding-top: 12px; border-top: 1px solid var(--border); }
-.take-upload-panel { background: var(--accent); color: #182108; }
-.take-upload-panel .hint { color: #35451b; }
-.take-upload-panel :focus-visible { outline-color: #182108; }
-.take-upload-panel form { margin-top: 16px; }
+.battle-action-panel { background: var(--accent); color: #182108; }
+.battle-action-panel :is(.hint, .muted, .ballot-disclosure, .confirmation) { color: #35451b; }
+.battle-action-panel fieldset { border-color: #687f3c; }
+.battle-action-panel :focus-visible { outline-color: #182108; }
+.battle-action-panel form { margin-top: 16px; }
+.ballot-sign-in { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.ballot-sign-in > .button { margin-inline-start: auto; }
 .battle-assets-upload-panel { background: var(--inset); }
 .battle-assets-summary { cursor: pointer; }
 .battle-assets-summary h2 { display: inline; }
@@ -645,7 +647,7 @@ input[type=file]::file-selector-button { margin-inline-end: 8px; border: 0; bord
 @media (max-width: 740px) {
     .shell { width: calc(100% - 32px); }
     .page { padding-block: 29px 48px; }
-    .battle-grid, .battle-grid-actions, .profile-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; gap: 14px; }
+    .battle-grid, .profile-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; gap: 14px; }
     .recording-header { grid-template-columns: minmax(0, 1fr); }
     .battle-list-item { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 8px; }
     .battle-list-item .battle-matchup { grid-column: 1 / -1; grid-row: 1; }
@@ -653,7 +655,6 @@ input[type=file]::file-selector-button { margin-inline-end: 8px; border: 0; bord
     .battle-matchup { gap: 5px; }
     .battle-handle { font-size: .86rem; }
     .battle-avatar { --avatar-size: 28px; }
-    .battle-side, .discussion-panel { grid-column: auto; grid-row: auto; }
     .nav { min-height: 62px; gap: 10px; }
     .nav-link, .account .button { font-size: .88rem; }
     .account { gap: 7px; }
@@ -669,6 +670,8 @@ input[type=file]::file-selector-button { margin-inline-end: 8px; border: 0; bord
     .battle-directory-header-filtered { display: flex; }
     .battle-directory-header h1 { font-size: clamp(1.4rem, 5.5vw, 2.25rem); }
     .battle-hero-avatar:not(:has(img))::before { inset-inline: -26%; }
+    .ballot-sign-in h2 { font-size: 1.12rem; }
+    .ballot-sign-in > .button { padding-inline: 10px; font-size: .85rem; }
     .featured-battle-actions .button-primary { width: 100%; }
     .featured-battle-actions .featured-listen { border-color: transparent; }
     .battle-directory-header > .button { flex-basis: 100%; padding-inline: 10px; font-size: .82rem; }
