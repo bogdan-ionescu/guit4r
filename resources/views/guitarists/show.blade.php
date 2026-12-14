@@ -46,16 +46,15 @@
                 </p>
             @endcan
         @endif
-        @if (filled($profile['location']) || filled($profile['external_url']))
-            <div class="profile-public-details">
-                @if (filled($profile['location']))
-                    <span class="muted">{{ $profile['location'] }}</span>
-                @endif
-                @if (filled($profile['external_url']))
-                    <a href="{{ $profile['external_url'] }}">{{ $profile['external_url'] }}</a>
-                @endif
-            </div>
-        @endif
+        <div class="profile-public-details">
+            @if (filled($profile['location']))
+                <span class="muted">{{ $profile['location'] }}</span>
+            @endif
+            @if (filled($profile['external_url']))
+                <a href="{{ $profile['external_url'] }}">{{ $profile['external_url'] }}</a>
+            @endif
+            <span class="muted">{{ number_format($profile['visit_count']) }} profile {{ Str::plural('view', $profile['visit_count']) }}</span>
+        </div>
         @if (filled($profile['bio']))
             <p class="profile-copy profile-bio">{{ $profile['bio'] }}</p>
         @endif

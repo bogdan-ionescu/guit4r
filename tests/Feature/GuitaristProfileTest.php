@@ -171,9 +171,14 @@ class GuitaristProfileTest extends TestCase
 
         $this->get($profile, self::HTML)->assertOk()
             ->assertSee('src="'.$audio.'"', false)
+            ->assertSee('data-play-url="'.$audio.'/plays"', false)
             ->assertSeeText('Older solo')
             ->assertDontSeeText('Tuning')
             ->assertDontSeeText('Gear');
         $this->assertPlayableAudio($audio, 31, legacyWav: true);
+        $this->getJson($profile)->assertJsonPath('data.recordings.0.play_count', 0);
+        $this->postJson($audio.'/plays')->assertNoContent();
+        $this->getJson($profile)->assertJsonPath('data.recordings.0.play_count', 1);
+        $this->get($profile, self::HTML)->assertOk()->assertSeeText('1 play');
     }
 }

@@ -8,6 +8,7 @@ use App\Services\AudioStorage;
 use App\Services\BattleUploadNotifications;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use PostHog\Laravel\Facades\PostHog;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -73,6 +74,13 @@ class BattleSubmissionController extends Controller
         ]);
 
         return response()->json(['data' => $submission->publicData()], 201);
+    }
+
+    public function recordPlay(BattleSubmission $submission): Response
+    {
+        BattleSubmission::whereKey($submission->id)->toBase()->increment('play_count');
+
+        return response()->noContent();
     }
 
     public function show(BattleSubmission $submission, AudioStorage $audio): BinaryFileResponse|StreamedResponse

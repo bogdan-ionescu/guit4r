@@ -23,7 +23,8 @@
             <p class="featured-battle-stats" id="featured-battle-status">
                 <span>{{ $statuses[$state] }}</span> ·
                 <span>{{ $featured->submissions_count }}/4 takes</span> ·
-                <span>{{ $featured->comments_count }} {{ Str::plural('comment', $featured->comments_count) }}</span>
+                <span>{{ $featured->comments_count }} {{ Str::plural('comment', $featured->comments_count) }}</span> ·
+                <span>{{ number_format($featured->view_count) }} {{ Str::plural('view', $featured->view_count) }}</span>
             </p>
             <div class="featured-battle-actions">
                 @guest

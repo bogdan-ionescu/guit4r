@@ -325,6 +325,37 @@ class GuitarBattleTest extends TestCase
         $this->vote($battle, $this->voter)->assertConflict();
     }
 
+    public function test_battle_views_take_plays_and_profile_visits_are_counted_separately(): void
+    {
+        $this->withoutVite();
+        $battle = $this->issueChallenge();
+        $this->acceptChallenge($battle);
+        $this->finishPerformances($battle);
+        auth()->logout();
+
+        $battlePath = $this->battlePath($battle);
+        $profilePath = '/guitarists/'.$this->challenger->username;
+        $html = ['Accept' => 'text/html'];
+        $this->get($battlePath, $html)->assertOk()->assertSeeText('1 view');
+        $this->get($battlePath, $html)->assertOk()->assertSeeText('2 views');
+        $this->call('HEAD', $battlePath, server: ['HTTP_ACCEPT' => 'text/html'])->assertOk();
+        $this->get($profilePath, $html)->assertOk()->assertSeeText('1 profile view');
+        $this->getJson($profilePath)->assertJsonPath('data.visit_count', 1);
+        $this->getJson($profilePath)->assertJsonPath('data.visit_count', 1);
+
+        $audioUrl = $this->getJson($battlePath)->assertJsonPath('data.view_count', 2)
+            ->assertJsonPath('data.submissions.0.play_count', 0)->json('data.submissions.0.audio_url');
+        $this->get($audioUrl)->assertOk();
+        $this->getJson($battlePath)->assertJsonPath('data.submissions.0.play_count', 0);
+
+        $this->postJson($audioUrl.'/plays')->assertNoContent();
+        $this->postJson($audioUrl.'/plays')->assertNoContent();
+        $this->getJson($battlePath)->assertJsonPath('data.view_count', 2)
+            ->assertJsonPath('data.submissions.0.play_count', 2)
+            ->assertJsonPath('data.submissions.1.play_count', 0);
+        $this->get($battlePath, $html)->assertOk()->assertSeeText('2 plays');
+    }
+
     public function test_a_ballot_requires_two_integer_scores_from_one_to_five_for_each_skill(): void
     {
         $battle = $this->issueChallenge();

@@ -5,10 +5,13 @@
         @forelse ($profile['recordings'] as $recording)
             <li class="profile-recording">
                 <div class="recording-header">
-                    <h3>{{ $recording['title'] }}</h3>
+                    <div>
+                        <h3>{{ $recording['title'] }}</h3>
+                        <span class="hint">{{ number_format($recording['play_count']) }} {{ Str::plural('play', $recording['play_count']) }}</span>
+                    </div>
                     <div class="recording-controls">
                         <audio controls preload="{{ $loop->first ? 'metadata' : 'none' }}"
-                            src="{{ $recording['audio_url'] }}" aria-label="{{ $recording['title'] }}"></audio>
+                            src="{{ $recording['audio_url'] }}" data-play-url="{{ $recording['play_url'] }}" aria-label="{{ $recording['title'] }}"></audio>
                         @if ($recording['wav_url'] ?? null)
                             <a class="button button-quiet wav-download" href="{{ $recording['wav_url'] }}" aria-label="Download WAV for {{ $recording['title'] }}">Download WAV</a>
                         @endif

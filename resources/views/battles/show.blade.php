@@ -16,6 +16,7 @@
         <div class="battle-heading">
             <a class="back-link" href="{{ route('battles.index') }}">← All battles</a>
             <h1 class="sr-only">{{ $title }}</h1>
+            <span class="hint">{{ number_format($data['view_count']) }} {{ Str::plural('view', $data['view_count']) }}</span>
             <span class="status status-{{ $state }}">{{ \App\Models\Battle::STATUS_LABELS[$state] }}</span>
         </div>
         @if (in_array($state, ['pending', 'declined', 'voting'], true))

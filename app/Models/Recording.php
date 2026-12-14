@@ -25,6 +25,7 @@ class Recording extends Model
             'description' => $this->description,
             'tuning' => $this->tuning,
             'gear' => $this->gear,
+            'play_count' => (int) $this->play_count,
             'audio_url' => route('recording-audio.show', $this, absolute: false),
         ];
     }

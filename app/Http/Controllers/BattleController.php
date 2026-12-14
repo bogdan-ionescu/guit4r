@@ -125,6 +125,7 @@ class BattleController extends Controller
                 'challenger' => $this->credit($battle->challenger),
                 'challenged' => $this->credit($battle->challenged),
             ],
+            'view_count' => (int) $battle->view_count,
             'submissions' => $submissions->map->publicData(),
             'next_turn' => $nextTurn,
             'result' => null,
@@ -137,7 +138,14 @@ class BattleController extends Controller
         }
 
         if ($request->prefers(['application/json', 'text/html']) === 'text/html') {
+            if ($request->isMethod('GET')) {
+                $counter = Battle::whereKey($battle->id)->toBase();
+                $counter->increment('view_count');
+                $data['view_count'] = (int) $counter->value('view_count');
+            }
+
             $data['submissions'] = $submissions->map(fn (BattleSubmission $take) => $take->publicData() + [
+                'play_url' => route('battle-audio.plays', $take, absolute: false),
                 'wav_url' => $audio->hasOriginalWav($take->audio_path, $take->audio_type)
                     ? route('battle-audio.original', $take, absolute: false)
                     : null,

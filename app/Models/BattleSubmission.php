@@ -16,6 +16,7 @@ class BattleSubmission extends Model
         return [
             'round' => intdiv($this->turn - 1, 2) + 1,
             'guitarist_id' => $this->guitarist_id,
+            'play_count' => (int) $this->play_count,
             'audio_url' => route('battle-audio.show', $this, absolute: false),
         ];
     }

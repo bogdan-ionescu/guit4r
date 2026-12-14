@@ -70,13 +70,15 @@
                                 <p class="take-number">Take {{ $number }}</p>
                                 @if ($isNextTake)
                                     <p class="take-turn">Up next</p>
-                                @elseif (! $take)
+                                @elseif ($take)
+                                    <p class="take-status">{{ number_format($take['play_count']) }} {{ Str::plural('play', $take['play_count']) }}</p>
+                                @else
                                     <p class="take-status">Awaiting take</p>
                                 @endif
                             </div>
                             @if ($take)
                                 <div class="take-controls">
-                                    <audio id="take-audio-{{ $number }}" preload="none" src="{{ $take['audio_url'] }}"></audio>
+                                    <audio id="take-audio-{{ $number }}" preload="none" src="{{ $take['audio_url'] }}" data-play-url="{{ $take['play_url'] }}"></audio>
                                     <button class="button button-secondary play" type="button" aria-label="Play take {{ $number }}" aria-controls="take-audio-{{ $number }}" data-play="{{ $number }}">Play</button>
                                     @if ($take['wav_url'])
                                         <a class="button button-quiet wav-download" href="{{ $take['wav_url'] }}" aria-label="Download WAV for take {{ $number }}">Download WAV</a>

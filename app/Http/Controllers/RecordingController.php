@@ -97,6 +97,15 @@ class RecordingController extends Controller
         return response()->noContent();
     }
 
+    public function recordPlay(Recording $recording): Response
+    {
+        abort_unless($recording->owner()->exists(), 404);
+
+        Recording::whereKey($recording->id)->toBase()->increment('play_count');
+
+        return response()->noContent();
+    }
+
     public function show(Recording $recording, AudioStorage $audio): BinaryFileResponse|StreamedResponse
     {
         abort_unless($recording->owner()->exists(), 404);

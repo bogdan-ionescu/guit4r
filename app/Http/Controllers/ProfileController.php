@@ -79,6 +79,7 @@ class ProfileController extends Controller
             ->values();
 
         $data = $attribution + $this->details($guitarist) + [
+            'visit_count' => (int) $guitarist->profile_visit_count,
             'recordings' => $this->recordings($guitarist, $html ? $audio : null),
             'battles' => $battles,
             'completed_battles' => $battles->where('status', Battle::CONCLUDED)
@@ -86,6 +87,12 @@ class ProfileController extends Controller
         ];
 
         if ($html) {
+            if ($request->isMethod('GET')) {
+                $counter = User::whereKey($guitarist->id)->toBase();
+                $counter->increment('profile_visit_count');
+                $data['visit_count'] = (int) $counter->value('profile_visit_count');
+            }
+
             return view('guitarists.show', [
                 'profile' => $data,
                 'guitarist' => $guitarist,
@@ -137,8 +144,11 @@ class ProfileController extends Controller
     private function recordings(User $guitarist, ?AudioStorage $audio): Collection
     {
         return $guitarist->recordings()->latest('id')->get()->map(fn (Recording $recording) => $recording->publicData()
-            + ($audio && $audio->hasOriginalWav($recording->audio_path, $recording->audio_type) ? [
-                'wav_url' => route('recording-audio.original', $recording, absolute: false),
+            + ($audio ? [
+                'play_url' => route('recording-audio.plays', $recording, absolute: false),
+                'wav_url' => $audio->hasOriginalWav($recording->audio_path, $recording->audio_type)
+                    ? route('recording-audio.original', $recording, absolute: false)
+                    : null,
             ] : []));
     }
 

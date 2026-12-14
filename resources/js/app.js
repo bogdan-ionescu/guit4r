@@ -111,6 +111,23 @@ const players = [...document.querySelectorAll('[data-play]')].map((button) => ({
     error: button.closest('.take').querySelector('.audio-error'),
 }));
 
+const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
+
+for (const audio of document.querySelectorAll('audio[data-play-url]')) {
+    let playCounted = false;
+    audio.addEventListener('ended', () => { playCounted = false; });
+    audio.addEventListener('playing', () => {
+        if (playCounted || !csrfToken) return;
+
+        playCounted = true;
+        fetch(audio.dataset.playUrl, {
+            method: 'POST',
+            headers: { 'X-CSRF-TOKEN': csrfToken },
+            keepalive: true,
+        }).catch(() => {});
+    });
+}
+
 for (const player of players) {
     const { audio, button, number, error } = player;
     const updateLabel = () => {
