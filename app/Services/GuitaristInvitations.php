@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Mail\InvitationMail;
 use App\Models\Invitation;
 use App\Models\User;
+use App\Notifications\PlayerActivity;
 use Illuminate\Support\Str;
 
 class GuitaristInvitations
@@ -33,6 +34,14 @@ class GuitaristInvitations
         $invitation->recipient()->associate($recipient)->saveOrFail();
         $recipient->membership_pending = false;
         $recipient->saveOrFail();
+
+        if (! $challenge) {
+            $recipient->notify(new PlayerActivity(
+                'Your membership is active',
+                "@{$sender->username} invited you to GUIT4R. You can now challenge guitarists and vote on battles.",
+                route('guitarists.show', $recipient->username, absolute: false),
+            ));
+        }
 
         return true;
     }

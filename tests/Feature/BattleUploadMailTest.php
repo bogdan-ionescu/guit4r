@@ -40,6 +40,7 @@ class BattleUploadMailTest extends TestCase
 
             $this->post($url.'/submissions', $upload(), $headers)->assertConflict();
             Mail::assertSentCount($index + 1);
+            $this->assertSame(intdiv($index, 2) + 1, $recipient->unreadNotifications()->count());
         }
 
         $mail->assertSeeInHtml('Voting is now open');

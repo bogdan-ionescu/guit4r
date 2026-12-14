@@ -7,6 +7,7 @@ use App\Models\Battle;
 use App\Models\BattleBallot;
 use App\Models\BattleSubmission;
 use App\Models\User;
+use App\Notifications\PlayerActivity;
 use App\Services\AudioStorage;
 use App\Services\GuitaristInvitations;
 use App\Services\MailDelivery;
@@ -98,7 +99,10 @@ class BattleController extends Controller
 
             $activated = $invitations->activate($challenger, $opponent, challenge: true);
 
-            return [Battle::issue($challenger->id, $opponent->id), $activated];
+            $battle = Battle::issue($challenger->id, $opponent->id);
+            $opponent->notify(PlayerActivity::challenge($challenger, $battle, $activated));
+
+            return [$battle, $activated];
         });
         $link = $battle->shareUrl();
         $sent = $mail->send($challenged->email, new BattleChallengeMail($challenger->username, $link, $activated));

@@ -43,6 +43,17 @@
                             <span class="mobile-profile">Profile</span>
                         </a>
                     @endif
+                    @php($unreadNotificationsCount = $unreadNotificationsCount ?? auth()->user()->unreadNotifications()->count())
+                    <a class="nav-link notification-bell" href="{{ route('notifications.index') }}"
+                        aria-label="{{ $unreadNotificationsCount ? "Notifications, {$unreadNotificationsCount} unread" : 'Notifications' }}"
+                        @if (request()->routeIs('notifications.index')) aria-current="page" @endif>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" />
+                        </svg>
+                        @if ($unreadNotificationsCount)
+                            <span class="notifications-count" aria-hidden="true">{{ $unreadNotificationsCount > 99 ? '99+' : $unreadNotificationsCount }}</span>
+                        @endif
+                    </a>
                     <form method="post" action="{{ route('logout') }}">
                         @csrf
                         <button class="button button-quiet" type="submit">Sign out</button>

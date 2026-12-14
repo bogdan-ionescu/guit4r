@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Battle;
 use App\Models\Invitation;
 use App\Models\User;
+use App\Notifications\PlayerActivity;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -176,6 +177,9 @@ class SignupController extends Controller
                 $user->saveOrFail();
                 $invite?->recipient()->associate($user)->save();
                 $battle = $invite?->challenge ? Battle::issue($invite->sender_id, $user->id) : null;
+                if ($battle) {
+                    $user->notify(PlayerActivity::challenge($invite->sender, $battle, activated: true));
+                }
 
                 return [$user, $battle];
             });

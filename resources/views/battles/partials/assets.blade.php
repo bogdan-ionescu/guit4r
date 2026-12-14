@@ -16,6 +16,14 @@
                         <div class="recording-controls">
                             <audio controls preload="none" src="{{ $asset['audio_url'] }}" aria-label="{{ $asset['title'] }}"></audio>
                             <a class="button button-quiet" href="{{ $asset['download_url'] }}" aria-label="Download {{ $asset['title'] }}">Download</a>
+                            @if (auth()->id() === $asset['guitarist_id'])
+                                <form method="post" action="{{ $asset['audio_url'] }}" data-submit="reload" data-confirm="Delete this shared audio file?">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button class="button button-quiet" type="submit" aria-label="Delete {{ $asset['title'] }}">Delete</button>
+                                    <div class="form-errors" data-errors role="alert" tabindex="-1" hidden></div>
+                                </form>
+                            @endif
                         </div>
                     </div>
                 </li>

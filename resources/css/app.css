@@ -38,18 +38,57 @@ body {
 .wordmark .brand-dot { margin-inline-start: 2px; }
 .nav-link, .back-link { color: var(--muted); font-weight: 600; text-decoration: none; }
 .nav-link:hover, .nav-link[aria-current], .back-link:hover { color: var(--ink); }
-@media (max-width: 440px) {
-    .nav:has(.invitations-nav-link) {
+@media (max-width: 640px) {
+    .nav:has(.notification-bell) {
         display: grid;
         grid-template-columns: auto auto minmax(0, 1fr);
         gap: 0 12px;
         padding-block: 4px;
     }
-    .nav:has(.invitations-nav-link) .account { grid-area: 1 / 2 / 2 / -1; }
-    .nav:has(.invitations-nav-link) .members-nav-link { grid-area: 2 / 1; }
+    .nav:has(.notification-bell) .account { grid-area: 1 / 2 / 2 / -1; }
+    .nav:has(.notification-bell) .members-nav-link { grid-area: 2 / 1; }
     .invitations-nav-link { grid-area: 2 / 2; }
-    .nav:has(.invitations-nav-link) > .nav-link { padding-block: 8px; }
+    .nav:has(.notification-bell) > .nav-link { padding-block: 8px; }
 }
+.notification-bell {
+    position: relative;
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border-radius: 9px;
+}
+.notification-bell svg { width: 23px; height: 23px; }
+.notification-bell .notifications-count { position: absolute; inset: 0 0 auto auto; }
+.notifications-count, .notification-new {
+    border-radius: 999px;
+    padding: 2px 6px;
+    background: var(--accent);
+    color: #182108;
+    font-size: .72rem;
+    font-weight: 750;
+    white-space: nowrap;
+}
+.notifications-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.notification-list { display: grid; gap: 8px; }
+.notification-item { padding: 0; }
+.notification-unread { border-inline-start: 3px solid var(--accent); }
+.notification-open {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px 9px;
+    width: 100%;
+    padding: 13px 16px;
+    border-radius: inherit;
+    text-align: start;
+    color: var(--ink);
+    cursor: pointer;
+}
+.notification-open:hover .notification-title { color: var(--accent); }
+.notification-title { font-weight: 750; }
+.notification-message { flex-basis: 100%; color: var(--muted); overflow-wrap: anywhere; }
 .mobile-profile { display: none; }
 a { color: var(--violet); text-underline-offset: .22em; }
 a:hover { color: var(--ink); }

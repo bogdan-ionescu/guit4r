@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Mail\BattleUploadMail;
 use App\Models\Battle;
 use App\Models\User;
+use App\Notifications\PlayerActivity;
 
 class BattleUploadNotifications
 {
@@ -29,6 +30,7 @@ class BattleUploadNotifications
             return;
         }
 
+        $recipient->notify(new PlayerActivity($heading, $message, route('battles.show', $battle, absolute: false)));
         $this->mail->send($recipient->email, new BattleUploadMail($heading, $message, $battle->shareUrl()));
     }
 }

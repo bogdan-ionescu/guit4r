@@ -8,6 +8,7 @@ use App\Services\AudioStorage;
 use App\Services\BattleUploadNotifications;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -52,6 +53,18 @@ class BattleAssetController extends Controller
         $notifications->audioShared($battle, $request->user(), $asset->title);
 
         return response()->json(['data' => $asset->publicData()], 201);
+    }
+
+    public function destroy(Request $request, BattleAsset $asset, AudioStorage $audio): Response
+    {
+        $ownerId = $request->user()->id;
+        abort_unless($asset->guitarist_id === $ownerId, 403);
+
+        if (BattleAsset::whereKey($asset->id)->where('guitarist_id', $ownerId)->delete()) {
+            $audio->delete($asset->audio_path);
+        }
+
+        return response()->noContent();
     }
 
     public function play(BattleAsset $asset, AudioStorage $audio): BinaryFileResponse|StreamedResponse

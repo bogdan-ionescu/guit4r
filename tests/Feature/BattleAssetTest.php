@@ -40,6 +40,7 @@ class BattleAssetTest extends TestCase
         Mail::assertSent(BattleUploadMail::class, fn ($mail) => $mail->hasTo($opponent->email) && $mail->link === $battle->shareUrl());
         $mail = Mail::sent(BattleUploadMail::class)->first();
         $mail->assertSeeInHtml('Practice beat');
+        $this->assertSame('New shared audio', $opponent->unreadNotifications()->sole()->data['title']);
         $mail->assertSeeInText($battle->shareUrl());
         $this->getJson($url)->assertJsonPath('data.status', 'pending')->assertJsonCount(0, 'data.submissions');
         $this->actingAs($opponent)->get($url)->assertOk()
@@ -83,6 +84,18 @@ class BattleAssetTest extends TestCase
             $this->assertSame($this->wavBytes(24), $download->streamedContent());
         }
         $this->getJson($url)->assertJsonMissingPath('data.assets');
+        $this->deleteJson($asset['audio_url'])->assertUnauthorized();
+        $this->actingAs($opponent)->deleteJson($asset['audio_url'])->assertForbidden();
+        $this->get($url)->assertOk()->assertDontSee('aria-label="Delete Practice beat"', false);
+        $this->actingAs($challenger)->get($url)->assertOk()->assertSee('aria-label="Delete Practice beat"', false);
+
+        $sharedAudio = $battle->assets()->where('title', 'Practice beat')->sole();
+        $this->post($asset['audio_url'], ['_method' => 'DELETE'], $headers)->assertNoContent();
+        Storage::disk()->assertMissing($sharedAudio->audio_path);
+        $this->get($asset['audio_url'])->assertNotFound();
+        $this->get($asset['download_url'])->assertNotFound();
+        $this->get($url)->assertOk()->assertDontSeeText('Practice beat')->assertSeeText('Response reference');
+
     }
 
     public function test_declined_challenges_reject_new_assets_and_invalid_uploads_leave_no_file(): void

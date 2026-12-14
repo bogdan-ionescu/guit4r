@@ -5,6 +5,8 @@ document.addEventListener('submit', async (event) => {
     if (!form.matches('form[data-submit]')) return;
 
     event.preventDefault();
+    if (form.dataset.confirm && !window.confirm(form.dataset.confirm)) return;
+
     const mode = form.dataset.submit;
     const endpoint = event.submitter?.getAttribute('formaction') ?? form.action;
     const errorBox = form.querySelector('[data-errors]');

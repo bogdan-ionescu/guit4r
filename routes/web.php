@@ -8,6 +8,7 @@ use App\Http\Controllers\BattleController;
 use App\Http\Controllers\BattleSubmissionController;
 use App\Http\Controllers\BrowserAuthController;
 use App\Http\Controllers\InvitationController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RecordingController;
@@ -27,6 +28,11 @@ Route::get('/reset-password/{token}', [PasswordResetController::class, 'showRese
 Route::post('/reset-password', [PasswordResetController::class, 'reset'])->middleware('throttle:10,1')->name('password.update');
 Route::get('/sign-up', [BrowserAuthController::class, 'showSignup'])->name('signup');
 Route::post('/sign-out', [BrowserAuthController::class, 'logout'])->middleware('auth')->name('logout');
+Route::middleware('auth')->prefix('notifications')->name('notifications.')->group(function () {
+    Route::get('/', [NotificationController::class, 'index'])->name('index');
+    Route::post('/read-all', [NotificationController::class, 'readAll'])->name('read-all');
+    Route::post('/{notification}/open', [NotificationController::class, 'open'])->whereUuid('notification')->name('open');
+});
 Route::get('/onboarding/username', [BrowserAuthController::class, 'showOnboarding']);
 
 Route::post('/register', [SignupController::class, 'register']);
@@ -67,6 +73,7 @@ Route::get('/media/battle-assets/{asset}/download', [BattleAssetController::clas
 
 Route::middleware(['auth', EnsureGuitarist::class])->group(function () {
     Route::post('/battles/{battle}/assets', [BattleAssetController::class, 'store'])->name('battle-assets.store');
+    Route::delete('/media/battle-assets/{asset}', [BattleAssetController::class, 'destroy'])->name('battle-assets.destroy');
     Route::post('/guitarists/{guitarist:username}/invite', [InvitationController::class, 'inviteProfile'])->name('guitarists.invite');
     Route::post('/invitations', [InvitationController::class, 'store'])->name('invitations.store');
     Route::post('/battles', [BattleController::class, 'store']);

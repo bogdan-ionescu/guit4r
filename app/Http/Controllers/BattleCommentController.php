@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Mail\BattleCommentMail;
 use App\Models\Battle;
+use App\Notifications\PlayerActivity;
 use App\Services\MailDelivery;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -26,6 +27,11 @@ class BattleCommentController extends Controller
 
         foreach ([$battle->challenger, $battle->challenged] as $player) {
             if (! $player->trashed() && ! $player->is($author)) {
+                $player->notify(new PlayerActivity(
+                    'New battle comment',
+                    "@{$author->username} commented on your battle.",
+                    route('battles.show', $battle, absolute: false).'#comments-title',
+                ));
                 $mail->send($player->email, new BattleCommentMail($author->username, $battle->shareUrl().'#comments-title'));
             }
         }
