@@ -98,7 +98,7 @@
             @forelse ($battles as $battle)
                 @php
                     $state = $battle->statusAt($time);
-                    $voteCount = $state === \App\Models\Battle::CONCLUDED ? $battle->ballots_count : null;
+                    $voteCount = in_array($state, [\App\Models\Battle::VOTING, \App\Models\Battle::CONCLUDED], true) ? $battle->ballots_count : null;
                 @endphp
                 <li>
                     <a class="panel battle-list-item" href="{{ route('battles.show', $battle) }}"

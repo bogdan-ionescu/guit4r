@@ -490,7 +490,7 @@ class GuitarBattleTest extends TestCase
         $this->assertStringContainsString('@'.$longHandle->username, $featured->item(0)->textContent);
         $this->assertSame('4/4 takes · 0 comments · 1 vote', $xpath->evaluate("normalize-space(//*[@id='battle-{$concluded}-stats'])"));
         $this->assertSame('0/4 takes · 0 comments · — votes', $xpath->evaluate("normalize-space(//*[@id='battle-{$inProgress}-stats'])"));
-        $this->assertSame('4/4 takes · 1 comment · — votes', $xpath->evaluate("normalize-space(//*[@id='battle-{$voting}-stats'])"));
+        $this->assertSame('4/4 takes · 1 comment · 1 vote', $xpath->evaluate("normalize-space(//*[@id='battle-{$voting}-stats'])"));
 
         $homepage->assertSeeText('Create your profile')->assertSeeText('Listen to the battle');
         $this->get('/battles?status=in_progress', ['Accept' => 'text/html'])

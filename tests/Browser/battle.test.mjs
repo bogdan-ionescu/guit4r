@@ -217,7 +217,7 @@ test('a challenge becomes a public, playable and scored battle', { timeout: 90_0
             const votingRow = rows.filter({ has: page.getByRole('link', { name: matchup, exact: true }) });
             assert.ok(await votingRow.getByText('4/4 takes', { exact: true }).isVisible());
             assert.ok(await votingRow.getByText('1 comment', { exact: true }).isVisible());
-            assert.ok(await votingRow.getByText('— votes', { exact: true }).isVisible());
+            assert.ok(await votingRow.getByText('0 votes', { exact: true }).isVisible());
 
             for (const row of await rows.all()) {
                 const bounds = await row.boundingBox();
