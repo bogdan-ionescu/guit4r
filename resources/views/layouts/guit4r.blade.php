@@ -29,7 +29,9 @@
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="site-header">
         <nav class="shell nav" aria-label="Main">
-            <a class="wordmark" href="{{ route('battles.index') }}" aria-label="GUIT4R battles">GUIT<span class="wordmark-four">4</span>R<span class="brand-dot">.</span></a>
+            <a class="wordmark" href="{{ route('battles.index') }}" aria-label="GUIT4R battles">
+                <img src="{{ asset('guit4r-wordmark.png') }}" width="2306" height="700" alt="">
+            </a>
             <a class="nav-link battles-nav-link" href="{{ route('battles.index') }}" @if(request()->routeIs('battles.index')) aria-current="page" @endif>Battles</a>
             <a class="nav-link members-nav-link" href="{{ route('guitarists.index', absolute: false) }}" @if(request()->routeIs('guitarists.index')) aria-current="page" @endif>Members</a>
             @if (auth()->user()?->isActiveGuitarist())

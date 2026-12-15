@@ -32,10 +32,8 @@ body {
 .site-header { border-bottom: 1px solid var(--border); background: #17171e; }
 .nav { min-height: 72px; display: flex; align-items: center; gap: 24px; }
 .account { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px; margin-inline-start: auto; }
-.wordmark { color: var(--ink); font-size: 1.55rem; font-weight: 900; letter-spacing: -.035em; font-kerning: normal; white-space: nowrap; text-decoration: none; }
-.wordmark span { color: var(--accent); }
-.wordmark-four { margin-inline-end: .02em; }
-.wordmark .brand-dot { margin-inline-start: 2px; }
+.wordmark { display: block; flex: none; width: clamp(82px, 12vw, 98px); }
+.wordmark img { display: block; width: 100%; height: auto; }
 .nav-link, .back-link { color: var(--muted); font-weight: 600; text-decoration: none; }
 .nav-link:hover, .nav-link[aria-current], .back-link:hover { color: var(--ink); }
 @media (max-width: 640px) {

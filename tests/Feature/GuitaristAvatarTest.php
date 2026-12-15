@@ -111,7 +111,7 @@ class GuitaristAvatarTest extends TestCase
 
     private function assertInitials(TestResponse $profile, string $initials): void
     {
-        $profile->assertOk()->assertDontSee('<img', false);
+        $profile->assertOk()->assertDontSee('data-avatar-image', false);
         $this->assertMatchesRegularExpression('/<span[^>]*>\s*'.preg_quote($initials, '/').'\s*<\/span>/', $profile->getContent());
     }
 }
