@@ -565,13 +565,11 @@ input[type=file]::file-selector-button { margin-inline-end: 8px; border: 0; bord
 .form-link { margin-block: 17px 12px; color: var(--muted); }
 .google-link { width: 100%; margin-top: 5px; }
 .challenge-panel > a { margin-top: 12px; }
-.profile-identity { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 18px; }
-.profile-actions { align-items: flex-start; margin-inline-start: auto; }
+.profile-actions { align-items: flex-start; margin-top: 20px; }
 .profile-actions:empty { display: none; }
 .profile-actions .form-errors { max-width: 24ch; margin-top: 8px; }
-.section-header .profile-membership { max-width: 65ch; }
+.profile-membership { max-width: 65ch; margin-top: 14px; color: var(--muted); }
 .profile-membership strong { color: var(--ink); }
-.profile-heading { display: flex; min-width: 0; align-items: center; gap: 14px; }
 .profile-name { min-width: 0; overflow-wrap: anywhere; }
 .profile-challenge-status {
     display: inline-block;
@@ -582,16 +580,45 @@ input[type=file]::file-selector-button { margin-inline-end: 8px; border: 0; bord
     color: var(--muted);
     font-size: .82rem;
 }
-.profile-heading .battle-avatar { --avatar-size: clamp(54px, 8vw, 80px); flex: none; font-size: 1.2rem; }
-.page:has(> .public-profile-header) { padding-block-start: clamp(24px, 4vw, 38px); }
-.public-profile-header .profile-heading h1 {
-    font-size: clamp(2rem, 5vw, 3.8rem);
+.page:has(> .public-profile-header) { padding-block: clamp(34px, 5vw, 68px) 80px; }
+.public-profile-header { margin-bottom: 30px; padding-bottom: clamp(26px, 4vw, 42px); border-bottom: 1px solid var(--border); }
+.profile-hero {
+    display: grid;
+    grid-template-columns: minmax(190px, 220px) minmax(0, 1fr) minmax(340px, 1.2fr);
+    align-items: center;
+    gap: clamp(14px, 1.5vw, 22px);
+}
+.profile-portrait { position: relative; display: grid; place-items: center; min-width: 0; }
+.profile-portrait::before {
+    position: absolute;
+    z-index: 0;
+    width: 120%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(ellipse, color-mix(in srgb, var(--violet) 16%, transparent), transparent 68%);
+    content: "";
+}
+.profile-portrait .battle-avatar {
+    --avatar-size: clamp(150px, 17vw, 220px);
+    z-index: 1;
+    border: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
+    box-shadow: 0 0 42px color-mix(in srgb, var(--violet) 12%, transparent);
+    font-size: clamp(2.5rem, 5vw, 4rem);
+}
+.profile-summary { min-width: 0; }
+.public-profile-header .profile-name h1 {
+    font-size: clamp(2rem, 3.6vw, 3.5rem);
     line-height: 1.04;
     letter-spacing: -.05em;
     text-box: trim-both cap alphabetic;
     transform: translateY(-.025em);
 }
-.public-profile-header .profile-heading .battle-avatar { --avatar-size: clamp(56px, 8vw, 76px); }
+.profile-public-details { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin-top: 14px; overflow-wrap: anywhere; color: var(--muted); }
+.profile-location, .profile-external-link { display: inline-flex; align-items: center; gap: 8px; }
+.profile-location svg { display: block; flex: none; width: 18px; height: 18px; color: var(--accent); }
+.profile-external-link { font-weight: 650; text-decoration: none; }
+.profile-bio { margin-top: 16px; max-width: 65ch; color: var(--muted); font-size: 1rem; line-height: 1.5; }
+.profile-footnote { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; margin-top: 16px; color: var(--muted); font-size: .9rem; }
 .public-profile-header .profile-attribution {
     display: flex;
     flex-wrap: wrap;
@@ -605,9 +632,10 @@ input[type=file]::file-selector-button { margin-inline-end: 8px; border: 0; bord
 .public-profile-header .profile-attribution p { margin: 0; }
 .public-profile-header .profile-attribution summary { width: fit-content; cursor: pointer; }
 .public-profile-header .profile-attribution .profile-list { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 4px; }
-.profile-public-details { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 12px; overflow-wrap: anywhere; }
+.profile-link-panel { display: grid; gap: 18px; align-content: center; min-height: 210px; padding: clamp(22px, 3vw, 40px); text-align: center; }
+.profile-eyebrow { color: var(--muted); font-size: .76rem; font-weight: 750; letter-spacing: .34em; }
+.profile-link-panel a { padding-top: 18px; border-top: 1px solid var(--border); font-size: clamp(1rem, 1.5vw, 1.25rem); font-weight: 700; text-decoration: none; overflow-wrap: anywhere; }
 .profile-copy { white-space: pre-wrap; overflow-wrap: anywhere; }
-.section-header .profile-bio { max-width: 65ch; }
 .profile-management { max-width: 760px; margin-inline: auto; }
 .profile-photo-panel form + form { margin-top: 12px; }
 .profile-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
@@ -629,33 +657,60 @@ input[type=file]::file-selector-button { margin-inline-end: 8px; border: 0; bord
 }
 .member-challenge-status { color: var(--muted); font-size: .75rem; }
 .profile-battle-list { gap: 12px; }
+.profile-battles-section > h2 { display: flex; align-items: baseline; gap: 12px; margin-inline: 8px; font-size: clamp(1.5rem, 2.4vw, 2rem); }
+.profile-battles-section > h2 span { color: var(--muted); font-size: .82em; font-weight: 500; }
 .profile-battle-link {
-    display: block;
-    padding: 12px clamp(10px, 2vw, 22px) 18px;
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 16px;
+    height: 96px;
+    padding: 12px clamp(16px, 2.2vw, 28px);
     border: 1px solid var(--border);
-    border-radius: 12px;
-    background: var(--inset);
+    border-radius: 18px;
+    background: linear-gradient(110deg, color-mix(in srgb, var(--panel) 95%, var(--accent)), var(--panel) 44%, color-mix(in srgb, var(--panel) 94%, var(--violet)));
     color: var(--ink);
     text-decoration: none;
 }
 .profile-battle-link:hover { border-color: var(--accent); text-decoration: none; }
 .profile-battle-meta { display: flex; align-items: center; gap: 8px; }
-.profile-battle-arrow { margin-inline-start: auto; color: var(--muted); }
-.profile-battle-link:hover .profile-battle-arrow { color: var(--accent); }
+.profile-battle-action { justify-self: end; color: var(--ink); font-weight: 700; white-space: nowrap; }
+.profile-battle-action span { margin-left: 8px; color: var(--muted); font-size: 1.25em; }
+.profile-battle-link:hover .profile-battle-action span { color: var(--accent); }
 .profile-battle-matchup {
+    position: absolute;
+    top: 50%;
+    left: 50%;
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-    gap: clamp(6px, 2vw, 24px);
-    align-items: start;
-    max-width: 36rem;
-    margin: 8px auto 0;
-    text-align: center;
+    align-items: center;
+    gap: clamp(10px, 1.8vw, 24px);
+    width: min(56rem, calc(100% - 380px));
+    min-width: 0;
+    transform: translate(-50%, -50%);
 }
-.profile-battle-player { display: grid; justify-items: center; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
-.profile-battle-player .battle-avatar { --avatar-size: clamp(38px, 6vw, 52px); background: var(--panel); border: 1px solid var(--border); }
-.profile-battle-versus { align-self: start; padding-block-start: 10px; color: var(--accent); font-size: 1.15rem; font-weight: 850; }
-.profile-battle-score { display: flex; align-items: baseline; justify-content: center; flex-wrap: wrap; gap: 4px 6px; color: var(--muted); font-size: .85rem; }
-.profile-battle-score > strong { color: var(--ink); font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+.profile-battle-player { display: grid; grid-template-columns: minmax(0, auto) auto; grid-template-areas: "avatar details"; align-items: center; gap: 12px; min-width: 0; overflow-wrap: anywhere; }
+.profile-battle-player:first-child { grid-template-areas: "details avatar"; justify-self: end; text-align: right; }
+.profile-battle-player:last-child { justify-self: start; text-align: left; }
+.profile-battle-avatar-wrap { position: relative; display: grid; place-items: center; align-self: center; grid-area: avatar; margin: 0; }
+.profile-battle-player .battle-avatar { --avatar-size: clamp(40px, 5vw, 58px); display: grid; flex: none; background: var(--panel); border: 1px solid var(--border); }
+.profile-battle-winner {
+    position: absolute;
+    inset: auto 50% -7px auto;
+    transform: translateX(50%);
+    padding: 2px 7px;
+    border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+    border-radius: 999px;
+    color: #172109;
+    background: var(--accent);
+    font-size: .64rem;
+    font-weight: 800;
+    line-height: 1.3;
+    white-space: nowrap;
+}
+.profile-battle-versus { color: var(--accent); font-size: 1.25rem; font-weight: 850; }
+.profile-battle-player-details { grid-area: details; display: grid; justify-items: center; gap: 5px; min-width: 0; text-align: center; }
 .profile-recording { min-width: 0; overflow-wrap: anywhere; padding-top: 12px; border-top: 1px solid var(--border); }
 .battle-action-panel { background: var(--accent); color: #182108; }
 .battle-action-panel :is(.hint, .muted, .ballot-disclosure, .confirmation) { color: #35451b; }
@@ -684,6 +739,14 @@ input[type=file]::file-selector-button { margin-inline-end: 8px; border: 0; bord
 @media (max-width: 740px) {
     .shell { width: calc(100% - 32px); }
     .page { padding-block: 29px 48px; }
+    .page:has(> .public-profile-header) { width: calc(100% - 32px); padding-block-start: 28px; }
+    .profile-hero { grid-template-columns: minmax(150px, .7fr) minmax(0, 1.3fr); gap: 22px; }
+    .profile-portrait .battle-avatar { --avatar-size: clamp(150px, 17vw, 220px); }
+    .profile-link-panel { grid-column: 1 / -1; min-height: 0; }
+    .profile-battle-link { grid-template-columns: minmax(0, 1fr) auto; gap: 12px; }
+    .profile-battle-matchup { grid-column: 1 / -1; grid-row: 2; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+    .profile-battle-player { gap: 8px; }
+    .profile-battle-action { font-size: .9rem; }
     .battle-grid, .profile-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; gap: 14px; }
     .recording-header { grid-template-columns: minmax(0, 1fr); }
     .battle-list-item { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 8px; }
@@ -701,7 +764,31 @@ input[type=file]::file-selector-button { margin-inline-end: 8px; border: 0; bord
 }
 
 
+@media (max-width: 900px) {
+    .profile-battle-link { height: auto; grid-template-columns: minmax(0, 1fr) auto; }
+    .profile-battle-matchup {
+        position: static;
+        grid-column: 1 / -1;
+        grid-row: 2;
+        width: 100%;
+        transform: none;
+    }
+}
+
+
 @media (max-width: 640px) {
+    .profile-hero { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+    .profile-portrait .battle-avatar { --avatar-size: clamp(176px, 58vw, 250px); }
+    .profile-summary { text-align: center; }
+    .profile-public-details, .profile-footnote, .profile-actions { justify-content: center; }
+    .profile-actions { margin-top: 16px; }
+    .profile-link-panel { grid-column: auto; }
+    .profile-battle-link { grid-template-columns: minmax(0, 1fr) auto; padding: 14px; }
+    .profile-battle-matchup { gap: 8px; }
+    .profile-battle-player { gap: 6px; }
+    .profile-battle-player:first-child, .profile-battle-player:last-child { text-align: center; }
+    .profile-battle-player .guitarist-handle { font-size: .86rem; }
+    .profile-battle-action { font-size: .8rem; }
     .battles-nav-link { display: none; }
     .battle-directory-header { gap: 8px 12px; }
     .battle-directory-header-filtered { display: flex; }

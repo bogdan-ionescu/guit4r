@@ -3,66 +3,85 @@
 @section('title', '@'.$profile['username'])
 
 @section('content')
-    <header class="section-header directory-header public-profile-header">
-        <div class="profile-identity">
-            <div class="profile-heading">
-                <x-player-avatar :guitarist="$guitarist" />
+    <header class="public-profile-header">
+        <div class="profile-hero">
+            <div class="profile-portrait"><x-player-avatar :guitarist="$guitarist" /></div>
+            <div class="profile-summary">
                 <div class="profile-name">
                     <h1>{{ '@'.$profile['username'] }}</h1>
                     @if (! $guitarist->accepts_challenges)
                         <span class="profile-challenge-status">Not accepting challenges</span>
                     @endif
                 </div>
-            </div>
-            @can('manage', $guitarist)
-                <a class="button button-secondary" href="{{ route('guitarists.manage', $guitarist->username) }}">Manage profile</a>
-            @else
-                <div class="button-row profile-actions">
-                    @if (auth()->user()?->isActiveGuitarist() && $guitarist->membership_pending)
-                        <form method="post" action="{{ route('guitarists.invite', $guitarist->username) }}" data-submit="reload">
-                            @csrf
-                            <button class="button button-primary" type="submit">Invite</button>
-                            <div class="form-errors" data-errors role="alert" tabindex="-1" hidden></div>
-                        </form>
-                    @endif
-                    @if ($guitarist->accepts_challenges && auth()->user()?->isActiveGuitarist())
-                        <a @class(['button', 'button-secondary' => $guitarist->membership_pending, 'button-primary' => ! $guitarist->membership_pending])
-                            href="{{ route('battles.index', ['opponent' => $guitarist->username], absolute: false) }}">Challenge</a>
-                    @endif
-                </div>
-            @endcan
-        </div>
-        @if ($guitarist->membership_pending)
-            @can('manage', $guitarist)
-                <p class="profile-membership"><strong>Membership pending.</strong> Share your profile link with a GUIT4R member. Once they invite or challenge you, you can start challenges and vote on battles.</p>
-            @else
-                <p class="profile-membership">
-                    <strong>Membership pending.</strong>
-                    @if (auth()->user()?->isActiveGuitarist())
-                        {{ $guitarist->accepts_challenges ? 'Invite or challenge this guitarist to activate their membership.' : 'Invite this guitarist to activate their membership.' }}
+                @if (filled($profile['location']) || filled($profile['external_url']))
+                    <div class="profile-public-details">
+                        @if (filled($profile['location']))
+                            <span class="profile-location">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" />
+                                    <circle cx="12" cy="10" r="2.5" />
+                                </svg>
+                                {{ $profile['location'] }}
+                            </span>
+                        @endif
+                        @if (filled($profile['external_url']))
+                            <a class="profile-external-link" href="{{ $profile['external_url'] }}" target="_blank" rel="noopener noreferrer">
+                                {{ parse_url($profile['external_url'], PHP_URL_HOST) ?: $profile['external_url'] }} <span aria-hidden="true">↗</span>
+                            </a>
+                        @endif
+                    </div>
+                @endif
+                @if (filled($profile['bio']))
+                    <p class="profile-copy profile-bio">{{ $profile['bio'] }}</p>
+                @endif
+                @if ($guitarist->membership_pending)
+                    @can('manage', $guitarist)
+                        <p class="profile-membership"><strong>Membership pending.</strong> Share your profile link with a GUIT4R member. Once they invite or challenge you, you can start challenges and vote on battles.</p>
                     @else
-                        This guitarist is waiting for an invitation.
-                    @endif
-                </p>
-            @endcan
-        @endif
-        <div class="profile-public-details">
-            @if (filled($profile['location']))
-                <span class="muted">{{ $profile['location'] }}</span>
-            @endif
+                        <p class="profile-membership">
+                            <strong>Membership pending.</strong>
+                            @if (auth()->user()?->isActiveGuitarist())
+                                {{ $guitarist->accepts_challenges ? 'Invite or challenge this guitarist to activate their membership.' : 'Invite this guitarist to activate their membership.' }}
+                            @else
+                                This guitarist is waiting for an invitation.
+                            @endif
+                        </p>
+                    @endcan
+                @endif
+                <div class="profile-footnote">
+                    @include('guitarists.partials.attribution', ['compact' => true])
+                    <span>{{ number_format($profile['visit_count']) }} profile {{ Str::plural('view', $profile['visit_count']) }}</span>
+                </div>
+                @can('manage', $guitarist)
+                    <a class="button button-secondary profile-primary-action" href="{{ route('guitarists.manage', $guitarist->username) }}">Manage profile</a>
+                @else
+                    <div class="button-row profile-actions">
+                        @if (auth()->user()?->isActiveGuitarist() && $guitarist->membership_pending)
+                            <form method="post" action="{{ route('guitarists.invite', $guitarist->username) }}" data-submit="reload">
+                                @csrf
+                                <button class="button button-secondary" type="submit">Invite</button>
+                                <div class="form-errors" data-errors role="alert" tabindex="-1" hidden></div>
+                            </form>
+                        @endif
+                        @if ($guitarist->accepts_challenges && auth()->user()?->isActiveGuitarist())
+                            <a class="button button-primary" href="{{ route('battles.index', ['opponent' => $guitarist->username], absolute: false) }}">Challenge</a>
+                        @endif
+                    </div>
+                @endcan
+            </div>
             @if (filled($profile['external_url']))
-                <a href="{{ $profile['external_url'] }}">{{ $profile['external_url'] }}</a>
+                <aside class="profile-link-panel panel" aria-label="External profile link">
+                    <span class="profile-eyebrow">ONLINE</span>
+                    <a href="{{ $profile['external_url'] }}" target="_blank" rel="noopener noreferrer">
+                        {{ parse_url($profile['external_url'], PHP_URL_HOST) ?: $profile['external_url'] }} <span aria-hidden="true">↗</span>
+                    </a>
+                </aside>
             @endif
-            <span class="muted">{{ number_format($profile['visit_count']) }} profile {{ Str::plural('view', $profile['visit_count']) }}</span>
         </div>
-        @if (filled($profile['bio']))
-            <p class="profile-copy profile-bio">{{ $profile['bio'] }}</p>
-        @endif
-        @include('guitarists.partials.attribution', ['compact' => true])
     </header>
     <div class="stack">
-        <section class="panel" aria-labelledby="profile-battles-title">
-            <h2 id="profile-battles-title">Battles</h2>
+        <section class="profile-battles-section" aria-labelledby="profile-battles-title">
+            <h2 id="profile-battles-title">Battles <span>{{ $profile['battles']->count() }}</span></h2>
             <ul class="profile-list profile-battle-list">
                 @forelse ($profile['battles'] as $battle)
                     @php
@@ -77,7 +96,6 @@
                             @if (in_array($result['outcome'] ?? null, ['draw', 'no_votes'], true))
                                 <span class="muted hint">{{ $result['outcome'] === 'draw' ? 'Draw' : 'No votes' }}</span>
                             @endif
-                            <span class="profile-battle-arrow" aria-hidden="true">→</span>
                         </span>
                         <span class="profile-battle-matchup">
                             @foreach ($battle['players'] as $player)
@@ -85,19 +103,19 @@
                                     <span class="profile-battle-versus">VS</span>
                                 @endunless
                                 <span class="profile-battle-player">
-                                    <x-player-avatar :guitarist="$player" />
-                                    <strong><x-guitarist-handle :username="$player->username" /></strong>
-                                    @if ($result && $result['outcome'] !== 'no_votes')
-                                        <span class="profile-battle-score">
-                                            <strong>{{ $result['totals'][$player->id] }}</strong> pts
-                                            @if ($result['winner_id'] === $player->id)
-                                                <span class="winner-mark">Winner</span>
-                                            @endif
-                                        </span>
-                                    @endif
+                                    <span class="profile-battle-avatar-wrap">
+                                        <x-player-avatar :guitarist="$player" />
+                                        @if ($result && $result['winner_id'] === $player->id)
+                                            <span class="profile-battle-winner">Winner</span>
+                                        @endif
+                                    </span>
+                                    <span class="profile-battle-player-details">
+                                        <strong><x-guitarist-handle :username="$player->username" /></strong>
+                                    </span>
                                 </span>
                             @endforeach
                         </span>
+                        <span class="profile-battle-action">View battle <span aria-hidden="true">→</span></span>
                     </li>
                 @empty
                     <li class="empty">No accepted battles yet.</li>
