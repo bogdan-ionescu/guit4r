@@ -3,11 +3,10 @@
 
     <ul class="profile-list">
         @forelse ($profile['recordings'] as $recording)
-            <li class="profile-recording">
+            <li class="profile-recording" id="recording-{{ $recording['id'] }}">
                 <div class="recording-header">
-                    <div>
+                    <div class="recording-heading">
                         <h3>{{ $recording['title'] }}</h3>
-                        <span class="hint">{{ number_format($recording['play_count']) }} {{ Str::plural('play', $recording['play_count']) }}</span>
                     </div>
                     <div class="recording-controls">
                         <audio controls preload="{{ $loop->first ? 'metadata' : 'none' }}"
@@ -32,6 +31,26 @@
                         @endforeach
                     </dl>
                 @endif
+                <div class="recording-actions" aria-label="Recording activity">
+                    <span class="recording-action-item">{{ number_format($recording['play_count']) }} {{ Str::plural('play', $recording['play_count']) }}</span>
+                    @if (auth()->user()?->isActiveGuitarist() && auth()->id() !== $guitarist->id)
+                        <form class="recording-like-action" method="post" action="{{ $recording['like_url'] }}" data-submit="reload">
+                            @csrf
+                            @if ($recording['liked_by_viewer']) @method('DELETE') @endif
+                            <button class="recording-action-item recording-like" type="submit"
+                                aria-label="{{ $recording['liked_by_viewer'] ? 'Unlike' : 'Like' }} recording, {{ $recording['like_count'] }} {{ Str::plural('like', $recording['like_count']) }}"
+                                aria-pressed="{{ $recording['liked_by_viewer'] ? 'true' : 'false' }}">
+                                <x-rock-on-icon :count="$recording['like_count']" />
+                                <span>{{ number_format($recording['like_count']) }}</span>
+                            </button>
+                        </form>
+                    @else
+                        <span class="recording-action-item" aria-label="{{ $recording['like_count'] }} {{ Str::plural('like', $recording['like_count']) }}">
+                            <x-rock-on-icon :count="$recording['like_count']" />
+                            {{ number_format($recording['like_count']) }}
+                        </span>
+                    @endif
+                </div>
                 @if ($managing ?? false)
                     <details class="recording-manage">
                         <summary class="button button-secondary">Edit recording</summary>

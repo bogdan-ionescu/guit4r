@@ -70,7 +70,7 @@
             </div>
             <ol class="comments">
                 @forelse ($comments as $comment)
-                    <li>
+                    <li id="comment-{{ $comment->id }}">
                         @php($postedAt = $comment->created_at->utc())
                         <span class="comment-avatar" aria-hidden="true"><x-player-avatar :guitarist="$comment->author" /></span>
                         <div class="comment-content">
@@ -79,6 +79,25 @@
                                 <time datetime="{{ $postedAt->toIso8601String() }}">{{ $postedAt->format('M j, Y · H:i') }} UTC</time>
                             </div>
                             <p>{{ $comment->body }}</p>
+                            <div class="comment-actions" aria-label="Comment activity">
+                                @if (auth()->user()?->isActiveGuitarist() && ! auth()->user()->is($comment->author))
+                                    <form class="comment-like-action" method="post" action="{{ route('comments.likes.store', $comment, absolute: false) }}" data-submit="reload">
+                                        @csrf
+                                        @if ($comment->liked_by_viewer) @method('DELETE') @endif
+                                        <button class="comment-action-button comment-like" type="submit"
+                                            aria-label="{{ $comment->liked_by_viewer ? 'Unlike' : 'Like' }} comment, {{ $comment->likes_count }} {{ Str::plural('like', $comment->likes_count) }}"
+                                            aria-pressed="{{ $comment->liked_by_viewer ? 'true' : 'false' }}">
+                                            <x-rock-on-icon :count="$comment->likes_count" />
+                                            <span>{{ number_format($comment->likes_count) }}</span>
+                                        </button>
+                                    </form>
+                                @else
+                                    <span class="comment-action-count" aria-label="{{ $comment->likes_count }} {{ Str::plural('like', $comment->likes_count) }}">
+                                        <x-rock-on-icon :count="$comment->likes_count" />
+                                        {{ number_format($comment->likes_count) }}
+                                    </span>
+                                @endif
+                            </div>
                         </div>
                     </li>
                 @empty

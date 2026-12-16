@@ -12,11 +12,14 @@ use PostHog\Laravel\Facades\PostHog;
 
 class BattleCommentController extends Controller
 {
-    public function index(Battle $battle): JsonResponse
+    public function index(Request $request, Battle $battle): JsonResponse
     {
-        $comments = $battle->comments()->with('author')->orderBy('id')->get();
+        $comments = $battle->comments()->with('author')->withCount('likes')->orderBy('id');
+        if ($viewerId = $request->user()?->id) {
+            $comments->withExists(['likes as liked_by_viewer' => fn ($query) => $query->where('user_id', $viewerId)]);
+        }
 
-        return response()->json(['data' => $comments->map->publicData()]);
+        return response()->json(['data' => $comments->get()->map->publicData()]);
     }
 
     public function store(Request $request, Battle $battle, MailDelivery $mail): JsonResponse

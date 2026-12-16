@@ -25,7 +25,7 @@ document.addEventListener('submit', async (event) => {
         body = JSON.stringify({ skills });
     }
 
-    errorBox.hidden = true;
+    if (errorBox) errorBox.hidden = true;
     form.querySelectorAll('[aria-invalid]').forEach((input) => input.removeAttribute('aria-invalid'));
     buttons.forEach((button) => button.disabled = true);
 
@@ -40,7 +40,7 @@ document.addEventListener('submit', async (event) => {
             for (const name of Object.keys(errors)) {
                 form.elements.namedItem(name)?.setAttribute('aria-invalid', 'true');
             }
-            showErrors(errorBox, messages.length ? messages : [payload.message ?? fallback]);
+            showErrors(errorBox, messages.length ? messages : [payload.message ?? fallback], form);
             return;
         }
 
@@ -59,7 +59,7 @@ document.addEventListener('submit', async (event) => {
             window.location.reload();
         }
     } catch {
-        showErrors(errorBox, ['The request could not be completed. Try again.']);
+        showErrors(errorBox, ['The request could not be completed. Try again.'], form);
     } finally {
         buttons.forEach((button) => button.disabled = false);
     }
@@ -94,7 +94,14 @@ function setShareStatus(share, message) {
     status.hidden = false;
 }
 
-function showErrors(box, messages) {
+function showErrors(box, messages, form = null) {
+    if (!box) {
+        box = document.createElement('div');
+        box.className = 'form-errors';
+        box.setAttribute('role', 'alert');
+        box.tabIndex = -1;
+        form?.prepend(box);
+    }
     const list = document.createElement('ul');
     for (const message of messages) {
         const item = document.createElement('li');

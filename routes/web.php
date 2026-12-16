@@ -8,6 +8,7 @@ use App\Http\Controllers\BattleController;
 use App\Http\Controllers\BattleSubmissionController;
 use App\Http\Controllers\BrowserAuthController;
 use App\Http\Controllers\InvitationController;
+use App\Http\Controllers\LikeController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\ProfileController;
@@ -79,6 +80,10 @@ Route::get('/media/battle-assets/{asset}', [BattleAssetController::class, 'play'
 Route::get('/media/battle-assets/{asset}/download', [BattleAssetController::class, 'download'])->name('battle-assets.download');
 
 Route::middleware(['auth', EnsureGuitarist::class])->group(function () {
+    Route::post('/comments/{comment}/likes', [LikeController::class, 'storeComment'])->whereNumber('comment')->name('comments.likes.store');
+    Route::delete('/comments/{comment}/likes', [LikeController::class, 'destroyComment'])->whereNumber('comment')->name('comments.likes.destroy');
+    Route::post('/recordings/{recording}/likes', [LikeController::class, 'storeRecording'])->name('recordings.likes.store');
+    Route::delete('/recordings/{recording}/likes', [LikeController::class, 'destroyRecording'])->name('recordings.likes.destroy');
     Route::post('/battles/{battle}/assets', [BattleAssetController::class, 'store'])->name('battle-assets.store');
     Route::delete('/media/battle-assets/{asset}', [BattleAssetController::class, 'destroy'])->name('battle-assets.destroy');
     Route::post('/guitarists/{guitarist:username}/invite', [InvitationController::class, 'inviteProfile'])->name('guitarists.invite');

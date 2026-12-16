@@ -170,7 +170,11 @@ class BattleController extends Controller
                 'data' => $data,
                 'assets' => $battle->assets()->orderBy('id')->get()->map->publicData(),
                 'isBattlePlayer' => $viewer && $battle->hasParticipant($viewer->id),
-                'comments' => $battle->comments()->with('author')->orderBy('id')->get(),
+                'comments' => $battle->comments()->with('author')->withCount('likes')
+                    ->when($viewer, fn ($query) => $query->withExists([
+                        'likes as liked_by_viewer' => fn ($likes) => $likes->where('user_id', $viewer->id),
+                    ]))
+                    ->orderBy('id')->get(),
                 'names' => [
                     $battle->challenger_id => '@'.$battle->challenger->username,
                     $battle->challenged_id => '@'.$battle->challenged->username,

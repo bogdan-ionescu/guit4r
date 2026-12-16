@@ -166,7 +166,13 @@ class ProfileController extends Controller
 
     private function recordings(User $guitarist, ?AudioStorage $audio): Collection
     {
-        return $guitarist->recordings()->latest('id')->get()->map(fn (Recording $recording) => $recording->publicData()
+        $recordings = $guitarist->recordings()->withCount('likes');
+        if ($viewerId = Auth::id()) {
+            $recordings->withExists(['likes as liked_by_viewer' => fn (Builder $query) => $query->where('user_id', $viewerId)]);
+        }
+
+        return $recordings->latest('id')->get()->map(fn (Recording $recording) => $recording->publicData()
+            + ['like_url' => route('recordings.likes.store', $recording, absolute: false)]
             + ($audio ? [
                 'play_url' => route('recording-audio.plays', $recording, absolute: false),
                 'wav_url' => $audio->hasOriginalWav($recording->audio_path, $recording->audio_type)
