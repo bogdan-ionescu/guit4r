@@ -56,6 +56,9 @@ class BattleController extends Controller
                 'myBattleTasks' => $request->user()?->isActiveGuitarist()
                     ? $this->myBattleTasks($request->user())
                     : collect(),
+                'myActiveBattleCount' => $request->user()?->isActiveGuitarist()
+                    ? $this->myActiveBattleCount($request->user())
+                    : 0,
                 'featured' => $featured,
                 'battles' => $query->paginate(20)->withQueryString(),
                 'statuses' => Battle::STATUS_LABELS,
@@ -270,5 +273,16 @@ class BattleController extends Controller
             });
 
         return $tasks->sortByDesc(fn (array $task) => $task['battle']->id)->values();
+    }
+
+    private function myActiveBattleCount(User $viewer): int
+    {
+        return Battle::query()
+            ->where(function ($query) {
+                $query->whereIn('status', [Battle::PENDING, Battle::IN_PROGRESS])
+                    ->orWhere(fn ($voting) => $voting->where('status', Battle::VOTING)->where('voting_ends_at', '>', now()));
+            })
+            ->where(fn ($query) => $query->where('challenger_id', $viewer->id)->orWhere('challenged_id', $viewer->id))
+            ->count();
     }
 }

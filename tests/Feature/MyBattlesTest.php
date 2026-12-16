@@ -73,9 +73,36 @@ class MyBattlesTest extends TestCase
 
         $this->actingAs($player)->get('/battles', ['Accept' => 'text/html'])->assertOk()
             ->assertSeeText('My Battles')
-            ->assertSeeText('The stage is clear.')
-            ->assertSeeText('Legends are made one battle at a time. Pick a guitarist and give the community a performance they’ll remember forever.')
+            ->assertSeeText('The crowd is waiting.')
+            ->assertSeeText('The stage is clear. Pick a guitarist and give the community a performance they’ll remember forever.')
             ->assertSeeText('Browse guitarists')
             ->assertSee('href="'.route('guitarists.index').'"', false);
+    }
+
+    public function test_empty_action_state_acknowledges_other_battles_that_are_still_active(): void
+    {
+        $player = User::factory()->create(['username' => 'busy-player']);
+        $firstOpponent = User::factory()->create(['username' => 'first-opponent']);
+        $secondOpponent = User::factory()->create(['username' => 'second-opponent']);
+        $thirdOpponent = User::factory()->create(['username' => 'third-opponent']);
+
+        Battle::issue($player->id, $firstOpponent->id);
+
+        $inProgress = Battle::issue($player->id, $secondOpponent->id);
+        $inProgress->update(['status' => Battle::IN_PROGRESS]);
+        $inProgress->submissions()->create([
+            'guitarist_id' => $player->id,
+            'turn' => 1,
+            'audio_path' => 'battle-submissions/busy-player.wav',
+            'audio_type' => 'audio/wav',
+        ]);
+
+        $voting = Battle::issue($thirdOpponent->id, $player->id);
+        $voting->update(['status' => Battle::VOTING, 'voting_ends_at' => now()->addDay()]);
+
+        $this->actingAs($player)->get('/battles', ['Accept' => 'text/html'])->assertOk()
+            ->assertSeeText('The crowd is waiting.')
+            ->assertSeeText('You have 3 battles in play or awaiting a reply. There’s always room to make history again. Pick a guitarist and give the community a performance they’ll remember forever.')
+            ->assertSeeText('Browse guitarists');
     }
 }

@@ -34,8 +34,12 @@
             @else
                 <div class="my-battles-empty">
                     <div>
-                        <h3>The stage is clear.</h3>
-                        <p>Legends are made one battle at a time. Pick a guitarist and give the community a performance they’ll remember forever.</p>
+                        <h3>The crowd is waiting.</h3>
+                        @if ($myActiveBattleCount > 0)
+                            <p>You have {{ $myActiveBattleCount }} {{ Str::plural('battle', $myActiveBattleCount) }} in play or awaiting a reply. There’s always room to make history again. Pick a guitarist and give the community a performance they’ll remember forever.</p>
+                        @else
+                            <p>The stage is clear. Pick a guitarist and give the community a performance they’ll remember forever.</p>
+                        @endif
                     </div>
                     <a class="button button-primary" href="{{ route('guitarists.index') }}">Browse guitarists</a>
                 </div>
