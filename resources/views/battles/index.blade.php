@@ -7,6 +7,41 @@
         $opponent = request()->query('opponent');
         $challengeOpen = is_string($opponent) && filled($opponent) && auth()->user()?->isActiveGuitarist();
     @endphp
+    @if (auth()->user()?->isActiveGuitarist())
+        <section class="panel my-battles" aria-labelledby="my-battles-title">
+            <header class="my-battles-heading">
+                <h2 id="my-battles-title">My Battles</h2>
+                @if ($myBattleTasks->isNotEmpty())
+                    <span class="notifications-count" aria-label="{{ $myBattleTasks->count() }} actions pending">{{ $myBattleTasks->count() }}</span>
+                @endif
+            </header>
+            @if ($myBattleTasks->isNotEmpty())
+                <ul class="my-battle-task-list">
+                    @foreach ($myBattleTasks as $task)
+                        @php
+                            $myBattle = $task['battle'];
+                            $myBattleStatus = $myBattle->statusAt($time);
+                        @endphp
+                        <li>
+                            <a class="my-battle-task" href="{{ route('battles.show', $myBattle) }}">
+                                <span class="status status-{{ $myBattleStatus }}">{{ $statuses[$myBattleStatus] }}</span>
+                                <span class="my-battle-matchup">{{ '@'.$myBattle->challenger->username }} <span>vs</span> {{ '@'.$myBattle->challenged->username }}</span>
+                                <span class="my-battle-action">{{ $task['action'] }} <span aria-hidden="true">→</span></span>
+                            </a>
+                        </li>
+                    @endforeach
+                </ul>
+            @else
+                <div class="my-battles-empty">
+                    <div>
+                        <h3>The stage is clear.</h3>
+                        <p>Legends are made one battle at a time. Pick a guitarist and give the community a performance they’ll remember forever.</p>
+                    </div>
+                    <a class="button button-primary" href="{{ route('guitarists.index') }}">Browse guitarists</a>
+                </div>
+            @endif
+        </section>
+    @endif
     @if ($featured && ! $challengeOpen)
         @php
             $state = $featured->statusAt($time);

@@ -15,6 +15,7 @@ use App\Services\ProfileActivityNotifications;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -52,6 +53,9 @@ class BattleController extends Controller
             );
 
             return view('battles.index', [
+                'myBattleTasks' => $request->user()?->isActiveGuitarist()
+                    ? $this->myBattleTasks($request->user())
+                    : collect(),
                 'featured' => $featured,
                 'battles' => $query->paginate(20)->withQueryString(),
                 'statuses' => Battle::STATUS_LABELS,
@@ -233,5 +237,38 @@ class BattleController extends Controller
     private function summary(Battle $battle): array
     {
         return ['id' => $battle->id, 'status' => $battle->statusAt(now())];
+    }
+
+    private function myBattleTasks(User $viewer): Collection
+    {
+        $tasks = Battle::query()
+            ->where('status', Battle::PENDING)
+            ->where('challenged_id', $viewer->id)
+            ->with(['challenger', 'challenged'])
+            ->latest('id')
+            ->get()
+            ->map(fn (Battle $battle) => [
+                'battle' => $battle,
+                'action' => 'Accept or decline challenge',
+            ]);
+
+        Battle::query()
+            ->where('status', Battle::IN_PROGRESS)
+            ->where(fn ($query) => $query->where('challenger_id', $viewer->id)->orWhere('challenged_id', $viewer->id))
+            ->with(['challenger', 'challenged'])
+            ->withCount('submissions')
+            ->latest('id')
+            ->get()
+            ->each(function (Battle $battle) use ($tasks, $viewer) {
+                $next = $battle->turnDetails($battle->submissions_count + 1);
+                if ($next['guitarist_id'] === $viewer->id) {
+                    $tasks->push([
+                        'battle' => $battle,
+                        'action' => "Upload Round {$next['round']} take",
+                    ]);
+                }
+            });
+
+        return $tasks->sortByDesc(fn (array $task) => $task['battle']->id)->values();
     }
 }

@@ -104,6 +104,20 @@ p { margin: 0; }
 .directory-header { margin-bottom: 26px; }
 .battle-directory-header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-bottom: 14px; }
 .battle-directory-header h1 { margin-inline-end: auto; font-size: clamp(1.65rem, 3.2vw, 2.5rem); letter-spacing: -.04em; }
+.my-battles { display: grid; gap: 12px; margin: clamp(20px, 3vw, 32px) 0 22px; }
+.my-battles-heading { display: flex; align-items: center; gap: 10px; }
+.my-battles-heading h2 { font-size: 1.35rem; letter-spacing: -.025em; }
+.my-battle-task-list { display: grid; gap: 6px; }
+.my-battle-task { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px 16px; min-height: 58px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 10px; color: var(--ink); background: var(--inset); text-decoration: none; }
+.my-battle-task:hover { border-color: var(--accent); }
+.my-battle-matchup { min-width: 0; overflow-wrap: anywhere; font-weight: 700; }
+.my-battle-matchup > span { margin-inline: 5px; color: var(--accent); font-weight: 850; }
+.my-battle-action { color: var(--muted); font-size: .86rem; font-weight: 650; white-space: nowrap; }
+.my-battle-action > span { margin-left: 5px; color: var(--accent); font-size: 1.2em; }
+.my-battles-empty { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin: 0; padding: 18px 20px; border-radius: 12px; background: linear-gradient(105deg, rgb(211 248 121 / .1), rgb(211 248 121 / .025) 55%, transparent); }
+.my-battles-empty h3 { font-size: 1.08rem; }
+.my-battles-empty p { margin-top: 4px; color: var(--muted); font-size: .9rem; }
+.my-battles-empty .button { flex: none; }
 .panel { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 23px; min-width: 0; }
 .challenge-panel { border-top: 2px solid var(--accent); margin-bottom: 26px; }
 .challenge-forms {
@@ -225,6 +239,7 @@ input[type=file]::file-selector-button { margin-inline-end: 8px; border: 0; bord
 .battle-stats { justify-self: end; text-align: right; font-size: .82rem; }
 .battle-stats span { white-space: nowrap; }
 .page:has(> .featured-battle) { padding-block-start: 0; }
+.page:has(> .my-battles) { padding-block-start: 0; }
 .featured-battle {
     --featured-avatar: clamp(80px, 22vw, 210px);
     position: relative;
@@ -778,6 +793,11 @@ button.recording-action-item { cursor: pointer; }
     .battle-list-item { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 8px; }
     .battle-list-item .battle-matchup { grid-column: 1 / -1; grid-row: 1; }
     .battle-list-item .status, .battle-list-item .battle-stats { grid-row: 2; }
+    .my-battle-task { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+    .my-battle-task > .status { grid-column: 1; grid-row: 1; justify-self: start; }
+    .my-battle-matchup { grid-column: 1 / -1; grid-row: 2; }
+    .my-battle-action { grid-column: 2; grid-row: 1; font-size: .78rem; }
+    .my-battles-empty { align-items: flex-start; flex-direction: column; gap: 12px; padding: 14px; }
     .battle-matchup { gap: 5px; }
     .battle-handle { font-size: .86rem; }
     .battle-avatar { --avatar-size: 28px; }
