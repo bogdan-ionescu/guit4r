@@ -33,6 +33,10 @@ class BattleController extends Controller
         $time = now();
         $query = Battle::query();
 
+        if ($html && ! isset($filters['status'])) {
+            $query->where('status', '!=', Battle::PENDING);
+        }
+
         if (isset($filters['status'])) {
             $query->withStatus($filters['status'], $time);
         }

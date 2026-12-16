@@ -18,7 +18,9 @@ use Throwable;
 
 class AudioStorage
 {
-    public const RULES = ['required', 'file', 'mimetypes:audio/*', 'max:20480'];
+    public const MAX_FILE_SIZE_KILOBYTES = 102400;
+
+    public const RULES = ['required', 'file', 'mimetypes:audio/*', 'max:'.self::MAX_FILE_SIZE_KILOBYTES];
 
     private const WAV_TYPES = ['audio/wav', 'audio/x-wav', 'audio/wave', 'audio/vnd.wave'];
 

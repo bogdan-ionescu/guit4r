@@ -10,7 +10,7 @@
     <div class="field">
         <label for="recording-audio">Audio file</label>
         <input id="recording-audio" name="audio" type="file" accept="audio/*,.wav" aria-describedby="recording-audio-help" required>
-        <p id="recording-audio-help" class="muted hint">Choose an audio file up to 20 MB.</p>
+        <p id="recording-audio-help" class="muted hint">Choose an audio file up to 100 MB.</p>
     </div>
 @endif
 <div class="field">

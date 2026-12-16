@@ -592,7 +592,7 @@ input[type=file]::file-selector-button { margin-inline-end: 8px; border: 0; bord
 .profile-portrait::before {
     position: absolute;
     z-index: 0;
-    width: 120%;
+    width: 100%;
     aspect-ratio: 1;
     border-radius: 50%;
     background: radial-gradient(ellipse, color-mix(in srgb, var(--violet) 16%, transparent), transparent 68%);

@@ -47,7 +47,7 @@
             <div class="field">
                 <label for="asset-file">Backing track or reference audio</label>
                 <input id="asset-file" name="audio" type="file" accept="audio/*,.wav" aria-describedby="asset-help" required>
-                <p id="asset-help" class="muted hint">Up to 20 MB.</p>
+                <p id="asset-help" class="muted hint">Up to 100 MB.</p>
             </div>
             <button type="submit" class="button button-secondary">Share audio</button>
         </form>
