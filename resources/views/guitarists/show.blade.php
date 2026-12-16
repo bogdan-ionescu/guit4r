@@ -51,11 +51,28 @@
                 <div class="profile-footnote">
                     @include('guitarists.partials.attribution', ['compact' => true])
                     <span>{{ number_format($profile['visit_count']) }} profile {{ Str::plural('view', $profile['visit_count']) }}</span>
+                    <span class="profile-network-links">
+                        <a href="{{ route('guitarists.followers', $guitarist->username, absolute: false) }}">{{ number_format($profile['follower_count']) }} {{ Str::plural('follower', $profile['follower_count']) }}</a>
+                        <a href="{{ route('guitarists.following', $guitarist->username, absolute: false) }}">{{ number_format($profile['following_count']) }} following</a>
+                    </span>
                 </div>
                 @can('manage', $guitarist)
                     <a class="button button-secondary profile-primary-action" href="{{ route('guitarists.manage', $guitarist->username) }}">Manage profile</a>
                 @else
                     <div class="button-row profile-actions">
+                        @if (auth()->id() !== $guitarist->id)
+                            @if (auth()->user()?->isActiveGuitarist())
+                                <form method="post" action="{{ route($profile['is_following'] ? 'guitarists.unfollow' : 'guitarists.follow', $guitarist->username) }}">
+                                    @csrf
+                                    @if ($profile['is_following']) @method('DELETE') @endif
+                                    <button class="button button-secondary" type="submit">{{ $profile['is_following'] ? 'Following' : 'Follow' }}</button>
+                                </form>
+                            @elseif (auth()->check())
+                                <span class="muted hint">An invitation unlocks following.</span>
+                            @else
+                                <a class="button button-secondary" href="{{ route('login', ['next' => request()->getPathInfo()]) }}">Sign in to follow</a>
+                            @endif
+                        @endif
                         @if (auth()->user()?->isActiveGuitarist() && $guitarist->membership_pending)
                             <form method="post" action="{{ route('guitarists.invite', $guitarist->username) }}" data-submit="reload">
                                 @csrf

@@ -11,6 +11,7 @@ use App\Notifications\PlayerActivity;
 use App\Services\AudioStorage;
 use App\Services\GuitaristInvitations;
 use App\Services\MailDelivery;
+use App\Services\ProfileActivityNotifications;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -67,7 +68,7 @@ class BattleController extends Controller
         return response()->json(['data' => $battles]);
     }
 
-    public function store(Request $request, GuitaristInvitations $invitations, MailDelivery $mail): JsonResponse
+    public function store(Request $request, GuitaristInvitations $invitations, MailDelivery $mail, ProfileActivityNotifications $activity): JsonResponse
     {
         $data = $request->validate([
             'opponent_username' => ['nullable', 'required_without:opponent_email', 'prohibits:opponent_email', 'string'],
@@ -108,6 +109,7 @@ class BattleController extends Controller
 
             return [$battle, $activated];
         });
+        $activity->challengedSomeone($challenger, $challenged, $battle);
         $link = $battle->shareUrl();
         $sent = $mail->send($challenged->email, new BattleChallengeMail($challenger->username, $link, $activated));
         PostHog::capture('battle_challenge_sent', [
@@ -182,17 +184,17 @@ class BattleController extends Controller
         return response()->json(['data' => $data]);
     }
 
-    public function accept(Request $request, Battle $battle): JsonResponse
+    public function accept(Request $request, Battle $battle, ProfileActivityNotifications $activity): JsonResponse
     {
-        return $this->decide($request, $battle, Battle::IN_PROGRESS);
+        return $this->decide($request, $battle, Battle::IN_PROGRESS, $activity);
     }
 
-    public function decline(Request $request, Battle $battle): JsonResponse
+    public function decline(Request $request, Battle $battle, ProfileActivityNotifications $activity): JsonResponse
     {
-        return $this->decide($request, $battle, Battle::DECLINED);
+        return $this->decide($request, $battle, Battle::DECLINED, $activity);
     }
 
-    private function decide(Request $request, Battle $battle, string $status): JsonResponse
+    private function decide(Request $request, Battle $battle, string $status, ProfileActivityNotifications $activity): JsonResponse
     {
         abort_unless($request->user()->id === $battle->challenged_id, 403);
 
@@ -203,6 +205,9 @@ class BattleController extends Controller
         abort_unless($changed, 409, 'The challenge has already been answered.');
 
         $battle->status = $status;
+        if ($status === Battle::IN_PROGRESS) {
+            $activity->joinedBattle($request->user(), $battle->challenger, $battle);
+        }
         PostHog::capture('battle_challenge_answered', [
             'battle_id' => $battle->id,
             'answer' => $status === Battle::IN_PROGRESS ? 'accepted' : 'declined',

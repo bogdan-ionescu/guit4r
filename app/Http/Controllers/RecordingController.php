@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Recording;
 use App\Models\User;
 use App\Services\AudioStorage;
+use App\Services\ProfileActivityNotifications;
 use App\Support\PostHogLogs;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -25,7 +26,7 @@ class RecordingController extends Controller
         'gear' => ['nullable', 'string', 'max:200'],
     ];
 
-    public function store(Request $request, User $guitarist, AudioStorage $audio): JsonResponse
+    public function store(Request $request, User $guitarist, AudioStorage $audio, ProfileActivityNotifications $activity): JsonResponse
     {
         $data = $request->validate([
             'title' => ['required', 'string', 'max:255'],
@@ -61,6 +62,8 @@ class RecordingController extends Controller
             'has_tuning' => filled($data['tuning'] ?? null),
             'has_gear' => filled($data['gear'] ?? null),
         ]);
+
+        $activity->recordingPublished($guitarist, $recording);
 
         return response()->json(['data' => $recording->publicData()], 201);
     }

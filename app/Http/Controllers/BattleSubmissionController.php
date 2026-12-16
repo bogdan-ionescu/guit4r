@@ -6,6 +6,7 @@ use App\Models\Battle;
 use App\Models\BattleSubmission;
 use App\Services\AudioStorage;
 use App\Services\BattleUploadNotifications;
+use App\Services\ProfileActivityNotifications;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -17,7 +18,13 @@ use Throwable;
 
 class BattleSubmissionController extends Controller
 {
-    public function store(Request $request, Battle $battle, AudioStorage $audio, BattleUploadNotifications $notifications): JsonResponse
+    public function store(
+        Request $request,
+        Battle $battle,
+        AudioStorage $audio,
+        BattleUploadNotifications $notifications,
+        ProfileActivityNotifications $activity,
+    ): JsonResponse
     {
         $guitaristId = $request->user()->id;
         abort_unless($battle->hasParticipant($guitaristId), 403);
@@ -65,6 +72,10 @@ class BattleSubmissionController extends Controller
         }
 
         $notifications->takePublished($battle, $request->user(), $submission->turn);
+        $activity->publishedBattleTake($request->user(), $battle, $submission->turn);
+        if ($submission->turn === 4) {
+            $activity->battleVotingStarted($battle);
+        }
 
         PostHog::capture('battle_take_submitted', [
             'battle_id' => $battle->id,

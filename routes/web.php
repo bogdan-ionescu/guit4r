@@ -12,6 +12,7 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RecordingController;
+use App\Http\Controllers\FollowController;
 use App\Http\Controllers\SignupController;
 use App\Http\Middleware\EnsureGuitarist;
 use Illuminate\Support\Facades\Route;
@@ -40,7 +41,13 @@ Route::get('/auth/google/redirect', [SignupController::class, 'redirectToGoogle'
 Route::get('/auth/google/callback', [SignupController::class, 'googleCallback']);
 Route::post('/onboarding/username', [SignupController::class, 'claimUsername']);
 Route::get('/guitarists', [ProfileController::class, 'index'])->name('guitarists.index');
+Route::get('/guitarists/{guitarist:username}/followers', [ProfileController::class, 'network'])->defaults('direction', 'followers')->name('guitarists.followers');
+Route::get('/guitarists/{guitarist:username}/following', [ProfileController::class, 'network'])->defaults('direction', 'following')->name('guitarists.following');
 Route::get('/guitarists/{guitarist:username}', [ProfileController::class, 'show'])->withTrashed()->name('guitarists.show');
+Route::middleware(['auth', EnsureGuitarist::class])->group(function () {
+    Route::post('/guitarists/{guitarist:username}/follow', [FollowController::class, 'store'])->name('guitarists.follow');
+    Route::delete('/guitarists/{guitarist:username}/follow', [FollowController::class, 'destroy'])->name('guitarists.unfollow');
+});
 Route::get('/media/avatars/{guitarist:username}/{image}', [AvatarController::class, 'show'])->name('avatars.show');
 Route::get('/media/recordings/{recording}', [RecordingController::class, 'show'])->name('recording-audio.show');
 Route::post('/media/recordings/{recording}/plays', [RecordingController::class, 'recordPlay'])

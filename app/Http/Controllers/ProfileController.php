@@ -80,6 +80,11 @@ class ProfileController extends Controller
 
         $data = $attribution + $this->details($guitarist) + [
             'visit_count' => (int) $guitarist->profile_visit_count,
+            'follower_count' => $guitarist->followers()->count(),
+            'following_count' => $guitarist->following()->count(),
+            'is_following' => $request->user()
+                ? $request->user()->following()->whereKey($guitarist->id)->exists()
+                : false,
             'recordings' => $this->recordings($guitarist, $html ? $audio : null),
             'battles' => $battles,
             'completed_battles' => $battles->where('status', Battle::CONCLUDED)
@@ -100,6 +105,24 @@ class ProfileController extends Controller
         }
 
         return response()->json(['data' => $data]);
+    }
+
+    public function network(Request $request, User $guitarist, string $direction): View
+    {
+        abort_unless(in_array($direction, ['followers', 'following'], true), 404);
+
+        $members = ($direction === 'followers' ? $guitarist->followers() : $guitarist->following())
+            ->whereNotNull('users.username')
+            ->orderBy('users.username')
+            ->simplePaginate(24);
+
+        return view('guitarists.network', [
+            'guitarist' => $guitarist,
+            'direction' => $direction,
+            'members' => $members,
+            'followerCount' => $guitarist->followers()->count(),
+            'followingCount' => $guitarist->following()->count(),
+        ]);
     }
 
     public function manage(Request $request, User $guitarist, AudioStorage $audio): View

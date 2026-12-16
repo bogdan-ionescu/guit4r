@@ -89,7 +89,7 @@ class PendingMembershipTest extends TestCase
         $this->actingAs($member)->get('/guitarists/new-player', ['Accept' => 'text/html'])->assertOk()
             ->assertSeeText('Membership pending.')
             ->assertSeeText('Invite or challenge this guitarist to activate their membership.')
-            ->assertSeeInOrder(['class="button button-primary" type="submit">Invite', 'class="button button-secondary"'], false);
+            ->assertSeeInOrder(['>Follow</button>', '>Invite</button>', '>Challenge</a>'], false);
         $response = $this->postJson($path, $payload)->assertCreated()->assertJsonPath('data.mail_sent', true);
         $mail = $challenge
             ? Mail::sent(BattleChallengeMail::class)->sole()
