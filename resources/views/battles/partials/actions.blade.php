@@ -1,5 +1,5 @@
 @if ($state === 'pending' && $viewerId === $battle->challenged_id)
-    <section class="panel" aria-labelledby="respond-title">
+    <section class="panel battle-action-panel" aria-labelledby="respond-title">
         <h2 id="respond-title">Respond to challenge</h2>
         <form class="stack" method="post" action="{{ $battlePath }}/accept" data-submit="reload">
             @csrf

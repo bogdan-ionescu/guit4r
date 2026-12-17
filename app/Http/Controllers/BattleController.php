@@ -24,33 +24,81 @@ use PostHog\Laravel\Facades\PostHog;
 
 class BattleController extends Controller
 {
+    public function create(Request $request): View
+    {
+        $opponent = $request->query('opponent');
+        $selectedOpponent = is_string($opponent)
+            ? User::query()
+                ->where('username', $opponent)
+                ->where('accepts_challenges', true)
+                ->where('id', '<>', $request->user()->id)
+                ->first()
+            : null;
+
+        return view('battles.challenge', [
+            'selectedOpponent' => $selectedOpponent,
+        ]);
+    }
+
+    public function opponents(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'q' => ['required', 'string', 'min:1', 'max:32'],
+        ]);
+        $query = trim($data['q']);
+
+        if ($query === '') {
+            return response()->json(['data' => []]);
+        }
+
+        $opponents = User::query()
+            ->whereNotNull('username')
+            ->where('accepts_challenges', true)
+            ->where('id', '<>', $request->user()->id)
+            ->where('username', 'like', '%'.$query.'%')
+            ->orderBy('username')
+            ->limit(8)
+            ->get();
+
+        return response()->json(['data' => $opponents->map(fn (User $opponent) => [
+            'username' => $opponent->username,
+            'avatar_url' => $opponent->avatarUrl(),
+            'initials' => strtoupper(substr($opponent->username, 0, 2)),
+        ])]);
+    }
+
     public function index(Request $request): JsonResponse|View
     {
         $html = $request->prefers(['application/json', 'text/html']) === 'text/html';
+        $statusValues = array_keys(Battle::STATUS_LABELS);
+        if ($html) {
+            $statusValues[] = 'all';
+        }
         $filters = $request->validate([
             'status' => $html
-                ? ['nullable', Rule::in(array_keys(Battle::STATUS_LABELS))]
+                ? ['nullable', Rule::in($statusValues)]
                 : [Rule::in(array_keys(Battle::STATUS_LABELS))],
         ]);
         $time = now();
         $query = Battle::query();
+        $mine = $html && $request->boolean('mine') && (bool) $request->user()?->isActiveGuitarist();
 
-        if ($html && ! isset($filters['status'])) {
-            $query->where('status', '!=', Battle::PENDING);
+        $status = $filters['status'] ?? ($html ? 'all' : null);
+        if ($status !== null && $status !== 'all') {
+            $query->withStatus($status, $time);
         }
 
-        if (isset($filters['status'])) {
-            $query->withStatus($filters['status'], $time);
+        if ($mine) {
+            $userId = $request->user()->id;
+            $query->where(fn ($battles) => $battles
+                ->where('challenger_id', $userId)
+                ->orWhere('challenged_id', $userId));
         }
 
         $query->latest('id');
 
         if ($html) {
             $query->with(['challenger', 'challenged'])->withCount(['submissions', 'comments', 'ballots']);
-            $featured = isset($filters['status']) ? null : (
-                (clone $query)->withStatus(Battle::VOTING, $time)->first()
-                ?? (clone $query)->withStatus(Battle::IN_PROGRESS, $time)->first()
-            );
 
             return view('battles.index', [
                 'myBattleTasks' => $request->user()?->isActiveGuitarist()
@@ -59,10 +107,11 @@ class BattleController extends Controller
                 'myActiveBattleCount' => $request->user()?->isActiveGuitarist()
                     ? $this->myActiveBattleCount($request->user())
                     : 0,
-                'featured' => $featured,
                 'battles' => $query->paginate(20)->withQueryString(),
                 'statuses' => Battle::STATUS_LABELS,
-                'status' => $filters['status'] ?? '',
+                'status' => $status ?? 'all',
+                'mine' => $mine,
+                'canFilterMine' => (bool) $request->user()?->isActiveGuitarist(),
                 'time' => $time,
             ]);
         }

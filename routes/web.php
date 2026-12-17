@@ -8,6 +8,7 @@ use App\Http\Controllers\BattleController;
 use App\Http\Controllers\BattleSubmissionController;
 use App\Http\Controllers\BrowserAuthController;
 use App\Http\Controllers\InvitationController;
+use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LikeController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PasswordResetController;
@@ -18,7 +19,7 @@ use App\Http\Controllers\SignupController;
 use App\Http\Middleware\EnsureGuitarist;
 use Illuminate\Support\Facades\Route;
 
-Route::redirect('/', '/battles');
+Route::get('/', [HomeController::class, 'show'])->name('home');
 
 Route::get('/sign-in', [BrowserAuthController::class, 'showLogin'])->name('login');
 Route::post('/sign-in', [BrowserAuthController::class, 'login'])->middleware(['guest', 'throttle:10,1'])->name('login.store');
@@ -69,6 +70,8 @@ Route::middleware(['auth', 'can:manage,guitarist'])->prefix('/guitarists/{guitar
 });
 
 Route::get('/battles', [BattleController::class, 'index'])->name('battles.index');
+Route::middleware(['auth', EnsureGuitarist::class])->get('/battles/challenge', [BattleController::class, 'create'])->name('battles.create');
+Route::middleware(['auth', EnsureGuitarist::class])->get('/battles/opponents', [BattleController::class, 'opponents'])->name('battles.opponents');
 Route::get('/battles/{battle}', [BattleController::class, 'show'])->name('battles.show');
 Route::get('/battles/{battle}/votes', [BattleBallotController::class, 'index'])->name('battles.votes');
 Route::get('/battles/{battle}/comments', [BattleCommentController::class, 'index']);

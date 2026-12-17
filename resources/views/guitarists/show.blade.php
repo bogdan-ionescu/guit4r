@@ -81,7 +81,7 @@
                             </form>
                         @endif
                         @if ($guitarist->accepts_challenges && auth()->user()?->isActiveGuitarist())
-                            <a class="button button-primary" href="{{ route('battles.index', ['opponent' => $guitarist->username], absolute: false) }}">Challenge</a>
+                            <a class="button button-primary" href="{{ route('battles.create', ['opponent' => $guitarist->username], absolute: false) }}">Challenge</a>
                         @endif
                     </div>
                 @endcan

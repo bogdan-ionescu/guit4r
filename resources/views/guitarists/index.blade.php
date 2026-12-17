@@ -23,7 +23,7 @@
                     </span>
                 </a>
                 @if ($member->accepts_challenges && auth()->user()?->isActiveGuitarist() && auth()->id() !== $member->id)
-                    <a class="button button-secondary" href="{{ route('battles.index', ['opponent' => $member->username], absolute: false) }}"
+                    <a class="button button-secondary" href="{{ route('battles.create', ['opponent' => $member->username], absolute: false) }}"
                         aria-label="Challenge {{ '@'.$member->username }}">Challenge</a>
                 @endif
             </li>

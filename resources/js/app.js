@@ -8,6 +8,16 @@ document.addEventListener('submit', async (event) => {
     if (form.dataset.confirm && !window.confirm(form.dataset.confirm)) return;
 
     const mode = form.dataset.submit;
+    const opponentPicker = form.querySelector('[data-opponent-picker]');
+    if (mode === 'challenge' && opponentPicker) {
+        const search = opponentPicker.querySelector('[data-opponent-search]');
+        const selectedUsername = opponentPicker.querySelector('[data-opponent-value]');
+        if (!selectedUsername.value) {
+            search.setCustomValidity('Choose a guitarist from the search results.');
+            search.reportValidity();
+            return;
+        }
+    }
     const endpoint = event.submitter?.getAttribute('formaction') ?? form.action;
     const errorBox = form.querySelector('[data-errors]');
     const buttons = [...form.querySelectorAll('button[type="submit"]')];
@@ -64,6 +74,168 @@ document.addEventListener('submit', async (event) => {
         buttons.forEach((button) => button.disabled = false);
     }
 });
+
+const mobileMenu = document.querySelector('[data-mobile-menu]');
+
+if (mobileMenu) {
+    const menuSummary = mobileMenu.querySelector('summary');
+    const menuPanel = mobileMenu.querySelector('[role="dialog"]');
+
+    mobileMenu.addEventListener('toggle', () => {
+        document.body.classList.toggle('mobile-menu-open', mobileMenu.open);
+        if (mobileMenu.open) {
+            menuPanel.querySelector('[data-close-mobile-menu]:not(.mobile-menu-backdrop)')?.focus();
+        } else {
+            menuSummary.focus();
+        }
+    });
+
+    mobileMenu.querySelectorAll('[data-close-mobile-menu]').forEach((button) => {
+        button.addEventListener('click', () => { mobileMenu.open = false; });
+    });
+
+    document.addEventListener('keydown', (event) => {
+        if (!mobileMenu.open) return;
+        if (event.key === 'Escape') {
+            mobileMenu.open = false;
+            return;
+        }
+        if (event.key !== 'Tab') return;
+
+        const focusable = [...menuPanel.querySelectorAll('a[href], button:not([disabled])')];
+        const first = focusable[0];
+        const last = focusable.at(-1);
+        if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault();
+            last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first.focus();
+        }
+    });
+}
+
+for (const picker of document.querySelectorAll('[data-opponent-picker]')) {
+    const search = picker.querySelector('[data-opponent-search]');
+    const value = picker.querySelector('[data-opponent-value]');
+    const options = picker.querySelector('[data-opponent-options]');
+    const status = picker.querySelector('[data-opponent-status]');
+    let activeIndex = -1;
+    let debounce;
+    let controller;
+
+    const closeOptions = () => {
+        options.hidden = true;
+        search.setAttribute('aria-expanded', 'false');
+        search.removeAttribute('aria-activedescendant');
+        activeIndex = -1;
+    };
+
+    const selectOption = (option) => {
+        search.value = option.dataset.username;
+        value.value = option.dataset.username;
+        search.setCustomValidity('');
+        status.textContent = `Selected @${option.dataset.username}`;
+        closeOptions();
+    };
+
+    const renderOptions = (guitarists) => {
+        options.replaceChildren();
+        activeIndex = -1;
+
+        for (const [index, guitarist] of guitarists.entries()) {
+            const option = document.createElement('button');
+            option.type = 'button';
+            option.id = `opponent-option-${index}`;
+            option.className = 'opponent-option';
+            option.setAttribute('role', 'option');
+            option.setAttribute('aria-selected', 'false');
+            option.dataset.username = guitarist.username;
+
+            const avatar = document.createElement('span');
+            avatar.className = 'opponent-option-avatar';
+            if (guitarist.avatar_url) {
+                const image = document.createElement('img');
+                image.src = guitarist.avatar_url;
+                image.alt = '';
+                image.addEventListener('error', () => {
+                    image.remove();
+                    avatar.textContent = guitarist.initials;
+                }, { once: true });
+                avatar.append(image);
+            } else {
+                avatar.textContent = guitarist.initials;
+            }
+
+            const username = document.createElement('span');
+            username.textContent = `@${guitarist.username}`;
+            option.append(avatar, username);
+            option.addEventListener('click', () => selectOption(option));
+            options.append(option);
+        }
+
+        options.hidden = guitarists.length === 0;
+        search.setAttribute('aria-expanded', String(guitarists.length > 0));
+        status.textContent = guitarists.length ? 'Choose a guitarist from the results.' : 'No guitarists found. Try another username.';
+    };
+
+    search.addEventListener('input', () => {
+        value.value = '';
+        search.setCustomValidity('');
+        const query = search.value.trim();
+        clearTimeout(debounce);
+        controller?.abort();
+
+        if (!query) {
+            options.replaceChildren();
+            closeOptions();
+            status.textContent = 'Type a username and choose a guitarist from the results.';
+            return;
+        }
+
+        status.textContent = 'Searching…';
+        debounce = setTimeout(async () => {
+            controller = new AbortController();
+            const url = new URL(picker.dataset.searchUrl, window.location.origin);
+            url.searchParams.set('q', query);
+            try {
+                const response = await fetch(url, { headers: { Accept: 'application/json' }, signal: controller.signal });
+                if (!response.ok) throw new Error('Search failed');
+                const payload = await response.json();
+                if (search.value.trim() === query) renderOptions(payload.data ?? []);
+            } catch (error) {
+                if (error.name !== 'AbortError') {
+                    options.replaceChildren();
+                    closeOptions();
+                    status.textContent = 'Could not search guitarists. Try again.';
+                }
+            }
+        }, 180);
+    });
+
+    search.addEventListener('keydown', (event) => {
+        const choices = [...options.querySelectorAll('[role="option"]')];
+        if (event.key === 'Escape') {
+            closeOptions();
+            return;
+        }
+        if (!choices.length || !['ArrowDown', 'ArrowUp', 'Enter'].includes(event.key)) return;
+        if (event.key === 'Enter' && activeIndex >= 0) {
+            event.preventDefault();
+            selectOption(choices[activeIndex]);
+            return;
+        }
+        if (event.key === 'Enter') return;
+        event.preventDefault();
+        activeIndex = event.key === 'ArrowDown'
+            ? (activeIndex + 1) % choices.length
+            : (activeIndex - 1 + choices.length) % choices.length;
+        choices.forEach((choice, index) => choice.setAttribute('aria-selected', String(index === activeIndex)));
+        search.setAttribute('aria-activedescendant', choices[activeIndex].id);
+    });
+
+    search.addEventListener('blur', () => setTimeout(closeOptions, 120));
+}
 
 document.addEventListener('click', async (event) => {
     const button = event.target.closest('[data-copy-link]');
@@ -165,20 +337,6 @@ for (const player of players) {
             }
         }
         updateLabel();
-    });
-}
-
-const challengeToggle = document.querySelector('[data-challenge-toggle]');
-
-if (challengeToggle) {
-    const panel = document.getElementById(challengeToggle.getAttribute('aria-controls'));
-
-    challengeToggle.addEventListener('click', () => {
-        panel.hidden = !panel.hidden;
-        challengeToggle.setAttribute('aria-expanded', String(!panel.hidden));
-        if (!panel.hidden) {
-            panel.querySelector('input:not([type="hidden"]), a')?.focus();
-        }
     });
 }
 
