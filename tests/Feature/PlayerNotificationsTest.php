@@ -23,15 +23,21 @@ class PlayerNotificationsTest extends TestCase
             'opponent_username' => $recipient->username,
         ])->assertCreated();
         $battlePath = parse_url($challenge->json('data.battle_url'), PHP_URL_PATH);
-        $this->postJson($battlePath.'/comments', ['body' => 'Here is my idea for the battle.'])->assertCreated();
+        $comment = $this->postJson($battlePath.'/comments', ['body' => 'Here is my idea for the battle.'])
+            ->assertCreated()->json('data');
         $this->assertSame(0, $challenger->notifications()->count());
         $notification = $recipient->unreadNotifications()->where('data->title', 'Battle challenge')->sole();
+        $commentNotification = $recipient->unreadNotifications()->where('data->title', 'New battle comment')->sole();
+        $this->assertSame($battlePath.'#comment-'.$comment['id'], $commentNotification->data['url']);
         $open = route('notifications.open', $notification->id);
         $this->post($open)->assertNotFound();
 
         $this->actingAs($recipient)->get('/notifications')->assertOk()
             ->assertSeeText('Battle challenge')
             ->assertSeeText('New battle comment')
+            ->assertSeeText('ago')
+            ->assertSee('notification-avatar', false)
+            ->assertSeeText('@riffmaker')
             ->assertSee('aria-label="Notifications, 2 unread"', false);
         $this->post($open)->assertRedirect($battlePath);
         $this->assertNotNull($notification->fresh()->read_at);

@@ -33,9 +33,10 @@ class BattleCommentController extends Controller
                 $player->notify(new PlayerActivity(
                     'New battle comment',
                     "@{$author->username} commented on your battle.",
-                    route('battles.show', $battle, absolute: false).'#comments-title',
+                    null,
+                    ['type' => 'battle_comment', 'battle_id' => $battle->id, 'comment_id' => $comment->id],
                 ));
-                $mail->send($player->email, new BattleCommentMail($author->username, $battle->shareUrl().'#comments-title'));
+                $mail->send($player->email, new BattleCommentMail($author->username, $battle->shareUrl()."#comment-{$comment->id}"));
             }
         }
 

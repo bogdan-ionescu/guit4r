@@ -26,13 +26,13 @@ class BattleCommentMailTest extends TestCase
         $this->actingAs($spectator)->postJson($url, ['body' => ' '])->assertUnprocessable();
         Mail::assertNothingSent();
 
-        $this->postJson($url, ['body' => 'Nice take!'])->assertCreated();
+        $comment = $this->postJson($url, ['body' => 'Nice take!'])->assertCreated()->json('data');
         $sent = Mail::sent(BattleCommentMail::class);
         $this->assertCount(2, $sent);
         $this->assertEqualsCanonicalizing([$challenger->email, $opponent->email],
             $sent->map(fn (BattleCommentMail $mail) => $mail->to[0]['address'])->all());
         $sent->first()->assertSeeInHtml('@listener');
-        $sent->first()->assertSeeInText($battle->shareUrl().'#comments-title');
+        $sent->first()->assertSeeInText($battle->shareUrl().'#comment-'.$comment['id']);
 
         Mail::fake();
         $this->actingAs($challenger)->postJson($url, ['body' => 'Thanks!'])->assertCreated();
@@ -55,7 +55,7 @@ class BattleCommentMailTest extends TestCase
         Mail::shouldReceive('to')->with($challenger->email)->once()
             ->andThrow(new \RuntimeException('Mail transport unavailable'));
         Mail::shouldReceive('to')->with($opponent->email)->once()->andReturnSelf();
-        Mail::shouldReceive('send')->withArgs(fn (BattleCommentMail $mail) => $mail->link === $battle->shareUrl().'#comments-title')->once();
+        Mail::shouldReceive('send')->withArgs(fn (BattleCommentMail $mail) => str_starts_with($mail->link, $battle->shareUrl().'#comment-'))->once();
 
         $this->actingAs($spectator)->postJson($url, ['body' => 'Nice take!'])->assertCreated();
         $this->getJson($url)->assertJsonPath('data.0.body', 'Nice take!');

@@ -11,7 +11,8 @@ class PlayerActivity extends Notification
     public function __construct(
         private string $title,
         private string $message,
-        private string $url,
+        private ?string $url,
+        private ?array $target = null,
     ) {}
 
     public static function challenge(User $challenger, Battle $battle, bool $activated): self
@@ -31,10 +32,11 @@ class PlayerActivity extends Notification
 
     public function toDatabase(): array
     {
-        return [
+        return array_filter([
             'title' => $this->title,
             'message' => $this->message,
             'url' => $this->url,
-        ];
+            'target' => $this->target,
+        ], fn ($value) => $value !== null);
     }
 }

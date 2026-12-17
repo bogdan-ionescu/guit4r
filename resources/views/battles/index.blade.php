@@ -51,16 +51,15 @@
             $state = $featured->statusAt($time);
             $featuredUrl = route('battles.show', $featured);
         @endphp
-        <section class="featured-battle" aria-labelledby="featured-battle-title">
+        <section class="featured-battle" aria-label="Featured battle: {{ $statuses[$state] }}">
             <x-battle-backdrops :challenger="$featured->challenger" :opponent="$featured->challenged" />
-            <h2 id="featured-battle-title">Featured battle</h2>
+            <span class="status status-{{ $state }} featured-battle-status" id="featured-battle-status">{{ $statuses[$state] }}</span>
             <a class="featured-matchup" href="{{ $featuredUrl }}"
                 aria-label="{{ '@'.$featured->challenger->username.' vs @'.$featured->challenged->username }}"
                 aria-describedby="featured-battle-status">
                 <x-battle-matchup :challenger="$featured->challenger" :opponent="$featured->challenged" :featured="true" />
             </a>
-            <p class="featured-battle-stats" id="featured-battle-status">
-                <span>{{ $statuses[$state] }}</span> ·
+            <p class="featured-battle-stats">
                 <span>{{ $featured->submissions_count }}/4 takes</span> ·
                 <span>{{ $featured->comments_count }} {{ Str::plural('comment', $featured->comments_count) }}</span> ·
                 <span>{{ number_format($featured->view_count) }} {{ Str::plural('view', $featured->view_count) }}</span>
