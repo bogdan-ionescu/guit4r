@@ -26,7 +26,4 @@
             {{ $featured->submissions_count ? 'Listen to the battle' : 'View the battle' }}
         </a>
     </div>
-    @guest
-        <p class="hint">A member invite or challenge unlocks battles.</p>
-    @endguest
 </section>
