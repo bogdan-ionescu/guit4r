@@ -42,7 +42,7 @@ class PublicMediaIdentifiersTest extends TestCase
         $this->getJson($link)->assertOk()->assertJsonPath('data.status', 'in_progress');
         $this->get('/battles')->assertOk()->assertSee('href="'.url($link).'"', false);
         foreach ([$challenger, $opponent] as $player) {
-            $this->get("/guitarists/{$player->username}")->assertOk()->assertSee('href="'.$link.'"', false);
+            $this->get("/{$player->username}")->assertOk()->assertSee('href="'.$link.'"', false);
         }
 
         $this->post('/sign-in', [
@@ -56,7 +56,7 @@ class PublicMediaIdentifiersTest extends TestCase
     {
         Storage::fake(config('filesystems.default'));
         $owner = User::factory()->create(['username' => 'fretpilot']);
-        $profile = "/guitarists/{$owner->username}";
+        $profile = "/{$owner->username}";
 
         $links = [];
         foreach ([11, 12] as $sample) {

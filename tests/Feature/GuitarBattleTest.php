@@ -334,7 +334,7 @@ class GuitarBattleTest extends TestCase
         auth()->logout();
 
         $battlePath = $this->battlePath($battle);
-        $profilePath = '/guitarists/'.$this->challenger->username;
+        $profilePath = '/'.$this->challenger->username;
         $html = ['Accept' => 'text/html'];
         $this->get($battlePath, $html)->assertOk()->assertSeeText('1 view');
         $this->get($battlePath, $html)->assertOk()->assertSeeText('2 views');
@@ -789,7 +789,7 @@ class GuitarBattleTest extends TestCase
 
         $this->withoutVite();
         foreach ([$this->challenger, $this->challenged] as $player) {
-            $profile = "/guitarists/{$player->username}";
+            $profile = "/{$player->username}";
 
             $this->getJson($profile)
                 ->assertOk()
@@ -806,8 +806,8 @@ class GuitarBattleTest extends TestCase
                 ->assertOk()
                 ->assertSeeInOrder([
                     'href="'.$this->battlePath($voting).'"', 'Voting open',
-                    'href="/guitarists/'.$this->challenger->username.'"', '>VS</span>',
-                    'href="/guitarists/'.$this->challenged->username.'"',
+                    'href="/'.$this->challenger->username.'"', '>VS</span>',
+                    'href="/'.$this->challenged->username.'"',
                     'href="'.$this->battlePath($inProgress).'"', 'In progress',
                     'href="'.$this->battlePath($completed).'"', 'Completed',
                 ], false)
@@ -820,7 +820,7 @@ class GuitarBattleTest extends TestCase
     {
         $battle = $this->completeBattle();
         $handle = $this->challenged->username;
-        $profile = "/guitarists/{$handle}";
+        $profile = "/{$handle}";
 
         $recording = $this->actingAs($this->challenged)
             ->post("{$profile}/recordings", [
@@ -906,7 +906,7 @@ class GuitarBattleTest extends TestCase
 
     private function assertBattleOnProfile(string $handle, int $battle, array $result): void
     {
-        $profile = $this->getJson("/guitarists/{$handle}")
+        $profile = $this->getJson("/{$handle}")
             ->assertOk()
             ->assertJsonCount(1, 'data.completed_battles')
             ->assertJsonPath('data.completed_battles.0.id', $battle)

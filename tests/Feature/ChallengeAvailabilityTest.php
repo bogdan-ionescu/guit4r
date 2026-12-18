@@ -21,11 +21,11 @@ class ChallengeAvailabilityTest extends TestCase
         Mail::fake();
         $owner = User::factory()->create(['username' => 'admin', 'email' => 'admin@example.test']);
         $challenger = User::factory()->create(['username' => 'riffmaker']);
-        $profile = '/guitarists/admin';
-        $challengeLink = 'href="/battles?opponent=admin"';
+        $profile = '/admin';
+        $challengeLink = 'href="/battles/challenge?opponent=admin"';
 
         $this->actingAs($challenger)->get($profile)->assertOk()->assertSee($challengeLink, false);
-        $this->get('/guitarists')->assertOk()->assertSee($challengeLink, false);
+        $this->get('/members')->assertOk()->assertSee($challengeLink, false);
         $this->patchJson($profile, ['accepts_challenges' => false])->assertForbidden();
 
         $this->actingAs($owner)->get($profile.'/manage')->assertOk()->assertSeeText('Battle challenges');
@@ -38,7 +38,7 @@ class ChallengeAvailabilityTest extends TestCase
 
         $this->actingAs($challenger)->get($profile)->assertOk()
             ->assertSeeText('Not accepting challenges')->assertDontSee($challengeLink, false);
-        $this->get('/guitarists')->assertOk()
+        $this->get('/members')->assertOk()
             ->assertSeeText('Not accepting challenges')->assertDontSee($challengeLink, false);
         $this->postJson('/battles', [$field => $address])->assertUnprocessable()->assertJsonValidationErrors($field);
         $this->assertDatabaseCount('battles', 0);
@@ -59,7 +59,7 @@ class ChallengeAvailabilityTest extends TestCase
         $battleUrl = $this->actingAs($challenger)->postJson('/battles', ['opponent_username' => 'admin'])
             ->assertCreated()->json('data.battle_url');
 
-        $this->actingAs($owner)->patchJson('/guitarists/admin', ['accepts_challenges' => false])->assertNoContent();
+        $this->actingAs($owner)->patchJson('/admin', ['accepts_challenges' => false])->assertNoContent();
         $this->postJson(parse_url($battleUrl, PHP_URL_PATH).'/accept')->assertOk()->assertJsonPath('data.status', 'in_progress');
         $this->postJson('/battles', ['opponent_username' => 'riffmaker'])->assertCreated()->assertJsonPath('data.status', 'pending');
     }

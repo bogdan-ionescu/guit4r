@@ -42,32 +42,11 @@ Route::post('/register', [SignupController::class, 'register']);
 Route::get('/auth/google/redirect', [SignupController::class, 'redirectToGoogle']);
 Route::get('/auth/google/callback', [SignupController::class, 'googleCallback']);
 Route::post('/onboarding/username', [SignupController::class, 'claimUsername']);
-Route::get('/guitarists', [ProfileController::class, 'index'])->name('guitarists.index');
-Route::get('/guitarists/{guitarist:username}/followers', [ProfileController::class, 'network'])->defaults('direction', 'followers')->name('guitarists.followers');
-Route::get('/guitarists/{guitarist:username}/following', [ProfileController::class, 'network'])->defaults('direction', 'following')->name('guitarists.following');
-Route::get('/guitarists/{guitarist:username}', [ProfileController::class, 'show'])->withTrashed()->name('guitarists.show');
-Route::middleware(['auth', EnsureGuitarist::class])->group(function () {
-    Route::post('/guitarists/{guitarist:username}/follow', [FollowController::class, 'store'])->name('guitarists.follow');
-    Route::delete('/guitarists/{guitarist:username}/follow', [FollowController::class, 'destroy'])->name('guitarists.unfollow');
-});
 Route::get('/media/avatars/{guitarist:username}/{image}', [AvatarController::class, 'show'])->name('avatars.show');
 Route::get('/media/recordings/{recording}', [RecordingController::class, 'show'])->name('recording-audio.show');
 Route::post('/media/recordings/{recording}/plays', [RecordingController::class, 'recordPlay'])
     ->middleware('throttle:120,1')->name('recording-audio.plays');
 Route::get('/media/recordings/{recording}/original', [RecordingController::class, 'downloadOriginal'])->name('recording-audio.original');
-
-Route::middleware(['auth', 'can:manage,guitarist'])->prefix('/guitarists/{guitarist:username}')->group(function () {
-    Route::get('/manage', [ProfileController::class, 'manage'])->name('guitarists.manage');
-    Route::patch('/password', [PasswordResetController::class, 'change'])->middleware('throttle:10,1')->name('guitarists.password.change');
-    Route::post('/password/reset-link', [PasswordResetController::class, 'sendFromProfile'])->middleware('throttle:5,1')->name('guitarists.password.email');
-    Route::patch('/', [ProfileController::class, 'update'])->name('guitarists.update');
-    Route::delete('/', [ProfileController::class, 'destroy']);
-    Route::post('/avatar', [AvatarController::class, 'store'])->name('guitarists.avatar.store');
-    Route::delete('/avatar', [AvatarController::class, 'destroy'])->name('guitarists.avatar.destroy');
-    Route::post('/recordings', [RecordingController::class, 'store'])->name('guitarists.recordings.store');
-    Route::patch('/recordings/{recording}', [RecordingController::class, 'update'])->whereNumber('recording')->name('guitarists.recordings.update');
-    Route::delete('/recordings/{recording}', [RecordingController::class, 'destroy'])->whereNumber('recording')->name('guitarists.recordings.destroy');
-});
 
 Route::get('/battles', [BattleController::class, 'index'])->name('battles.index');
 Route::middleware(['auth', EnsureGuitarist::class])->get('/battles/challenge', [BattleController::class, 'create'])->name('battles.create');
@@ -89,7 +68,6 @@ Route::middleware(['auth', EnsureGuitarist::class])->group(function () {
     Route::delete('/recordings/{recording}/likes', [LikeController::class, 'destroyRecording'])->name('recordings.likes.destroy');
     Route::post('/battles/{battle}/assets', [BattleAssetController::class, 'store'])->name('battle-assets.store');
     Route::delete('/media/battle-assets/{asset}', [BattleAssetController::class, 'destroy'])->name('battle-assets.destroy');
-    Route::post('/guitarists/{guitarist:username}/invite', [InvitationController::class, 'inviteProfile'])->name('guitarists.invite');
     Route::post('/invitations', [InvitationController::class, 'store'])->name('invitations.store');
     Route::post('/battles', [BattleController::class, 'store']);
     Route::post('/battles/{battle}/accept', [BattleController::class, 'accept']);
@@ -97,4 +75,28 @@ Route::middleware(['auth', EnsureGuitarist::class])->group(function () {
     Route::post('/battles/{battle}/submissions', [BattleSubmissionController::class, 'store']);
     Route::post('/battles/{battle}/votes', [BattleBallotController::class, 'store']);
     Route::post('/battles/{battle}/comments', [BattleCommentController::class, 'store']);
+});
+
+Route::get('/members', [ProfileController::class, 'index'])->name('members.index');
+Route::get('/{guitarist:username}/followers', [ProfileController::class, 'network'])->defaults('direction', 'followers')->name('guitarists.followers');
+Route::get('/{guitarist:username}/following', [ProfileController::class, 'network'])->defaults('direction', 'following')->name('guitarists.following');
+Route::get('/{guitarist:username}', [ProfileController::class, 'show'])->withTrashed()->name('guitarists.show');
+
+Route::middleware(['auth', EnsureGuitarist::class])->group(function () {
+    Route::post('/{guitarist:username}/follow', [FollowController::class, 'store'])->name('guitarists.follow');
+    Route::delete('/{guitarist:username}/follow', [FollowController::class, 'destroy'])->name('guitarists.unfollow');
+    Route::post('/{guitarist:username}/invite', [InvitationController::class, 'inviteProfile'])->name('guitarists.invite');
+});
+
+Route::middleware(['auth', 'can:manage,guitarist'])->prefix('/{guitarist:username}')->group(function () {
+    Route::get('/manage', [ProfileController::class, 'manage'])->name('guitarists.manage');
+    Route::patch('/password', [PasswordResetController::class, 'change'])->middleware('throttle:10,1')->name('guitarists.password.change');
+    Route::post('/password/reset-link', [PasswordResetController::class, 'sendFromProfile'])->middleware('throttle:5,1')->name('guitarists.password.email');
+    Route::patch('/', [ProfileController::class, 'update'])->name('guitarists.update');
+    Route::delete('/', [ProfileController::class, 'destroy']);
+    Route::post('/avatar', [AvatarController::class, 'store'])->name('guitarists.avatar.store');
+    Route::delete('/avatar', [AvatarController::class, 'destroy'])->name('guitarists.avatar.destroy');
+    Route::post('/recordings', [RecordingController::class, 'store'])->name('guitarists.recordings.store');
+    Route::patch('/recordings/{recording}', [RecordingController::class, 'update'])->whereNumber('recording')->name('guitarists.recordings.update');
+    Route::delete('/recordings/{recording}', [RecordingController::class, 'destroy'])->whereNumber('recording')->name('guitarists.recordings.destroy');
 });

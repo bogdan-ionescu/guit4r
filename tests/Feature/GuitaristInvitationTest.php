@@ -23,7 +23,7 @@ class GuitaristInvitationTest extends TestCase
     {
         $this->withoutVite();
         $member = User::factory()->create(['username' => 'fretpilot']);
-        $path = '/guitarists/fretpilot/manage?section=invitations';
+        $path = '/fretpilot/manage?section=invitations';
 
         $this->get('/battles', self::HTML)->assertOk()->assertDontSee('invitations-nav-link', false);
         $this->actingAs($member)->get('/battles', self::HTML)->assertOk()
@@ -46,10 +46,10 @@ class GuitaristInvitationTest extends TestCase
         $mail->assertSeeInHtml('You’re invited');
         $mail->assertSeeInHtml('href="'.e($url).'"', false);
         $mail->assertSeeInText($url);
-        $this->get('/guitarists/fretpilot/manage?section=invitations', self::HTML)->assertOk()->assertSee($url)->assertSeeText('Copy link');
-        $this->get('/guitarists/fretpilot', self::HTML)->assertOk()->assertDontSee($url)->assertDontSee('new@example.test');
+        $this->get('/fretpilot/manage?section=invitations', self::HTML)->assertOk()->assertSee($url)->assertSeeText('Copy link');
+        $this->get('/fretpilot', self::HTML)->assertOk()->assertDontSee($url)->assertDontSee('new@example.test');
         Auth::logout();
-        $this->get('/guitarists/fretpilot', self::HTML)->assertOk()->assertDontSee($url)->assertDontSee('new@example.test');
+        $this->get('/fretpilot', self::HTML)->assertOk()->assertDontSee($url)->assertDontSee('new@example.test');
     }
 
     public function test_signup_with_an_invitation_requires_a_matching_unused_token(): void
@@ -140,7 +140,7 @@ class GuitaristInvitationTest extends TestCase
         Mail::shouldReceive('to')->with('new@example.test')->once()->andThrow(new \RuntimeException('Mail transport unavailable'));
 
         $url = $this->invite($sender, 'new@example.test')->assertJsonPath('data.mail_sent', false)->json('data.invitation_url');
-        $this->get('/guitarists/fretpilot/manage?section=invitations', self::HTML)->assertOk()->assertSee($url);
+        $this->get('/fretpilot/manage?section=invitations', self::HTML)->assertOk()->assertSee($url);
         Auth::logout();
         $this->get($url, self::HTML)->assertOk()->assertSeeText('Create your account');
     }
@@ -189,14 +189,14 @@ class GuitaristInvitationTest extends TestCase
         $this->register('guest-player', 'guest@example.test', $outgoing)->assertCreated();
         Auth::logout();
 
-        $this->get('/guitarists/guest-player', self::HTML)->assertOk()->assertSeeText('Invited by @middle')
-            ->assertSee('href="/guitarists/middle"', false);
-        $this->actingAs($middle)->deleteJson('/guitarists/middle')->assertNoContent();
+        $this->get('/guest-player', self::HTML)->assertOk()->assertSeeText('Invited by @middle')
+            ->assertSee('href="/middle"', false);
+        $this->actingAs($middle)->deleteJson('/middle')->assertNoContent();
 
-        $deleted = $this->get('/guitarists/middle', self::HTML)->assertOk()->assertSeeText('Deleted')
-            ->assertSee('href="/guitarists/fretpilot"', false)
-            ->assertSee('href="/guitarists/guest-player"', false);
-        $data = $this->getJson('/guitarists/middle')->assertOk()
+        $deleted = $this->get('/middle', self::HTML)->assertOk()->assertSeeText('Deleted')
+            ->assertSee('href="/fretpilot"', false)
+            ->assertSee('href="/guest-player"', false);
+        $data = $this->getJson('/middle')->assertOk()
             ->assertJsonPath('data.deleted', true)
             ->assertJsonPath('data.invited_by.username', 'fretpilot')
             ->assertJsonPath('data.invitations.0.username', 'guest-player');
@@ -205,8 +205,8 @@ class GuitaristInvitationTest extends TestCase
                 ->assertDontSee('middle@example.test')->assertDontSee('guest@example.test');
         }
 
-        $this->get('/guitarists/fretpilot', self::HTML)->assertOk()->assertSee('href="/guitarists/middle"', false);
-        $this->get('/guitarists/guest-player', self::HTML)->assertOk()->assertSeeText('Invited by @middle');
+        $this->get('/fretpilot', self::HTML)->assertOk()->assertSee('href="/middle"', false);
+        $this->get('/guest-player', self::HTML)->assertOk()->assertSeeText('Invited by @middle');
     }
 
     private function invite(User $sender, string $email): TestResponse

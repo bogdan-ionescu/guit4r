@@ -19,7 +19,7 @@ class GuitaristProfileTest extends TestCase
     {
         $this->withoutVite();
         $owner = User::factory()->create(['username' => 'fretpilot']);
-        $url = '/guitarists/fretpilot';
+        $url = '/fretpilot';
         $fields = [
             'bio' => "I play <slide> guitar.\nI write instrumentals.",
             'location' => 'Bucharest, Romania',
@@ -57,7 +57,7 @@ class GuitaristProfileTest extends TestCase
     {
         $owner = User::factory()->create(['username' => 'fretpilot']);
         $other = User::factory()->create(['username' => 'another']);
-        $url = '/guitarists/fretpilot';
+        $url = '/fretpilot';
 
         $this->patchJson($url, ['bio' => 'Guest edit'])->assertUnauthorized();
         $this->getJson("{$url}/manage?section=invitations")->assertUnauthorized();
@@ -81,14 +81,14 @@ class GuitaristProfileTest extends TestCase
         $this->withoutVite();
         $owner = User::factory()->create(['username' => 'fretpilot']);
         $visitor = User::factory()->create(['username' => 'another']);
-        $url = '/guitarists/fretpilot';
-        $challenge = '/battles?opponent=fretpilot';
+        $url = '/fretpilot';
+        $challenge = '/battles/challenge?opponent=fretpilot';
 
         $this->get($url, self::HTML)->assertOk()->assertDontSee('href="'.$challenge.'"', false);
         $this->actingAs($owner)->get($url, self::HTML)->assertOk()->assertDontSee('href="'.$challenge.'"', false);
         $this->actingAs($visitor)->get($url, self::HTML)->assertOk()->assertSee('href="'.$challenge.'"', false);
         $this->get($challenge, self::HTML)->assertOk()
-            ->assertSee('aria-expanded="true"', false)
+            ->assertSeeText('Selected @fretpilot')
             ->assertSee('value="fretpilot"', false);
     }
 
@@ -98,7 +98,7 @@ class GuitaristProfileTest extends TestCase
         $disk = Storage::fake(config('filesystems.default'));
         $owner = User::factory()->create(['username' => 'fretpilot']);
         $other = User::factory()->create(['username' => 'another']);
-        $profile = '/guitarists/fretpilot';
+        $profile = '/fretpilot';
         $metadata = [
             'description' => 'Fingerpicked verse recorded live.',
             'tuning' => 'Open D',
@@ -161,7 +161,7 @@ class GuitaristProfileTest extends TestCase
             'audio_type' => 'audio/wav',
         ]);
 
-        $profile = '/guitarists/fretpilot';
+        $profile = '/fretpilot';
         $response = $this->getJson($profile)->assertOk()
             ->assertJsonStructure(['data' => ['recordings' => [['description', 'tuning', 'gear']]]]);
         foreach (['description', 'tuning', 'gear'] as $field) {

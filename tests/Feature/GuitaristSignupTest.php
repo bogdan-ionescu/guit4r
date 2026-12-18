@@ -27,7 +27,7 @@ class GuitaristSignupTest extends TestCase
         $this->assertAuthenticated();
         Auth::logout();
 
-        $this->getJson('/guitarists/fretpilot')
+        $this->getJson('/fretpilot')
             ->assertOk()
             ->assertJsonPath('data.username', 'fretpilot')
             ->assertJsonMissingPath('data.email');
@@ -58,6 +58,24 @@ class GuitaristSignupTest extends TestCase
         $this->assertGuest();
     }
 
+    #[TestWith(['members'])]
+    #[TestWith(['battles'])]
+    #[TestWith(['notifications'])]
+    #[TestWith(['media'])]
+    #[TestWith(['sign-up'])]
+    #[TestWith(['admin'])]
+    #[TestWith(['producers'])]
+    #[TestWith(['judges'])]
+    #[TestWith(['fans'])]
+    public function test_application_paths_are_reserved_as_usernames(string $username): void
+    {
+        $this->postJson('/register', $this->registration($username, 'pilot@example.test'))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('username');
+
+        $this->assertGuest();
+    }
+
     #[TestWith([false])]
     #[TestWith([true])]
     public function test_google_signup_publishes_a_profile_as_soon_as_the_guitarist_claims_a_username(bool $invited): void
@@ -82,7 +100,7 @@ class GuitaristSignupTest extends TestCase
         $this->get('/auth/google/callback?code=test-code&state=test-state')
             ->assertRedirect('/onboarding/username');
 
-        $this->getJson('/guitarists/fretpilot')->assertNotFound();
+        $this->getJson('/fretpilot')->assertNotFound();
 
         $this->postJson('/onboarding/username', ['username' => 'fretpilot'])
             ->assertCreated()->assertJsonPath('data.membership_pending', ! $invited);
@@ -91,13 +109,13 @@ class GuitaristSignupTest extends TestCase
         $guitaristId = Auth::id();
         Auth::logout();
 
-        $this->getJson('/guitarists/fretpilot')
+        $this->getJson('/fretpilot')
             ->assertOk()
             ->assertJsonPath('data.username', 'fretpilot')
             ->assertJsonMissingPath('data.email');
 
         $this->get('/auth/google/callback?code=return-code&state=test-state')
-            ->assertRedirect('/guitarists/fretpilot');
+            ->assertRedirect('/fretpilot');
 
         $this->assertSame($guitaristId, Auth::id());
         $provider->shouldHaveReceived('redirect')->once();
@@ -112,7 +130,7 @@ class GuitaristSignupTest extends TestCase
         Auth::logout();
 
         $this->mockGoogleCallback('google-pilot', 'PILOT@gmail.com', true, 'another-address@gmail.com');
-        $this->get('/auth/google/callback')->assertRedirect('/guitarists/fretpilot');
+        $this->get('/auth/google/callback')->assertRedirect('/fretpilot');
         $this->assertAuthenticatedAs($member);
         $this->assertSame('google-pilot', $member->fresh()->google_id);
         $this->assertSame($member->password, $member->fresh()->password);
@@ -123,7 +141,7 @@ class GuitaristSignupTest extends TestCase
         $this->assertAuthenticatedAs($member);
 
         Auth::logout();
-        $this->get('/auth/google/callback')->assertRedirect('/guitarists/fretpilot');
+        $this->get('/auth/google/callback')->assertRedirect('/fretpilot');
         $this->assertAuthenticatedAs($member);
     }
 
@@ -214,7 +232,7 @@ class GuitaristSignupTest extends TestCase
         Storage::fake(config('filesystems.default'));
         $owner = User::factory()->create(['username' => 'fretpilot']);
         $other = User::factory()->create(['username' => 'another']);
-        $profile = "/guitarists/{$owner->username}";
+        $profile = "/{$owner->username}";
 
         $recording = $this->publishRecording($owner, 'Original solo', 21)
             ->assertJsonPath('data.title', 'Original solo');
@@ -282,7 +300,7 @@ class GuitaristSignupTest extends TestCase
     private function publishRecording(User $owner, string $title, int $sample): TestResponse
     {
         return $this->actingAs($owner)
-            ->post("/guitarists/{$owner->username}/recordings", [
+            ->post("/{$owner->username}/recordings", [
                 'title' => $title,
                 'audio' => $this->wavUpload($sample),
             ], ['Accept' => 'application/json'])

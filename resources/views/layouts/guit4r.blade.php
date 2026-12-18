@@ -49,8 +49,8 @@
                         <span class="notifications-count" aria-hidden="true">{{ $pendingMyBattleActionsCount > 99 ? '99+' : $pendingMyBattleActionsCount }}</span>
                     @endif
                 </a>
-                <a class="nav-link members-nav-link" href="{{ route('guitarists.index', absolute: false) }}"
-                    @if(request()->routeIs('guitarists.index')) aria-current="page" @endif
+                <a class="nav-link members-nav-link" href="{{ route('members.index', absolute: false) }}"
+                    @if(request()->routeIs('members.index')) aria-current="page" @endif
                     @if ($pendingMembersCount) aria-label="Members, {{ $pendingMembersCount }} pending {{ Str::plural('member', $pendingMembersCount) }}" @endif>
                     Members
                     @if ($pendingMembersCount)
@@ -123,7 +123,7 @@
                     @endif
                     <nav class="mobile-menu-links" aria-label="Mobile">
                         <a href="{{ route('battles.index') }}">Battles @if ($pendingMyBattleActionsCount)<span class="notifications-count">{{ $pendingMyBattleActionsCount > 99 ? '99+' : $pendingMyBattleActionsCount }}</span>@endif</a>
-                        <a href="{{ route('guitarists.index', absolute: false) }}" @if ($pendingMembersCount) aria-label="Members, {{ $pendingMembersCount }} pending {{ Str::plural('member', $pendingMembersCount) }}" @endif>
+                        <a href="{{ route('members.index', absolute: false) }}" @if ($pendingMembersCount) aria-label="Members, {{ $pendingMembersCount }} pending {{ Str::plural('member', $pendingMembersCount) }}" @endif>
                             Members
                             @if ($pendingMembersCount)
                                 <span class="notifications-count" aria-hidden="true">{{ $pendingMembersCount > 99 ? '99+' : $pendingMembersCount }}</span>

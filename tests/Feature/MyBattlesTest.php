@@ -75,8 +75,8 @@ class MyBattlesTest extends TestCase
             ->assertSeeText('My Battles')
             ->assertSeeText('The crowd is waiting.')
             ->assertSeeText('The stage is clear. Pick a guitarist and give the community a performance they’ll remember forever.')
-            ->assertSeeText('Browse guitarists')
-            ->assertSee('href="'.route('guitarists.index').'"', false);
+            ->assertSeeText('Find your rival')
+            ->assertSee('href="'.route('members.index').'"', false);
     }
 
     public function test_empty_action_state_acknowledges_other_battles_that_are_still_active(): void
@@ -103,6 +103,6 @@ class MyBattlesTest extends TestCase
         $this->actingAs($player)->get('/battles', ['Accept' => 'text/html'])->assertOk()
             ->assertSeeText('The crowd is waiting.')
             ->assertSeeText('You have 3 battles in play or awaiting a reply. There’s always room to make history again. Pick a guitarist and give the community a performance they’ll remember forever.')
-            ->assertSeeText('Browse guitarists');
+            ->assertSeeText('Find your rival');
     }
 }

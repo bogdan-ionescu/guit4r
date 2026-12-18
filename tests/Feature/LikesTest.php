@@ -70,16 +70,16 @@ class LikesTest extends TestCase
             ->assertJsonPath('data.like_count', 1)
             ->assertJsonPath('data.liked_by_viewer', true);
 
-        $profile = $this->getJson('/guitarists/recording-owner')->assertOk();
+        $profile = $this->getJson('/recording-owner')->assertOk();
         $profile->assertJsonPath('data.recordings.0.like_count', 1)
             ->assertJsonPath('data.recordings.0.liked_by_viewer', true);
-        $this->get('/guitarists/recording-owner', ['Accept' => 'text/html'])->assertOk()
+        $this->get('/recording-owner', ['Accept' => 'text/html'])->assertOk()
             ->assertSee('aria-label="Unlike recording, 1 like"', false)
             ->assertSeeText('1');
 
         $notification = $owner->notifications()->where('data->title', 'Recording liked')->sole();
         $this->assertSame('@recording-fan liked your recording “Midnight riff”.', $notification->data['message']);
-        $this->assertSame("/guitarists/recording-owner#recording-{$recording->id}", $notification->data['url']);
+        $this->assertSame("/recording-owner#recording-{$recording->id}", $notification->data['url']);
         Mail::assertNothingSent();
     }
 

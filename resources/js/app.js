@@ -62,7 +62,7 @@ document.addEventListener('submit', async (event) => {
             share.hidden = false;
             setShareStatus(share, payload.data.mail_sent ? 'Invitation sent.' : 'Invitation saved. Email could not be sent.');
         } else if (mode === 'profile') {
-            window.location.assign(payload.data.battle_url ?? '/guitarists/' + encodeURIComponent(payload.data.username));
+            window.location.assign(payload.data.battle_url ?? '/' + encodeURIComponent(payload.data.username));
         } else if (mode === 'challenge') {
             window.location.assign(payload.data.battle_url ?? '/battles/' + payload.data.id);
         } else {

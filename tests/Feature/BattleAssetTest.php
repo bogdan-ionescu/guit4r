@@ -75,8 +75,8 @@ class BattleAssetTest extends TestCase
             $xpath = new DOMXPath($document);
             $disclosures = $xpath->query('//details[summary[normalize-space(.)="Shared audio"] and not(@open)]');
             $this->assertCount(1, $disclosures, "Shared audio starts collapsed for the {$viewer}.");
-            $this->assertCount(1, $xpath->query('.//a[@href="/guitarists/riffmaker" and normalize-space(.)="@riffmaker"]', $disclosures->item(0)));
-            $this->assertCount(1, $xpath->query('//section[@aria-labelledby="comments-title"]//a[@href="/guitarists/stringpilot" and normalize-space(.)="@stringpilot"]'));
+            $this->assertCount(1, $xpath->query('.//a[@href="/riffmaker" and normalize-space(.)="@riffmaker"]', $disclosures->item(0)));
+            $this->assertCount(1, $xpath->query('//section[@aria-labelledby="comments-title"]//a[@href="/stringpilot" and normalize-space(.)="@stringpilot"]'));
             $this->assertCount(1, $xpath->query('.//audio[@src="'.$asset['audio_url'].'"]', $disclosures->item(0)));
             $this->assertCount(1, $xpath->query('.//a[@href="'.$asset['download_url'].'"]', $disclosures->item(0)));
             $this->get($asset['audio_url'])->assertOk()->assertHeader('Content-Type', 'audio/mpeg');

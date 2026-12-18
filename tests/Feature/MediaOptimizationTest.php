@@ -30,12 +30,12 @@ class MediaOptimizationTest extends TestCase
         imagepng($image);
         $original = ob_get_clean();
 
-        $this->actingAs($owner)->post('/guitarists/fretpilot/avatar', [
+        $this->actingAs($owner)->post('/fretpilot/avatar', [
             'avatar' => UploadedFile::fake()->createWithContent('avatar.png', $original),
         ], ['Accept' => 'application/json'])->assertNoContent();
 
         Auth::logout();
-        $url = $this->getJson('/guitarists/fretpilot')->assertOk()->json('data.avatar_url');
+        $url = $this->getJson('/fretpilot')->assertOk()->json('data.avatar_url');
         $response = $this->get($url)->assertOk();
         $bytes = $response->streamedContent();
         $dimensions = getimagesizefromstring($bytes);
@@ -53,7 +53,7 @@ class MediaOptimizationTest extends TestCase
         $disk = Storage::fake(config('filesystems.default'));
         $owner = User::factory()->create(['username' => 'fretpilot']);
 
-        $response = $this->actingAs($owner)->post('/guitarists/fretpilot/recordings', [
+        $response = $this->actingAs($owner)->post('/fretpilot/recordings', [
             'title' => 'WAV original',
             'audio' => $this->wavUpload(1200),
         ], ['Accept' => 'application/json'])->assertCreated();
@@ -62,10 +62,10 @@ class MediaOptimizationTest extends TestCase
         $this->assertPublicMp3($this->publicMedia($response), $disk->get($recording->audio_path));
         $this->assertOriginalIsRetained($disk, $recording->audio_path, $this->wavBytes(1200));
         $downloadUrl = $response->json('data.audio_url').'/original';
-        $this->withoutVite()->get('/guitarists/fretpilot')->assertOk()->assertSee('href="'.$downloadUrl.'"', false);
+        $this->withoutVite()->get('/fretpilot')->assertOk()->assertSee('href="'.$downloadUrl.'"', false);
         $download = $this->get($downloadUrl)->assertOk()->assertDownload('wav-original.wav')->assertHeader('Content-Type', 'audio/wav');
         $this->assertSame($this->wavBytes(1200), $download->streamedContent());
-        $this->actingAs($owner)->deleteJson("/guitarists/fretpilot/recordings/{$recording->id}")->assertNoContent();
+        $this->actingAs($owner)->deleteJson("/fretpilot/recordings/{$recording->id}")->assertNoContent();
         $this->assertSame([], $disk->allFiles());
         $this->get($downloadUrl)->assertNotFound();
     }

@@ -19,14 +19,14 @@ class GuitaristPasswordTest extends TestCase
     {
         $this->withoutVite();
         $owner = User::factory()->create(['username' => 'fretpilot']);
-        $manage = '/guitarists/fretpilot/manage';
+        $manage = '/fretpilot/manage';
         $tab = $manage.'?section=password';
 
         $this->actingAs($owner)->get($manage)->assertOk()->assertSee('href="'.url($tab).'"', false);
         $this->get($tab)->assertOk()->assertSeeText('Change password')->assertSeeText('Current password');
         $token = Password::createToken($owner);
 
-        $this->from($tab)->patch('/guitarists/fretpilot/password', $this->credentials())
+        $this->from($tab)->patch('/fretpilot/password', $this->credentials())
             ->assertRedirect($tab)->assertSessionHas('status');
         $this->assertAuthenticatedAs($owner);
         $this->assertFalse(Password::tokenExists($owner, $token));
@@ -42,10 +42,10 @@ class GuitaristPasswordTest extends TestCase
     {
         $owner = User::factory()->create(['username' => 'fretpilot']);
         $other = User::factory()->create(['username' => 'stringpilot']);
-        $url = '/guitarists/fretpilot/password';
+        $url = '/fretpilot/password';
 
         $this->patchJson($url, $this->credentials())->assertUnauthorized();
-        $this->actingAs($other)->get('/guitarists/fretpilot/manage?section=password')->assertForbidden();
+        $this->actingAs($other)->get('/fretpilot/manage?section=password')->assertForbidden();
         $this->patchJson($url, $this->credentials())->assertForbidden();
         $this->actingAs($owner)->patchJson($url, array_replace($this->credentials(), ['current_password' => 'wrong']))
             ->assertUnprocessable()->assertJsonValidationErrors('current_password');
@@ -60,8 +60,8 @@ class GuitaristPasswordTest extends TestCase
         Mail::fake();
         $owner = User::factory()->create(['username' => 'fretpilot', 'google_id' => 'google-fretpilot']);
         $other = User::factory()->create(['username' => 'stringpilot']);
-        $tab = '/guitarists/fretpilot/manage?section=password';
-        $request = '/guitarists/fretpilot/password/reset-link';
+        $tab = '/fretpilot/manage?section=password';
+        $request = '/fretpilot/password/reset-link';
 
         $this->actingAs($other)->post($request)->assertForbidden();
         $this->actingAs($owner)->post($request, ['email' => $other->email])->assertRedirect($tab);

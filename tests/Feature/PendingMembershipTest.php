@@ -41,21 +41,21 @@ class PendingMembershipTest extends TestCase
             'membership_pending' => false,
         ])->assertCreated()->assertJsonPath('data.membership_pending', true);
 
-        $this->patchJson('/guitarists/new-player', ['bio' => 'Learning blues'])->assertNoContent();
-        $this->post('/guitarists/new-player/avatar', [
+        $this->patchJson('/new-player', ['bio' => 'Learning blues'])->assertNoContent();
+        $this->post('/new-player/avatar', [
             'avatar' => UploadedFile::fake()->image('photo.png'),
         ], ['Accept' => 'application/json'])->assertSuccessful();
-        $this->post('/guitarists/new-player/recordings', [
+        $this->post('/new-player/recordings', [
             'title' => 'Practice take',
             'audio' => $this->wavUpload(21),
         ], ['Accept' => 'application/json'])->assertCreated();
-        $this->getJson('/guitarists/new-player')->assertOk()
+        $this->getJson('/new-player')->assertOk()
             ->assertJsonPath('data.bio', 'Learning blues')
             ->assertJsonPath('data.recordings.0.title', 'Practice take')
             ->assertJsonPath('data.membership_pending', true);
-        $this->get('/guitarists/new-player', ['Accept' => 'text/html'])->assertOk()
+        $this->get('/new-player', ['Accept' => 'text/html'])->assertOk()
             ->assertSeeText('Share your profile link with a GUIT4R member.');
-        $this->get('/guitarists')->assertOk()->assertSeeText('1 more guitarist waiting for an invitation')
+        $this->get('/members')->assertOk()->assertSeeText('1 more guitarist waiting for an invitation')
             ->assertDontSee('<strong>@new-player</strong>', false);
 
         $this->postJson('/battles', ['opponent_username' => 'member'])->assertForbidden();
@@ -65,16 +65,16 @@ class PendingMembershipTest extends TestCase
             ->assertDontSeeText('Submit ballot');
         $this->postJson($votes, $ballot)->assertForbidden();
         $this->postJson('/invitations', ['email' => 'someone@example.test'])->assertForbidden();
-        $this->postJson('/guitarists/member/invite')->assertForbidden();
+        $this->postJson('/member/invite')->assertForbidden();
 
         $pending = auth()->user();
         Mail::fake();
-        $this->actingAs($member)->postJson('/guitarists/new-player/invite')->assertCreated();
+        $this->actingAs($member)->postJson('/new-player/invite')->assertCreated();
         $this->actingAs($pending->fresh())->postJson($votes, $ballot)->assertCreated();
     }
 
     #[TestWith(['/invitations', ['email' => 'PLAYER@example.test'], false])]
-    #[TestWith(['/guitarists/new-player/invite', [], false])]
+    #[TestWith(['/new-player/invite', [], false])]
     #[TestWith(['/battles', ['opponent_username' => 'new-player'], true])]
     #[TestWith(['/battles', ['opponent_email' => 'PLAYER@example.test'], true])]
     public function test_members_can_activate_a_pending_guitarist(string $path, array $payload, bool $challenge): void
@@ -86,7 +86,7 @@ class PendingMembershipTest extends TestCase
         $pending->membership_pending = true;
         $pending->save();
 
-        $this->actingAs($member)->get('/guitarists/new-player', ['Accept' => 'text/html'])->assertOk()
+        $this->actingAs($member)->get('/new-player', ['Accept' => 'text/html'])->assertOk()
             ->assertSeeText('Membership pending.')
             ->assertSeeText('Invite or challenge this guitarist to activate their membership.')
             ->assertSeeInOrder(['>Follow</button>', '>Invite</button>', '>Challenge</a>'], false);
@@ -94,7 +94,7 @@ class PendingMembershipTest extends TestCase
         $mail = $challenge
             ? Mail::sent(BattleChallengeMail::class)->sole()
             : Mail::sent(InvitationMail::class)->sole();
-        $link = $challenge ? $response->json('data.battle_url') : rtrim(config('app.url'), '/').'/guitarists/new-player';
+        $link = $challenge ? $response->json('data.battle_url') : rtrim(config('app.url'), '/').'/new-player';
         $copy = $challenge ? 'This challenge also activates your membership.' : 'Your membership is active.';
         $mail->assertTo($pending->email)
             ->assertHasSubject($challenge ? 'A GUIT4R battle challenge' : 'Your GUIT4R membership is active')
@@ -109,12 +109,12 @@ class PendingMembershipTest extends TestCase
             'challenge' => $challenge,
         ]);
         $this->assertDatabaseCount('battles', (int) $challenge);
-        $this->getJson('/guitarists/new-player')->assertOk()
+        $this->getJson('/new-player')->assertOk()
             ->assertJsonPath('data.membership_pending', false)
             ->assertJsonPath('data.invited_by.username', 'member');
-        $this->get('/guitarists')->assertOk()->assertSeeText('@new-player')->assertDontSeeText('in line to join');
+        $this->get('/members')->assertOk()->assertSeeText('@new-player')->assertDontSeeText('in line to join');
 
-        $this->postJson('/guitarists/new-player/invite')->assertOk()->assertJsonPath('data.activated', false);
+        $this->postJson('/new-player/invite')->assertOk()->assertJsonPath('data.activated', false);
         $this->assertDatabaseCount('invitations', 1);
         $this->actingAs($pending->fresh())->postJson('/battles', ['opponent_username' => 'member'])->assertCreated();
     }

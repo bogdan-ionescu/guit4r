@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 use Laravel\Socialite\Facades\Socialite;
@@ -22,6 +23,17 @@ use Symfony\Component\HttpFoundation\RedirectResponse;
 
 class SignupController extends Controller
 {
+    // Keep current and planned top-level application sections out of public profile URLs.
+    private const RESERVED_USERNAMES = [
+        'about', 'activity', 'admin', 'api', 'artists', 'auth', 'battles', 'build', 'comments',
+        'contact', 'dashboard', 'events', 'explore', 'fans', 'favicon', 'feed', 'following',
+        'followers', 'forgot-password', 'guitarists', 'help', 'invitations', 'judges', 'join',
+        'legal', 'login', 'logout', 'media', 'members', 'messages', 'notifications', 'onboarding',
+        'password', 'people', 'posts', 'privacy', 'producers', 'profile', 'register',
+        'reset-password', 'robots', 'search', 'settings', 'sign-in', 'sign-out', 'sign-up',
+        'sitemap', 'storage', 'terms', 'users',
+    ];
+
     public function register(Request $request): JsonResponse
     {
         $this->requireGuest();
@@ -224,7 +236,13 @@ class SignupController extends Controller
 
     private function usernameRules(): array
     {
-        return ['required', 'string', 'max:32', 'regex:/\A[a-z0-9][a-z0-9_-]*\z/'];
+        return [
+            'required',
+            'string',
+            'max:32',
+            'regex:/\A[a-z0-9][a-z0-9_-]*\z/',
+            Rule::notIn(self::RESERVED_USERNAMES),
+        ];
     }
 
     private function normalizeUsername(Request $request): void

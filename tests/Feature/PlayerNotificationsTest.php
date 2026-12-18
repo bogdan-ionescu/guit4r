@@ -55,11 +55,11 @@ class PlayerNotificationsTest extends TestCase
         Mail::shouldReceive('to')->with($pending->email)->once()
             ->andThrow(new \RuntimeException('Mail transport unavailable'));
 
-        $this->actingAs($member)->postJson('/guitarists/new-player/invite')->assertCreated()
+        $this->actingAs($member)->postJson('/new-player/invite')->assertCreated()
             ->assertJsonPath('data.mail_sent', false);
 
         $data = $pending->unreadNotifications()->sole()->data;
         $this->assertSame('Your membership is active', $data['title']);
-        $this->assertSame('/guitarists/new-player', $data['url']);
+        $this->assertSame('/new-player', $data['url']);
     }
 }

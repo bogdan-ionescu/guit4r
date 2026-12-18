@@ -24,7 +24,7 @@ class GuitaristAvatarTest extends TestCase
         $disk = Storage::fake(config('filesystems.default'));
         $owner = User::factory()->create(['username' => 'fretpilot']);
         $other = User::factory()->create(['username' => 'listener']);
-        $profile = '/guitarists/fretpilot';
+        $profile = '/fretpilot';
         $endpoint = "{$profile}/avatar";
 
         $this->post($endpoint, ['avatar' => $this->photo('png')], self::API)->assertUnauthorized();
@@ -50,7 +50,7 @@ class GuitaristAvatarTest extends TestCase
         $this->withoutVite();
         $disk = Storage::fake(config('filesystems.default'));
         $owner = User::factory()->create(['username' => 'fretpilot']);
-        $profile = '/guitarists/fretpilot';
+        $profile = '/fretpilot';
         $endpoint = "{$profile}/avatar";
 
         $this->assertInitials($this->get($profile, self::HTML), 'FR');

@@ -376,7 +376,7 @@ test('a challenge becomes a public, playable and scored battle', { timeout: 90_0
         owner.setDefaultTimeout(5000);
         guest.setDefaultTimeout(5000);
 
-        const profile = `/guitarists/${voterHandle.slice(1)}`;
+        const profile = `/${voterHandle.slice(1)}`;
         const bio = 'I write fingerstyle arrangements and record them at home.\nThese recordings include both finished songs and works in progress.';
         const title = 'A long fingerstyle recording title for a late-night rehearsal in Bucharest';
         const description = 'Recorded live in a single take.';

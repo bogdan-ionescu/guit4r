@@ -38,7 +38,7 @@
                             <p>The stage is clear. Pick a guitarist and give the community a performance they’ll remember forever.</p>
                         @endif
                     </div>
-                    <a class="button button-secondary" href="{{ route('guitarists.index') }}">Find your rival</a>
+                    <a class="button button-secondary" href="{{ route('members.index') }}">Find your rival</a>
                 </div>
             @endif
         </section>

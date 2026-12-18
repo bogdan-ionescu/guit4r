@@ -25,37 +25,37 @@ class ProfileFollowNotificationsTest extends TestCase
     {
         $guitarist = User::factory()->create(['username' => 'guitarist']);
         $follower = User::factory()->create(['username' => 'follower']);
-        $this->get('/guitarists/guitarist/followers')->assertOk()
+        $this->get('/guitarist/followers')->assertOk()
             ->assertSeeText('@guitarist')
             ->assertSeeText('Followers 0')
             ->assertSeeText('Following 0')
             ->assertDontSee('<h1>Followers', false)
             ->assertSeeText('No followers yet.');
 
-        $this->postJson('/guitarists/guitarist/follow')->assertUnauthorized();
-        $this->actingAs($follower)->post('/guitarists/guitarist/follow')->assertRedirect();
-        $this->post('/guitarists/guitarist/follow')->assertRedirect();
+        $this->postJson('/guitarist/follow')->assertUnauthorized();
+        $this->actingAs($follower)->post('/guitarist/follow')->assertRedirect();
+        $this->post('/guitarist/follow')->assertRedirect();
         $this->assertTrue($follower->fresh()->following()->whereKey($guitarist->id)->exists());
         $newFollower = $guitarist->notifications()->where('data->title', 'New follower')->sole();
         $this->assertSame('@follower started following you.', $newFollower->data['message']);
-        $this->assertSame('/guitarists/follower', $newFollower->data['url']);
+        $this->assertSame('/follower', $newFollower->data['url']);
         $this->assertSame(1, $guitarist->notifications()->count());
         Mail::assertNothingSent();
 
-        $this->getJson('/guitarists/guitarist')->assertOk()
+        $this->getJson('/guitarist')->assertOk()
             ->assertJsonPath('data.follower_count', 1)
             ->assertJsonPath('data.following_count', 0);
-        $this->get('/guitarists/guitarist', ['Accept' => 'text/html'])->assertOk()
+        $this->get('/guitarist', ['Accept' => 'text/html'])->assertOk()
             ->assertSeeText('1 follower')->assertSeeText('Follow');
-        $this->get('/guitarists/guitarist/followers')->assertOk()
+        $this->get('/guitarist/followers')->assertOk()
             ->assertSeeText('@follower')
             ->assertSeeText('Followers 1')
             ->assertDontSee('<h1>Followers', false);
-        $this->get('/guitarists/follower/following')->assertOk()->assertSeeText('@guitarist');
+        $this->get('/follower/following')->assertOk()->assertSeeText('@guitarist');
 
-        $this->delete('/guitarists/guitarist/follow')->assertRedirect();
+        $this->delete('/guitarist/follow')->assertRedirect();
         $this->assertFalse($follower->fresh()->following()->whereKey($guitarist->id)->exists());
-        $this->getJson('/guitarists/guitarist')->assertJsonPath('data.follower_count', 0);
+        $this->getJson('/guitarist')->assertJsonPath('data.follower_count', 0);
     }
 
     public function test_publishing_a_profile_recording_notifies_followers_only(): void
@@ -65,14 +65,14 @@ class ProfileFollowNotificationsTest extends TestCase
         $stranger = User::factory()->create(['username' => 'stranger']);
         $follower->following()->attach($guitarist);
 
-        $this->actingAs($guitarist)->post('/guitarists/guitarist/recordings', [
+        $this->actingAs($guitarist)->post('/guitarist/recordings', [
             'title' => 'New riff',
             'audio' => $this->wavUpload(8),
         ], ['Accept' => 'application/json'])->assertCreated();
 
         $notification = $follower->notifications()->where('data->title', 'New profile recording')->sole();
         $this->assertSame('@guitarist published a new recording: “New riff”.', $notification->data['message']);
-        $this->assertSame('/guitarists/guitarist#recordings-title', $notification->data['url']);
+        $this->assertSame('/guitarist#recordings-title', $notification->data['url']);
         $this->assertSame(0, $stranger->notifications()->count());
         $this->assertSame(0, $guitarist->notifications()->count());
     }
