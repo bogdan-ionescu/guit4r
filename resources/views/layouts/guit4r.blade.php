@@ -49,7 +49,14 @@
                         <span class="notifications-count" aria-hidden="true">{{ $pendingMyBattleActionsCount > 99 ? '99+' : $pendingMyBattleActionsCount }}</span>
                     @endif
                 </a>
-                <a class="nav-link members-nav-link" href="{{ route('guitarists.index', absolute: false) }}" @if(request()->routeIs('guitarists.index')) aria-current="page" @endif>Members</a>
+                <a class="nav-link members-nav-link" href="{{ route('guitarists.index', absolute: false) }}"
+                    @if(request()->routeIs('guitarists.index')) aria-current="page" @endif
+                    @if ($pendingMembersCount) aria-label="Members, {{ $pendingMembersCount }} pending {{ Str::plural('member', $pendingMembersCount) }}" @endif>
+                    Members
+                    @if ($pendingMembersCount)
+                        <span class="notifications-count" aria-hidden="true">{{ $pendingMembersCount > 99 ? '99+' : $pendingMembersCount }}</span>
+                    @endif
+                </a>
                 @if (auth()->user()?->isActiveGuitarist())
                     <a class="nav-link invitations-nav-link" href="{{ route('guitarists.manage', ['guitarist' => auth()->user()->username, 'section' => 'invitations'], absolute: false) }}"
                         @if (request()->routeIs('guitarists.manage') && request()->query('section') === 'invitations') aria-current="page" @endif>Invitations</a>
@@ -116,7 +123,12 @@
                     @endif
                     <nav class="mobile-menu-links" aria-label="Mobile">
                         <a href="{{ route('battles.index') }}">Battles @if ($pendingMyBattleActionsCount)<span class="notifications-count">{{ $pendingMyBattleActionsCount > 99 ? '99+' : $pendingMyBattleActionsCount }}</span>@endif</a>
-                        <a href="{{ route('guitarists.index', absolute: false) }}">Members</a>
+                        <a href="{{ route('guitarists.index', absolute: false) }}" @if ($pendingMembersCount) aria-label="Members, {{ $pendingMembersCount }} pending {{ Str::plural('member', $pendingMembersCount) }}" @endif>
+                            Members
+                            @if ($pendingMembersCount)
+                                <span class="notifications-count" aria-hidden="true">{{ $pendingMembersCount > 99 ? '99+' : $pendingMembersCount }}</span>
+                            @endif
+                        </a>
                         @if (auth()->user()?->isActiveGuitarist())
                             <a href="{{ route('guitarists.manage', ['guitarist' => auth()->user()->username, 'section' => 'invitations'], absolute: false) }}">Invitations</a>
                         @endif

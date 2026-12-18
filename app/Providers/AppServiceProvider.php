@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Models\User;
 use App\Services\MyBattleTaskCounter;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\View;
@@ -26,10 +27,12 @@ class AppServiceProvider extends ServiceProvider
     {
         View::composer('layouts.guit4r', function ($view): void {
             $viewer = auth()->user();
-            $view->with(
-                'pendingMyBattleActionsCount',
-                $viewer?->isActiveGuitarist() ? app(MyBattleTaskCounter::class)->count($viewer) : 0,
-            );
+            $view->with([
+                'pendingMyBattleActionsCount' => $viewer?->isActiveGuitarist()
+                    ? app(MyBattleTaskCounter::class)->count($viewer)
+                    : 0,
+                'pendingMembersCount' => User::query()->where('membership_pending', true)->count(),
+            ]);
         });
 
         // A blank POSTHOG_API_KEY leaves posthog-laravel disabled; make that visible outside production.

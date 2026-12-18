@@ -6,7 +6,7 @@
     <header class="directory-header members-directory-header">
         <h1>Members</h1>
         @if ($pendingCount > 0)
-            <p class="pending-members-count"><strong>{{ number_format($pendingCount) }}</strong> {{ Str::plural('guitarist', $pendingCount) }} in line to join</p>
+            <p class="pending-members-count"><strong>{{ number_format($pendingCount) }}</strong> {{ $pendingCount === 1 ? 'more guitarist' : 'more guitarists' }} waiting for an invitation</p>
         @endif
     </header>
 

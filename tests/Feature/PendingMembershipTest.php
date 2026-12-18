@@ -55,7 +55,7 @@ class PendingMembershipTest extends TestCase
             ->assertJsonPath('data.membership_pending', true);
         $this->get('/guitarists/new-player', ['Accept' => 'text/html'])->assertOk()
             ->assertSeeText('Share your profile link with a GUIT4R member.');
-        $this->get('/guitarists')->assertOk()->assertSeeText('1 guitarist in line to join')
+        $this->get('/guitarists')->assertOk()->assertSeeText('1 more guitarist waiting for an invitation')
             ->assertDontSee('<strong>@new-player</strong>', false);
 
         $this->postJson('/battles', ['opponent_username' => 'member'])->assertForbidden();
