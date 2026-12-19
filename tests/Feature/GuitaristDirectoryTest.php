@@ -116,6 +116,47 @@ class GuitaristDirectoryTest extends TestCase
             ->assertSeeText('Voting participation');
     }
 
+    public function test_members_can_be_sorted_by_active_recruits_and_profiles_show_the_count(): void
+    {
+        $this->withoutVite();
+        $topRecruiter = User::factory()->create(['username' => 'toprecruiter']);
+        $nextRecruiter = User::factory()->create(['username' => 'nextrecruiter']);
+        $unrecruited = User::factory()->create(['username' => 'unrecruited']);
+        $activeRecruitA = User::factory()->create(['username' => 'recruita']);
+        $activeRecruitB = User::factory()->create(['username' => 'recruitb']);
+        $activeRecruitC = User::factory()->create(['username' => 'recruitc']);
+        $pendingRecruit = User::factory()->create(['username' => 'pendingrecruit', 'membership_pending' => true]);
+        $deletedRecruit = User::factory()->create(['username' => 'deletedrecruit']);
+        $deletedRecruit->delete();
+
+        foreach ([[$topRecruiter, $activeRecruitA], [$topRecruiter, $activeRecruitB], [$nextRecruiter, $activeRecruitC], [$topRecruiter, $pendingRecruit], [$topRecruiter, $deletedRecruit]] as $index => [$sender, $recipient]) {
+            $invitation = $sender->sentInvitations()->create([
+                'email' => $recipient->email,
+                'token' => str_repeat((string) ($index + 1), 64),
+                'token_hash' => hash('sha256', 'recruit-invite-'.$index),
+            ]);
+            $invitation->recipient()->associate($recipient);
+            $invitation->redeemed_at = now();
+            $invitation->save();
+        }
+        $topRecruiter->sentInvitations()->create([
+            'email' => 'notjoined@example.test',
+            'token' => str_repeat('9', 64),
+            'token_hash' => hash('sha256', 'not-yet-recruited'),
+        ]);
+
+        $this->get('/members?sort=recruits')->assertOk()
+            ->assertSeeText('Recruits')
+            ->assertSeeTextInOrder(['@toprecruiter', '2', '@nextrecruiter', '1', '@unrecruited', '0'])
+            ->assertSee('headers="member-sort-recruits" class="member-sort-active"', false);
+
+        $this->get('/toprecruiter')->assertOk()
+            ->assertSeeText('Recruits (2)')
+            ->assertSeeTextInOrder(['@recruita', '@recruitb'])
+            ->assertDontSeeText('@pendingrecruit')
+            ->assertDontSeeText('@deletedrecruit');
+    }
+
     public function test_invalid_member_sort_falls_back_to_battle_response(): void
     {
         $this->withoutVite();

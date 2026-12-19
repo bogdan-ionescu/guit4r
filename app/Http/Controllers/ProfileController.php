@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\AudioStorage;
 use App\Services\AvatarStorage;
 use App\Services\ProfileParticipationMetrics;
+use App\Services\RecruitmentMetrics;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -27,9 +28,10 @@ class ProfileController extends Controller
         'challenge_responsiveness' => 'Challenge response',
         'battle_responsiveness' => 'Battle response',
         'voting_participation' => 'Voting participation',
+        'recruits' => 'Recruits',
     ];
 
-    public function index(Request $request, ProfileParticipationMetrics $participationMetrics): View
+    public function index(Request $request, ProfileParticipationMetrics $participationMetrics, RecruitmentMetrics $recruitmentMetrics): View
     {
         $guitarists = User::query()->whereNotNull('username');
         $sort = $request->query('sort', 'battle_responsiveness');
@@ -49,6 +51,10 @@ class ProfileController extends Controller
         foreach ($allMembers as $member) {
             $member->directory_metrics = $memberMetrics[$member->id];
         }
+        $recruitCounts = $recruitmentMetrics->countsFor($allMembers);
+        foreach ($allMembers as $member) {
+            $member->recruits_count = $recruitCounts[$member->id];
+        }
 
         $allMembers = $allMembers->sort(function (User $left, User $right) use ($sort, $direction): int {
             if ($sort === 'username') {
@@ -57,8 +63,8 @@ class ProfileController extends Controller
                 return $direction === 'desc' ? -$comparison : $comparison;
             }
 
-            $leftScore = $left->directory_metrics[$sort]['percentage'];
-            $rightScore = $right->directory_metrics[$sort]['percentage'];
+            $leftScore = $sort === 'recruits' ? $left->recruits_count : $left->directory_metrics[$sort]['percentage'];
+            $rightScore = $sort === 'recruits' ? $right->recruits_count : $right->directory_metrics[$sort]['percentage'];
 
             if ($leftScore === null || $rightScore === null) {
                 return match (true) {
@@ -95,17 +101,24 @@ class ProfileController extends Controller
         ]);
     }
 
-    public function show(Request $request, User $guitarist, AudioStorage $audio, ProfileParticipationMetrics $participationMetrics): JsonResponse|View
+    public function show(Request $request, User $guitarist, AudioStorage $audio, ProfileParticipationMetrics $participationMetrics, RecruitmentMetrics $recruitmentMetrics): JsonResponse|View
     {
         $html = $request->prefers(['application/json', 'text/html']) === 'text/html';
         $inviter = $guitarist->receivedInvitation()->with('sender')->first()?->sender;
+        $recruitsCount = $recruitmentMetrics->countsFor(collect([$guitarist]))[$guitarist->id];
         $attribution = [
             'username' => $guitarist->username,
             'deleted' => $guitarist->trashed(),
             'invited_by' => $inviter ? $this->profileLink($inviter) : null,
             'invitations' => $guitarist->sentInvitations()
-                ->whereNotNull('redeemed_by_id')->with('recipient')->orderBy('id')->get()
+                ->whereNotNull('redeemed_by_id')->whereNotNull('redeemed_at')
+                ->whereHas('recipient', fn (Builder $query) => $query
+                    ->whereNotNull('username')
+                    ->where('membership_pending', false)
+                    ->whereNull('deleted_at'))
+                ->with('recipient')->orderBy('id')->get()
                 ->map(fn ($invitation) => $this->profileLink($invitation->recipient)),
+            'recruits_count' => $recruitsCount,
         ];
 
         if ($guitarist->trashed()) {

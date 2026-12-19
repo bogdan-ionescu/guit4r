@@ -10,7 +10,7 @@
         @endif
     </header>
 
-    <div class="members-table-scroll">
+    <div class="members-table-scroll" role="region" aria-label="Member scores table" tabindex="0">
     <table class="members-table">
         <thead>
             <tr>
@@ -64,9 +64,13 @@
                         @endif
                     </td>
                 @endforeach
+                <td headers="member-sort-recruits" @class(['member-sort-active' => $sort === 'recruits'])>
+                    <span class="member-metric-label" aria-hidden="true">Recruits</span>
+                    <strong class="members-table-recruit-count">{{ number_format($member->recruits_count) }}</strong>
+                </td>
             </tr>
         @empty
-            <tr><td class="empty" colspan="4">No members yet.</td></tr>
+            <tr><td class="empty" colspan="5">No members yet.</td></tr>
         @endforelse
         </tbody>
     </table>

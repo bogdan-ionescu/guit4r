@@ -206,7 +206,7 @@ class GuitaristInvitationTest extends TestCase
                 ->assertDontSee('middle@example.test')->assertDontSee('guest@example.test');
         }
 
-        $this->get('/fretpilot', self::HTML)->assertOk()->assertSee('href="/middle"', false);
+        $this->get('/fretpilot', self::HTML)->assertOk()->assertDontSee('href="/middle"', false);
         $this->get('/guest-player', self::HTML)->assertOk()->assertSeeText('Invited by @middle');
     }
 

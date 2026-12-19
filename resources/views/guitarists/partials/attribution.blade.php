@@ -7,13 +7,13 @@
         @endif
         @if ($profile['invitations']->isNotEmpty())
             @if ($compact)
-                <details>
-                    <summary>Invited guitarists ({{ $profile['invitations']->count() }})</summary>
+                <details class="profile-recruits">
+                <summary>Recruits ({{ $profile['recruits_count'] }})</summary>
             @else
                 <div>
-                    <h3 class="invite-list-title">Invited guitarists</h3>
+                    <h3 class="invite-list-title">Recruits</h3>
             @endif
-                <ul class="profile-list" aria-label="Guitarists invited">
+                <ul class="profile-list" aria-label="Recruits">
                     @foreach ($profile['invitations'] as $invitee)
                         <li><a href="{{ $invitee['url'] }}">{{ '@'.$invitee['username'] }}</a></li>
                     @endforeach
