@@ -108,6 +108,7 @@ class PendingMembershipTest extends TestCase
             'redeemed_by_id' => $pending->id,
             'challenge' => $challenge,
         ]);
+        $this->assertNotNull($pending->receivedInvitation()->firstOrFail()->redeemed_at);
         $this->assertDatabaseCount('battles', (int) $challenge);
         $this->getJson('/new-player')->assertOk()
             ->assertJsonPath('data.membership_pending', false)

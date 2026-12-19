@@ -187,7 +187,11 @@ class SignupController extends Controller
                 $user = new User($data);
                 $user->membership_pending = $invite === null;
                 $user->saveOrFail();
-                $invite?->recipient()->associate($user)->save();
+                if ($invite) {
+                    $invite->recipient()->associate($user);
+                    $invite->redeemed_at = now();
+                    $invite->saveOrFail();
+                }
                 $battle = $invite?->challenge ? Battle::issue($invite->sender_id, $user->id) : null;
                 if ($battle) {
                     $user->notify(PlayerActivity::challenge($invite->sender, $battle, activated: true));

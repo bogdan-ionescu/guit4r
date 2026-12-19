@@ -31,7 +31,9 @@ class GuitaristInvitations
         }
 
         $invitation = $this->create($sender, Str::lower($recipient->email), $challenge);
-        $invitation->recipient()->associate($recipient)->saveOrFail();
+        $invitation->recipient()->associate($recipient);
+        $invitation->redeemed_at = now();
+        $invitation->saveOrFail();
         $recipient->membership_pending = false;
         $recipient->saveOrFail();
 

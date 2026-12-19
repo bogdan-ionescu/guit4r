@@ -7,11 +7,13 @@ use App\Models\Recording;
 use App\Models\User;
 use App\Services\AudioStorage;
 use App\Services\AvatarStorage;
+use App\Services\ProfileParticipationMetrics;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
@@ -20,17 +22,80 @@ use PostHog\Laravel\Facades\PostHog;
 
 class ProfileController extends Controller
 {
-    public function index(): View
+    private const MEMBER_SORTS = [
+        'username' => 'Username',
+        'challenge_responsiveness' => 'Challenge response',
+        'battle_responsiveness' => 'Battle response',
+        'voting_participation' => 'Voting participation',
+    ];
+
+    public function index(Request $request, ProfileParticipationMetrics $participationMetrics): View
     {
         $guitarists = User::query()->whereNotNull('username');
+        $sort = $request->query('sort', 'battle_responsiveness');
+        if (! is_string($sort) || ! array_key_exists($sort, self::MEMBER_SORTS)) {
+            $sort = 'battle_responsiveness';
+        }
+        $defaultDirection = $sort === 'username' ? 'asc' : 'desc';
+        $direction = $request->query('direction', $defaultDirection);
+        if (! is_string($direction) || ! in_array($direction, ['asc', 'desc'], true)) {
+            $direction = $defaultDirection;
+        }
+
+        $memberQuery = (clone $guitarists)->where('membership_pending', false);
+        $allMembers = $memberQuery->orderBy('username')->get();
+        $memberMetrics = $participationMetrics->calculateForMembers($allMembers);
+
+        foreach ($allMembers as $member) {
+            $member->directory_metrics = $memberMetrics[$member->id];
+        }
+
+        $allMembers = $allMembers->sort(function (User $left, User $right) use ($sort, $direction): int {
+            if ($sort === 'username') {
+                $comparison = strcasecmp($left->username, $right->username);
+
+                return $direction === 'desc' ? -$comparison : $comparison;
+            }
+
+            $leftScore = $left->directory_metrics[$sort]['percentage'];
+            $rightScore = $right->directory_metrics[$sort]['percentage'];
+
+            if ($leftScore === null || $rightScore === null) {
+                return match (true) {
+                    $leftScore === null && $rightScore !== null => 1,
+                    $leftScore !== null && $rightScore === null => -1,
+                    default => strcasecmp($left->username, $right->username),
+                };
+            }
+
+            $comparison = $leftScore <=> $rightScore;
+            if ($direction === 'desc') {
+                $comparison = -$comparison;
+            }
+
+            return $comparison ?: strcasecmp($left->username, $right->username);
+        })->values();
+
+        $perPage = 24;
+        $page = LengthAwarePaginator::resolveCurrentPage();
+        $members = new LengthAwarePaginator(
+            $allMembers->forPage($page, $perPage)->values(),
+            $allMembers->count(),
+            $perPage,
+            $page,
+            ['path' => $request->url(), 'query' => ['sort' => $sort, 'direction' => $direction]],
+        );
 
         return view('guitarists.index', [
-            'members' => (clone $guitarists)->where('membership_pending', false)->orderBy('username')->simplePaginate(24),
+            'members' => $members,
             'pendingCount' => $guitarists->where('membership_pending', true)->count(),
+            'sort' => $sort,
+            'sorts' => self::MEMBER_SORTS,
+            'direction' => $direction,
         ]);
     }
 
-    public function show(Request $request, User $guitarist, AudioStorage $audio): JsonResponse|View
+    public function show(Request $request, User $guitarist, AudioStorage $audio, ProfileParticipationMetrics $participationMetrics): JsonResponse|View
     {
         $html = $request->prefers(['application/json', 'text/html']) === 'text/html';
         $inviter = $guitarist->receivedInvitation()->with('sender')->first()?->sender;
@@ -89,6 +154,7 @@ class ProfileController extends Controller
             'battles' => $battles,
             'completed_battles' => $battles->where('status', Battle::CONCLUDED)
                 ->map(fn (array $battle) => Arr::only($battle, ['id', 'url', 'result']))->values(),
+            'participation' => $participationMetrics->calculate($guitarist),
         ];
 
         if ($html) {

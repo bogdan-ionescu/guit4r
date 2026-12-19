@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['email', 'token', 'token_hash', 'challenge'])]
+#[Fillable(['email', 'token', 'token_hash', 'challenge', 'redeemed_at'])]
 #[Hidden(['email', 'token', 'token_hash'])]
 class Invitation extends Model
 {
@@ -40,6 +40,6 @@ class Invitation extends Model
 
     protected function casts(): array
     {
-        return ['token' => 'encrypted', 'challenge' => 'boolean'];
+        return ['token' => 'encrypted', 'challenge' => 'boolean', 'redeemed_at' => 'immutable_datetime'];
     }
 }

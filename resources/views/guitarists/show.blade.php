@@ -97,7 +97,39 @@
         </div>
     </header>
     <div class="stack">
-        <section class="profile-battles-section" aria-labelledby="profile-battles-title">
+        @php
+            $participationMetrics = [
+                ['key' => 'challenge_responsiveness', 'label' => 'Challenge response', 'actions' => 'challenges answered', 'empty' => 'No challenges received yet.'],
+                ['key' => 'battle_responsiveness', 'label' => 'Battle response', 'actions' => 'takes submitted', 'empty' => 'No takes required yet.'],
+                ['key' => 'voting_participation', 'label' => 'Voting participation', 'actions' => 'eligible battles voted on', 'empty' => 'No eligible battles to vote on yet.'],
+            ];
+        @endphp
+        <section class="profile-participation" aria-labelledby="profile-participation-title">
+            <h2 id="profile-participation-title">Participation</h2>
+            <div class="profile-participation-grid">
+                @foreach ($participationMetrics as $item)
+                    @php
+                        $metric = $profile['participation'][$item['key']];
+                    @endphp
+                    <article class="profile-participation-metric">
+                        <h3>{{ $item['label'] }}</h3>
+                        <strong @class(['is-unrated' => $metric['percentage'] === null])>{{ $metric['percentage'] === null ? 'No score yet' : $metric['percentage'].'%' }}</strong>
+                        @if ($metric['total'] > 0)
+                            <span>
+                                {{ number_format($metric['completed']) }} of {{ number_format($metric['total']) }} {{ $item['actions'] }}
+                                @if ($metric['outstanding'] > 0)
+                                    <span class="profile-participation-outstanding">· {{ number_format($metric['outstanding']) }} outstanding</span>
+                                @endif
+                            </span>
+                        @else
+                            <span>{{ $item['empty'] }}</span>
+                        @endif
+                        <span @class(['profile-participation-meter', 'is-unrated' => $metric['percentage'] === null]) aria-hidden="true" style="--score: {{ $metric['percentage'] ?? 0 }}%"><span></span></span>
+                    </article>
+                @endforeach
+            </div>
+        </section>
+        <section class="panel profile-battles-section" aria-labelledby="profile-battles-title">
             <h2 id="profile-battles-title">Battles <span>{{ $profile['battles']->count() }}</span></h2>
             <ul class="profile-list profile-battle-list">
                 @forelse ($profile['battles'] as $battle)

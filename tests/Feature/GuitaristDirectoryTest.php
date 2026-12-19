@@ -32,11 +32,115 @@ class GuitaristDirectoryTest extends TestCase
 
         $this->get('/members')->assertOk()
             ->assertSeeTextInOrder(['Members', '@fretpilot', '@stringpilot'])
+            ->assertSeeText('Challenge response')
+            ->assertSeeText('Battle response')
+            ->assertSeeText('Voting participation')
+            ->assertSee('headers="member-sort-battle_responsiveness" class="member-sort-active"', false)
+            ->assertSee('aria-sort="descending"', false)
             ->assertSee('href="/stringpilot"', false)
             ->assertDontSeeText('@departed')
             ->assertDontSee('private@example.test')
             ->assertDontSee('unfinished@example.test')
             ->assertDontSee('opponent=');
+    }
+
+    public function test_members_can_be_sorted_by_challenge_responsiveness_with_unrated_members_last(): void
+    {
+        $this->withoutVite();
+        $low = User::factory()->create(['username' => 'bravoplayer']);
+        $high = User::factory()->create(['username' => 'charlieplayer']);
+        $unrated = User::factory()->create(['username' => 'alphaplayer']);
+        $challenger = User::factory()->create(['username' => 'stringpilot']);
+
+        foreach ([$high, $low] as $member) {
+            $accepted = Battle::issue($challenger->id, $member->id);
+            $accepted->update(['status' => Battle::IN_PROGRESS]);
+        }
+        Battle::issue($challenger->id, $low->id);
+
+        $this->get('/members?sort=challenge_responsiveness')->assertOk()
+            ->assertSeeTextInOrder(['@charlieplayer', '100%', '@bravoplayer', '50%', '@alphaplayer', 'No record'])
+            ->assertSee('aria-sort="descending"', false)
+            ->assertSee('headers="member-sort-challenge_responsiveness" class="member-sort-active"', false)
+            ->assertSee('href="/members?sort=challenge_responsiveness&amp;direction=asc"', false)
+            ->assertSeeText('Challenge response');
+
+        $this->get('/members?sort=challenge_responsiveness&direction=asc')->assertOk()
+            ->assertSeeTextInOrder(['@bravoplayer', '50%', '@charlieplayer', '100%', '@alphaplayer', 'No record'])
+            ->assertSee('aria-sort="ascending"', false);
+
+    }
+
+    public function test_members_can_be_sorted_by_battle_responsiveness(): void
+    {
+        $this->withoutVite();
+        $complete = User::factory()->create(['username' => 'topplayer']);
+        $owing = User::factory()->create(['username' => 'nextplayer']);
+        $other = User::factory()->create(['username' => 'stringpilot']);
+
+        $completedBattle = Battle::issue($complete->id, $other->id);
+        $completedBattle->update(['status' => Battle::VOTING, 'voting_ends_at' => now()->addDay()]);
+        $completedBattle->submissions()->create([
+            'guitarist_id' => $complete->id,
+            'turn' => 1,
+            'audio_path' => 'takes/top.mp3',
+            'audio_type' => 'mp3',
+        ]);
+
+        Battle::issue($owing->id, $other->id)->update(['status' => Battle::IN_PROGRESS]);
+
+        $this->get('/members?sort=battle_responsiveness')->assertOk()
+            ->assertSeeTextInOrder(['@topplayer', '100%', '@nextplayer', '0%'])
+            ->assertSeeText('Battle response');
+    }
+
+    public function test_members_can_be_sorted_by_voting_participation(): void
+    {
+        $this->withoutVite();
+        $voted = User::factory()->create(['username' => 'topvoter', 'created_at' => now()->subDay()]);
+        $unvoted = User::factory()->create(['username' => 'nextvoter', 'created_at' => now()->subDay()]);
+        $challenger = User::factory()->create(['username' => 'challenger']);
+        $opponent = User::factory()->create(['username' => 'opponent']);
+
+        $battle = Battle::issue($challenger->id, $opponent->id);
+        $battle->update(['status' => Battle::VOTING, 'voting_ends_at' => now()->addDay()]);
+        $battle->ballots()->create([
+            'voter_id' => $voted->id,
+            'skills' => [],
+            'challenger_points' => 20,
+            'challenged_points' => 20,
+        ]);
+
+        $this->get('/members?sort=voting_participation')->assertOk()
+            ->assertSeeTextInOrder(['@topvoter', '100%', '@nextvoter', '0%'])
+            ->assertSeeText('Voting participation');
+    }
+
+    public function test_invalid_member_sort_falls_back_to_battle_response(): void
+    {
+        $this->withoutVite();
+        User::factory()->create(['username' => 'stringpilot']);
+        User::factory()->create(['username' => 'fretpilot']);
+
+        $this->get('/members?sort=private_data')->assertOk()
+            ->assertSeeTextInOrder(['@fretpilot', '@stringpilot'])
+            ->assertSee('headers="member-sort-battle_responsiveness" class="member-sort-active"', false)
+            ->assertSee('aria-sort="descending"', false);
+    }
+
+    public function test_metric_sort_applies_before_pagination_and_keeps_the_sort_for_next_page(): void
+    {
+        $this->withoutVite();
+        $challenger = User::factory()->create(['username' => 'challenger']);
+        $topMember = User::factory()->create(['username' => 'zztopplayer']);
+        foreach (range(1, 24) as $index) {
+            User::factory()->create(['username' => 'player'.str_pad((string) $index, 2, '0', STR_PAD_LEFT)]);
+        }
+        Battle::issue($challenger->id, $topMember->id)->update(['status' => Battle::DECLINED]);
+
+        $this->get('/members?sort=challenge_responsiveness')->assertOk()
+            ->assertSeeTextInOrder(['@zztopplayer', '100%'])
+            ->assertSee('sort=challenge_responsiveness&amp;direction=desc&amp;page=2', false);
     }
 
     public function test_explicit_application_routes_take_precedence_over_profile_urls(): void

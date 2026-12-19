@@ -10,27 +10,67 @@
         @endif
     </header>
 
-    <ul class="member-list" aria-label="Members">
+    <div class="members-table-scroll">
+    <table class="members-table">
+        <thead>
+            <tr>
+                @foreach ($sorts as $value => $label)
+                    @php
+                        $nextDirection = $sort === $value
+                            ? ($direction === 'asc' ? 'desc' : 'asc')
+                            : ($value === 'username' ? 'asc' : 'desc');
+                    @endphp
+                    <th id="member-sort-{{ $value }}" scope="col" @class(['member-sort-active' => $sort === $value]) @if ($sort === $value) aria-sort="{{ $direction === 'asc' ? 'ascending' : 'descending' }}" @endif>
+                        <a href="{{ route('members.index', ['sort' => $value, 'direction' => $nextDirection], absolute: false) }}">
+                            {{ $label }}
+                            @if ($sort === $value)
+                                <span aria-hidden="true">{{ $direction === 'asc' ? '↑' : '↓' }}</span>
+                            @endif
+                        </a>
+                    </th>
+                @endforeach
+            </tr>
+        </thead>
+        <tbody>
         @forelse ($members as $member)
-            <li class="panel member-card">
-                <a class="member-profile" href="{{ route('guitarists.show', $member->username, absolute: false) }}" title="{{ '@'.$member->username }}">
-                    <x-player-avatar :guitarist="$member" />
-                    <span class="member-name">
-                        <strong>{{ '@'.$member->username }}</strong>
-                        @if (! $member->accepts_challenges)
-                            <span class="member-challenge-status">Not accepting challenges</span>
+            <tr>
+                <th @class(['members-table-name' => true, 'member-sort-active' => $sort === 'username']) scope="row">
+                    <span class="members-table-name-content">
+                        <a class="member-profile" href="{{ route('guitarists.show', $member->username, absolute: false) }}" title="{{ '@'.$member->username }}">
+                            <x-player-avatar :guitarist="$member" />
+                            <span class="member-name">
+                                <strong>{{ '@'.$member->username }}</strong>
+                                @if (! $member->accepts_challenges)
+                                    <span class="member-challenge-status">Not accepting challenges</span>
+                                @endif
+                            </span>
+                        </a>
+                        @if ($member->accepts_challenges && auth()->user()?->isActiveGuitarist() && auth()->id() !== $member->id)
+                            <a class="button button-secondary members-table-challenge" href="{{ route('battles.create', ['opponent' => $member->username], absolute: false) }}"
+                                aria-label="Challenge {{ '@'.$member->username }}">Challenge</a>
                         @endif
                     </span>
-                </a>
-                @if ($member->accepts_challenges && auth()->user()?->isActiveGuitarist() && auth()->id() !== $member->id)
-                    <a class="button button-secondary" href="{{ route('battles.create', ['opponent' => $member->username], absolute: false) }}"
-                        aria-label="Challenge {{ '@'.$member->username }}">Challenge</a>
-                @endif
-            </li>
+                </th>
+                @foreach (['challenge_responsiveness', 'battle_responsiveness', 'voting_participation'] as $metricKey)
+                    @php($metric = $member->directory_metrics[$metricKey])
+                    <td headers="member-sort-{{ $metricKey }}" @class(['member-sort-active' => $sort === $metricKey])>
+                        <span class="member-metric-label" aria-hidden="true">{{ $sorts[$metricKey] }}</span>
+                        @if ($metric['percentage'] === null)
+                            <span class="member-metric-empty">No record</span>
+                        @else
+                            <strong>{{ $metric['percentage'] }}%</strong>
+                            <span class="member-metric-detail">{{ $metric['completed'] }}/{{ $metric['total'] }}</span>
+                            <span class="member-score-meter" aria-hidden="true" style="--score: {{ $metric['percentage'] }}%"><span></span></span>
+                        @endif
+                    </td>
+                @endforeach
+            </tr>
         @empty
-            <li class="empty">No members yet.</li>
+            <tr><td class="empty" colspan="4">No members yet.</td></tr>
         @endforelse
-    </ul>
+        </tbody>
+    </table>
+    </div>
 
     @if ($members->hasPages())
         <nav class="pagination" aria-label="Member pages">

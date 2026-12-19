@@ -65,6 +65,7 @@ class GuitaristInvitationTest extends TestCase
 
         $this->travel(365)->days();
         $this->register('new-player', 'NEW@example.test', $token)->assertCreated()->assertJsonPath('data.membership_pending', false);
+        $this->assertNotNull(User::where('username', 'new-player')->firstOrFail()->receivedInvitation()->firstOrFail()->redeemed_at);
         $this->assertAuthenticated();
         Auth::logout();
         $this->post('/sign-in', ['email' => 'NEW@example.test', 'password' => 'Fretboard-123!'])->assertRedirect('/battles');

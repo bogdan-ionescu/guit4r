@@ -157,6 +157,32 @@ p { margin: 0; }
 .challenge-page-header { margin-bottom: 28px; }
 .challenge-page-header p { max-width: 62ch; }
 .directory-header { margin-bottom: 26px; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.members-table-scroll { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); background: var(--panel); }
+.members-table { width: 100%; min-width: 0; table-layout: fixed; border-collapse: collapse; text-align: left; }
+.members-table th:first-child, .members-table td:first-child { width: 40%; }
+.members-table th:not(:first-child), .members-table td:not(:first-child) { width: 20%; }
+.members-table th, .members-table td { padding: 13px 16px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.members-table thead th { color: var(--muted); font-size: .82rem; font-weight: 650; white-space: nowrap; }
+.members-table thead a { color: inherit; text-decoration: none; }
+.members-table thead a:hover, .members-table thead th[aria-sort] a { color: var(--accent); }
+.members-table thead a span { margin-inline-start: 4px; }
+.members-table .member-sort-active { background-color: #2b2e23 !important; }
+.members-table tbody tr:last-child > * { border-bottom: 0; }
+.members-table tbody tr:hover { background: color-mix(in srgb, var(--panel) 80%, var(--accent)); }
+.members-table tbody tr:hover .member-sort-active,
+.members-table tbody tr:focus-within .member-sort-active { background-color: #414932 !important; }
+.members-table-name { width: 34%; font-weight: 600; }
+.members-table-name-content { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.members-table-name .member-profile { color: var(--ink); text-decoration: none; }
+.members-table-name .battle-avatar { --avatar-size: 40px; }
+.members-table-challenge { flex: none; padding: 6px 10px; font-size: .78rem; }
+.members-table td { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.members-table td > strong { color: var(--accent); font-size: 1rem; }
+.member-metric-detail, .member-metric-empty { margin-inline-start: 5px; color: var(--muted); font-size: .78rem; }
+.member-score-meter { display: block; width: min(100%, 96px); height: 4px; margin-top: 5px; overflow: hidden; border-radius: 999px; background: color-mix(in srgb, var(--muted) 24%, transparent); }
+.member-score-meter > span { display: block; width: var(--score); height: 100%; border-radius: inherit; background: var(--accent); }
+.member-metric-label { display: none; }
 .battle-directory-header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-bottom: 14px; }
 .battle-directory-header h1 { margin-inline-end: auto; font-size: clamp(1.65rem, 3.2vw, 2.5rem); letter-spacing: -.04em; }
 .panel.my-battles { display: grid; gap: 12px; margin: clamp(20px, 3vw, 32px) 0 22px; border-color: #b6d968; background: var(--accent); color: #182108; }
@@ -696,6 +722,7 @@ button.comment-action-button { cursor: pointer; }
     align-items: center;
     gap: clamp(14px, 1.5vw, 22px);
 }
+.profile-hero:not(:has(.profile-link-panel)) { grid-template-columns: minmax(190px, 220px) minmax(0, 1fr); }
 .profile-portrait { position: relative; display: grid; place-items: center; min-width: 0; }
 .profile-portrait::before {
     position: absolute;
@@ -772,6 +799,21 @@ button.comment-action-button { cursor: pointer; }
     overflow: hidden;
 }
 .member-challenge-status { color: var(--muted); font-size: .75rem; }
+.member-directory-score { display: inline-flex; align-items: baseline; flex-wrap: wrap; gap: 5px; color: var(--accent); font-size: .8rem; font-weight: 750; }
+.member-directory-score > span { color: var(--muted); font-size: .88em; font-weight: 500; }
+.profile-participation { padding: 18px 20px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--panel); }
+.profile-participation > h2 { margin: 0 0 12px; font-size: 1.15rem; }
+.profile-participation-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.profile-participation-metric { position: relative; display: grid; grid-template-rows: auto auto 1fr auto; gap: 7px; min-width: 0; min-height: 164px; padding: 16px; overflow: hidden; border: 1px solid var(--border); border-top: 2px solid color-mix(in srgb, var(--accent) 72%, var(--border)); border-radius: 12px; background: var(--inset); }
+.profile-participation-metric h3 { margin: 0; color: var(--muted); font-size: .82rem; font-weight: 650; }
+.profile-participation-metric strong { color: var(--accent); font-size: clamp(1.65rem, 2.4vw, 2rem); line-height: 1.1; }
+.profile-participation-metric strong.is-unrated { color: var(--muted); font-size: clamp(1.65rem, 2.4vw, 2rem); font-weight: 750; }
+.profile-participation-metric > span, .profile-participation-metric small { color: var(--muted); font-size: .78rem; }
+.profile-participation-meter { display: block; width: 100%; height: 5px; overflow: hidden; border-radius: 999px; background: color-mix(in srgb, var(--muted) 24%, transparent); }
+.profile-participation-meter > span { display: block; width: var(--score); height: 100%; border-radius: inherit; background: var(--accent); }
+.profile-participation-meter.is-unrated { background: color-mix(in srgb, var(--muted) 14%, transparent); }
+.profile-participation-outstanding { margin-inline-start: 4px; white-space: nowrap; }
+.profile-battles-section.panel { padding: 18px 20px; }
 .profile-battle-list { gap: 12px; }
 .profile-battles-section > h2 { display: flex; align-items: baseline; gap: 12px; margin-inline: 8px; font-size: clamp(1.5rem, 2.4vw, 2rem); }
 .profile-battles-section > h2 span { color: var(--muted); font-size: .82em; font-weight: 500; }
@@ -912,12 +954,39 @@ button.recording-action-item { cursor: pointer; }
 
 
 @media (max-width: 640px) {
+    .members-table-scroll { display: block; width: 100%; overflow: visible; }
+    .members-table { display: table; width: 100%; }
+    .members-table thead { display: table-header-group; }
+    .members-table tbody { display: table-row-group; }
+    .members-table tbody tr { display: table-row; }
+    .members-table th, .members-table td { padding: 9px 4px; }
+    .members-table thead th { font-size: .67rem; line-height: 1.15; white-space: normal; overflow-wrap: anywhere; }
+    .members-table-name { width: 40%; }
+    .members-table-name-content { display: block; }
+    .members-table-name .member-profile { width: 100%; gap: 6px; }
+    .members-table-name .member-name { flex: 1; }
+    .members-table-name .battle-avatar { --avatar-size: 30px; }
+    .members-table-name .member-name { font-size: .76rem; }
+    .members-table-challenge { justify-self: start; margin-inline-start: 36px; padding: 4px 7px; font-size: .68rem; }
+    .members-table td { font-size: .75rem; white-space: normal; }
+    .members-table td > strong { display: block; font-size: .8rem; }
+    .member-metric-detail, .member-metric-empty { display: block; margin: 2px 0 0; font-size: .65rem; line-height: 1.15; }
+    .member-score-meter { width: min(100%, 56px); height: 3px; margin-top: 4px; }
+    .member-metric-label { display: none; }
     .profile-hero { grid-template-columns: minmax(0, 1fr); gap: 22px; }
     .profile-portrait .battle-avatar { --avatar-size: clamp(176px, 58vw, 250px); }
     .profile-summary { text-align: center; }
     .profile-public-details, .profile-footnote, .profile-actions { justify-content: center; }
     .profile-actions { margin-top: 16px; }
+    .profile-participation { padding: 15px; }
+    .profile-participation-grid { grid-template-columns: minmax(0, 1fr); }
+    .profile-participation-metric { grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 4px 12px; }
+    .profile-participation-metric h3 { grid-column: 1; }
+    .profile-participation-metric strong { grid-column: 2; grid-row: 1 / span 2; }
+    .profile-participation-metric > span, .profile-participation-metric small { grid-column: 1; }
+    .profile-participation-meter { grid-column: 1 / -1; }
     .profile-link-panel { grid-column: auto; }
+    .profile-battles-section.panel { padding: 15px; }
     .profile-battle-link { grid-template-columns: minmax(0, 1fr) auto; padding: 14px; }
     .profile-battle-matchup { gap: 8px; }
     .profile-battle-player { gap: 6px; }
