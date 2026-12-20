@@ -25,7 +25,6 @@ class ProfileController extends Controller
 {
     private const MEMBER_SORTS = [
         'username' => 'Username',
-        'challenge_responsiveness' => 'Challenge response',
         'battle_responsiveness' => 'Battle response',
         'voting_participation' => 'Voting participation',
         'recruits' => 'Recruits',

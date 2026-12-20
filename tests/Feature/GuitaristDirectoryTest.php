@@ -32,8 +32,8 @@ class GuitaristDirectoryTest extends TestCase
 
         $this->get('/members')->assertOk()
             ->assertSeeTextInOrder(['Members', '@fretpilot', '@stringpilot'])
-            ->assertSeeText('Challenge response')
             ->assertSeeText('Battle response')
+            ->assertDontSeeText('Challenge response')
             ->assertSeeText('Voting participation')
             ->assertSee('headers="member-sort-battle_responsiveness" class="member-sort-active"', false)
             ->assertSee('aria-sort="descending"', false)
@@ -44,30 +44,22 @@ class GuitaristDirectoryTest extends TestCase
             ->assertDontSee('opponent=');
     }
 
-    public function test_members_can_be_sorted_by_challenge_responsiveness_with_unrated_members_last(): void
+    public function test_battle_response_sort_combines_challenge_decisions_and_required_takes(): void
     {
         $this->withoutVite();
         $low = User::factory()->create(['username' => 'bravoplayer']);
         $high = User::factory()->create(['username' => 'charlieplayer']);
         $unrated = User::factory()->create(['username' => 'alphaplayer']);
         $challenger = User::factory()->create(['username' => 'stringpilot']);
+        Battle::issue($challenger->id, $high->id)->update(['status' => Battle::DECLINED]);
+        Battle::issue($challenger->id, $low->id)->update(['status' => Battle::DECLINED]);
+        Battle::issue($low->id, $challenger->id)->update(['status' => Battle::IN_PROGRESS]);
 
-        foreach ([$high, $low] as $member) {
-            $accepted = Battle::issue($challenger->id, $member->id);
-            $accepted->update(['status' => Battle::IN_PROGRESS]);
-        }
-        Battle::issue($challenger->id, $low->id);
-
-        $this->get('/members?sort=challenge_responsiveness')->assertOk()
+        $this->get('/members?sort=battle_responsiveness')->assertOk()
             ->assertSeeTextInOrder(['@charlieplayer', '100%', '@bravoplayer', '50%', '@alphaplayer', 'No record'])
             ->assertSee('aria-sort="descending"', false)
-            ->assertSee('headers="member-sort-challenge_responsiveness" class="member-sort-active"', false)
-            ->assertSee('href="/members?sort=challenge_responsiveness&amp;direction=asc"', false)
-            ->assertSeeText('Challenge response');
-
-        $this->get('/members?sort=challenge_responsiveness&direction=asc')->assertOk()
-            ->assertSeeTextInOrder(['@bravoplayer', '50%', '@charlieplayer', '100%', '@alphaplayer', 'No record'])
-            ->assertSee('aria-sort="ascending"', false);
+            ->assertSee('headers="member-sort-battle_responsiveness" class="member-sort-active"', false)
+            ->assertDontSeeText('Challenge response');
 
     }
 
@@ -179,9 +171,9 @@ class GuitaristDirectoryTest extends TestCase
         }
         Battle::issue($challenger->id, $topMember->id)->update(['status' => Battle::DECLINED]);
 
-        $this->get('/members?sort=challenge_responsiveness')->assertOk()
+        $this->get('/members?sort=battle_responsiveness')->assertOk()
             ->assertSeeTextInOrder(['@zztopplayer', '100%'])
-            ->assertSee('sort=challenge_responsiveness&amp;direction=desc&amp;page=2', false);
+            ->assertSee('sort=battle_responsiveness&amp;direction=desc&amp;page=2', false);
     }
 
     public function test_explicit_application_routes_take_precedence_over_profile_urls(): void

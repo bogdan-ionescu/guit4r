@@ -11,7 +11,7 @@ class ProfileParticipationMetricsTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_challenge_responsiveness_uses_ten_recent_decisions_and_all_received_pending_challenges(): void
+    public function test_battle_responsiveness_combines_recent_challenge_decisions_with_outstanding_challenges(): void
     {
         $member = User::factory()->create(['username' => 'riffmaker']);
         $other = User::factory()->create(['username' => 'stringpilot']);
@@ -23,13 +23,13 @@ class ProfileParticipationMetricsTest extends TestCase
         Battle::issue($other->id, $member->id);
         Battle::issue($member->id, $other->id); // Outgoing challenges are not responses owed to this member.
 
-        $metric = $this->getJson('/riffmaker')->assertOk()->json('data.participation.challenge_responsiveness');
+        $metric = $this->getJson('/riffmaker')->assertOk()->json('data.participation.battle_responsiveness');
 
         $this->assertSame(['percentage' => 91, 'completed' => 10, 'total' => 11, 'outstanding' => 1], $metric);
 
         $pending = Battle::query()->where('challenged_id', $member->id)->where('status', Battle::PENDING)->firstOrFail();
         $pending->update(['status' => Battle::DECLINED]);
-        $restored = $this->getJson('/riffmaker')->assertOk()->json('data.participation.challenge_responsiveness');
+        $restored = $this->getJson('/riffmaker')->assertOk()->json('data.participation.battle_responsiveness');
         $this->assertSame(['percentage' => 100, 'completed' => 10, 'total' => 10, 'outstanding' => 0], $restored);
     }
 
@@ -61,6 +61,20 @@ class ProfileParticipationMetricsTest extends TestCase
         $this->submitTake($owed, 2, $member);
         $restored = $this->getJson('/riffmaker')->assertOk()->json('data.participation.battle_responsiveness');
         $this->assertSame(['percentage' => 100, 'completed' => 10, 'total' => 10, 'outstanding' => 0], $restored);
+    }
+
+    public function test_declining_a_challenge_counts_as_one_response_but_does_not_cancel_an_outstanding_take(): void
+    {
+        $member = User::factory()->create(['username' => 'riffmaker']);
+        $other = User::factory()->create(['username' => 'stringpilot']);
+
+        Battle::issue($other->id, $member->id)->update(['status' => Battle::DECLINED]);
+        $takeOwed = Battle::issue($member->id, $other->id);
+        $takeOwed->update(['status' => Battle::IN_PROGRESS]);
+
+        $metric = $this->getJson('/riffmaker')->assertOk()->json('data.participation.battle_responsiveness');
+
+        $this->assertSame(['percentage' => 50, 'completed' => 1, 'total' => 2, 'outstanding' => 1], $metric);
     }
 
     public function test_voting_participation_counts_eligible_open_and_closed_battles_only(): void
@@ -141,9 +155,8 @@ class ProfileParticipationMetricsTest extends TestCase
         User::factory()->create(['username' => 'riffmaker']);
 
         $this->get('/riffmaker', ['Accept' => 'text/html'])->assertOk()
-            ->assertSeeText('Participation')
-            ->assertSeeText('Challenge response')
             ->assertSeeText('Battle response')
+            ->assertDontSeeText('Challenge response')
             ->assertSeeText('Voting participation')
             ->assertSeeText('No record');
     }

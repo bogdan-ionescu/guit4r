@@ -99,7 +99,6 @@
     <div class="stack">
         @php
             $participationMetrics = [
-                ['key' => 'challenge_responsiveness', 'label' => 'Challenge response'],
                 ['key' => 'battle_responsiveness', 'label' => 'Battle response'],
                 ['key' => 'voting_participation', 'label' => 'Voting participation'],
             ];

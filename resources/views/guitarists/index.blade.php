@@ -51,7 +51,7 @@
                         @endif
                     </span>
                 </th>
-                @foreach (['challenge_responsiveness', 'battle_responsiveness', 'voting_participation'] as $metricKey)
+                @foreach (['battle_responsiveness', 'voting_participation'] as $metricKey)
                     @php($metric = $member->directory_metrics[$metricKey])
                     <td headers="member-sort-{{ $metricKey }}" @class(['member-sort-active' => $sort === $metricKey])>
                         <span class="member-metric-label" aria-hidden="true">{{ $sorts[$metricKey] }}</span>
@@ -70,7 +70,7 @@
                 </td>
             </tr>
         @empty
-            <tr><td class="empty" colspan="5">No members yet.</td></tr>
+            <tr><td class="empty" colspan="4">No members yet.</td></tr>
         @endforelse
         </tbody>
     </table>

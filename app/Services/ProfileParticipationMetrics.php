@@ -33,7 +33,6 @@ class ProfileParticipationMetrics
         $metrics = [];
         foreach ($ids as $id) {
             $metrics[$id] = [
-                'challenge_responsiveness' => ['percentage' => null, 'completed' => 0, 'total' => 0, 'outstanding' => 0],
                 'battle_responsiveness' => ['percentage' => null, 'completed' => 0, 'total' => 0, 'outstanding' => 0],
                 'voting_participation' => ['percentage' => null, 'completed' => 0, 'total' => 0, 'outstanding' => 0],
             ];
@@ -43,12 +42,11 @@ class ProfileParticipationMetrics
             return $metrics;
         }
 
-        $decided = Battle::query()
-            ->selectRaw('challenged_id, COUNT(*) as action_count')
+        $decisions = Battle::query()
             ->whereIn('challenged_id', $ids)
             ->where('status', '<>', Battle::PENDING)
-            ->groupBy('challenged_id')
-            ->pluck('action_count', 'challenged_id');
+            ->get(['challenged_id', 'updated_at'])
+            ->groupBy('challenged_id');
         $pending = Battle::query()
             ->selectRaw('challenged_id, COUNT(*) as action_count')
             ->whereIn('challenged_id', $ids)
@@ -56,11 +54,10 @@ class ProfileParticipationMetrics
             ->groupBy('challenged_id')
             ->pluck('action_count', 'challenged_id');
 
-        $takes = BattleSubmission::query()
-            ->selectRaw('guitarist_id, COUNT(*) as action_count')
+        $submittedTakes = BattleSubmission::query()
             ->whereIn('guitarist_id', $ids)
-            ->groupBy('guitarist_id')
-            ->pluck('action_count', 'guitarist_id');
+            ->get(['guitarist_id', 'created_at'])
+            ->groupBy('guitarist_id');
 
         $outstandingTakes = [];
         Battle::query()
@@ -104,15 +101,22 @@ class ProfileParticipationMetrics
 
         foreach ($guitarists as $guitarist) {
             $id = $guitarist->id;
-            $decidedCount = min((int) ($decided[$id] ?? 0), self::RESPONSIVENESS_WINDOW);
             $pendingCount = (int) ($pending[$id] ?? 0);
-            $takeCount = min((int) ($takes[$id] ?? 0), self::RESPONSIVENESS_WINDOW);
+            $completedActions = collect($decisions->get($id, collect()))
+                ->map(fn (Battle $battle) => $battle->updated_at)
+                ->concat(collect($submittedTakes->get($id, collect()))->pluck('created_at'))
+                ->sortDesc()
+                ->take(self::RESPONSIVENESS_WINDOW)
+                ->count();
             $outstandingTakeCount = (int) ($outstandingTakes[$id] ?? 0);
             $votingActions = $guitarist->isActiveGuitarist() ? $voting->get($id) : null;
 
             $metrics[$id] = [
-                'challenge_responsiveness' => $this->metric($decidedCount, $decidedCount + $pendingCount, $pendingCount),
-                'battle_responsiveness' => $this->metric($takeCount, $takeCount + $outstandingTakeCount, $outstandingTakeCount),
+                'battle_responsiveness' => $this->metric(
+                    $completedActions,
+                    $completedActions + $pendingCount + $outstandingTakeCount,
+                    $pendingCount + $outstandingTakeCount,
+                ),
                 'voting_participation' => $this->metric(
                     (int) ($votingActions->completed ?? 0),
                     (int) ($votingActions->total ?? 0),
