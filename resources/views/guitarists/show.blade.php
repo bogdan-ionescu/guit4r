@@ -98,11 +98,45 @@
     </header>
     <div class="stack">
         @php
+            $ratingLabels = [
+                'precision' => 'Precision',
+                'rhythm' => 'Rhythm',
+                'feel' => 'Feel',
+                'phrasing' => 'Phrasing',
+                'creativity' => 'Creativity',
+            ];
             $participationMetrics = [
                 ['key' => 'battle_responsiveness', 'label' => 'Battle response'],
                 ['key' => 'voting_participation', 'label' => 'Voting participation'],
             ];
         @endphp
+        <section class="profile-ratings" aria-label="GUIT4R Rank and performance ratings">
+            <dl class="profile-rating-summary">
+                <div><dt>GUIT4R Rank</dt><dd>{{ $profile['ratings']['rank'] === null ? 'Unranked' : '#'.number_format($profile['ratings']['rank']) }}</dd></div>
+                <div><dt>Overall</dt><dd>{{ $profile['ratings']['overall'] === null ? '—' : number_format($profile['ratings']['overall'], 2).'/5' }}</dd></div>
+            </dl>
+            <dl class="profile-skill-ratings" aria-label="Skill ratings">
+                @foreach ($ratingLabels as $skill => $label)
+                    @php
+                        $rating = $profile['ratings']['skills'][$skill] ?? null;
+                    @endphp
+                    <div class="profile-skill-rating">
+                        <dt>{{ $label }}</dt>
+                        <dd>
+                            @if ($rating === null)
+                                <span class="profile-skill-unrated">No rating</span>
+                            @else
+                                <span class="profile-star-rating" role="img" aria-label="{{ number_format($rating, 2) }} out of 5 stars">
+                                    <span aria-hidden="true">★★★★★</span>
+                                    <span class="profile-star-rating-fill" aria-hidden="true" style="--star-fill: {{ $rating / 5 * 100 }}%">★★★★★</span>
+                                </span>
+                                <strong>{{ number_format($rating, 2) }}<span>/5</span></strong>
+                            @endif
+                        </dd>
+                    </div>
+                @endforeach
+            </dl>
+        </section>
         <section class="profile-participation" aria-label="Participation">
             <div class="profile-participation-grid">
                 @foreach ($participationMetrics as $item)

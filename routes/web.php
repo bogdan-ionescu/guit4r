@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AvatarController;
+use App\Http\Controllers\BackingTrackController;
 use App\Http\Controllers\BattleAssetController;
 use App\Http\Controllers\BattleBallotController;
 use App\Http\Controllers\BattleCommentController;
@@ -49,6 +50,7 @@ Route::post('/media/recordings/{recording}/plays', [RecordingController::class, 
 Route::get('/media/recordings/{recording}/original', [RecordingController::class, 'downloadOriginal'])->name('recording-audio.original');
 
 Route::get('/battles', [BattleController::class, 'index'])->name('battles.index');
+Route::get('/backing-tracks', [BackingTrackController::class, 'index'])->name('backing-tracks.index');
 Route::middleware(['auth', EnsureGuitarist::class])->get('/battles/challenge', [BattleController::class, 'create'])->name('battles.create');
 Route::middleware(['auth', EnsureGuitarist::class])->get('/battles/opponents', [BattleController::class, 'opponents'])->name('battles.opponents');
 Route::get('/battles/{battle}', [BattleController::class, 'show'])->name('battles.show');

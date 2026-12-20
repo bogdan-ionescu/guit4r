@@ -288,8 +288,9 @@ function showErrors(box, messages, form = null) {
 const players = [...document.querySelectorAll('[data-play]')].map((button) => ({
     button,
     audio: document.getElementById(button.getAttribute('aria-controls')),
-    number: button.dataset.play,
-    error: button.closest('.take').querySelector('.audio-error'),
+    label: button.dataset.playLabel ?? `take ${button.dataset.play}`,
+    group: button.dataset.playGroup ?? 'battle-takes',
+    error: button.closest('.take, .backing-track-card')?.querySelector('.audio-error'),
 }));
 
 const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
@@ -310,29 +311,29 @@ for (const audio of document.querySelectorAll('audio[data-play-url]')) {
 }
 
 for (const player of players) {
-    const { audio, button, number, error } = player;
+    const { audio, button, label, error } = player;
     const updateLabel = () => {
         const action = audio.paused ? 'Play' : 'Pause';
         button.textContent = action;
-        button.setAttribute('aria-label', `${action} take ${number}`);
+        button.setAttribute('aria-label', `${action} ${label}`);
     };
 
     for (const name of ['play', 'pause', 'ended']) audio.addEventListener(name, updateLabel);
     button.addEventListener('click', async () => {
-        error.hidden = true;
+        if (error) error.hidden = true;
         if (!audio.paused) {
             audio.pause();
             return;
         }
 
         for (const other of players) {
-            if (other !== player) other.audio.pause();
+            if (other !== player && other.group === player.group) other.audio.pause();
         }
         try {
             await audio.play();
         } catch {
-            if (audio.error) {
-                error.textContent = 'This take could not be played.';
+            if (audio.error && error) {
+                error.textContent = 'This audio could not be played.';
                 error.hidden = false;
             }
         }

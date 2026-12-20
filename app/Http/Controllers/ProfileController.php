@@ -7,6 +7,7 @@ use App\Models\Recording;
 use App\Models\User;
 use App\Services\AudioStorage;
 use App\Services\AvatarStorage;
+use App\Services\GuitaristRatings;
 use App\Services\ProfileParticipationMetrics;
 use App\Services\RecruitmentMetrics;
 use Illuminate\Contracts\View\View;
@@ -27,17 +28,24 @@ class ProfileController extends Controller
         'username' => 'Username',
         'battle_responsiveness' => 'Battle response',
         'voting_participation' => 'Voting participation',
+        'rank' => 'Rank',
         'recruits' => 'Recruits',
+        'overall_rating' => 'Overall',
+        'precision_rating' => 'Precision',
+        'rhythm_rating' => 'Rhythm',
+        'feel_rating' => 'Feel',
+        'phrasing_rating' => 'Phrasing',
+        'creativity_rating' => 'Creativity',
     ];
 
-    public function index(Request $request, ProfileParticipationMetrics $participationMetrics, RecruitmentMetrics $recruitmentMetrics): View
+    public function index(Request $request, ProfileParticipationMetrics $participationMetrics, RecruitmentMetrics $recruitmentMetrics, GuitaristRatings $guitaristRatings): View
     {
         $guitarists = User::query()->whereNotNull('username');
         $sort = $request->query('sort', 'battle_responsiveness');
         if (! is_string($sort) || ! array_key_exists($sort, self::MEMBER_SORTS)) {
             $sort = 'battle_responsiveness';
         }
-        $defaultDirection = $sort === 'username' ? 'asc' : 'desc';
+        $defaultDirection = in_array($sort, ['username', 'rank'], true) ? 'asc' : 'desc';
         $direction = $request->query('direction', $defaultDirection);
         if (! is_string($direction) || ! in_array($direction, ['asc', 'desc'], true)) {
             $direction = $defaultDirection;
@@ -46,9 +54,13 @@ class ProfileController extends Controller
         $memberQuery = (clone $guitarists)->where('membership_pending', false);
         $allMembers = $memberQuery->orderBy('username')->get();
         $memberMetrics = $participationMetrics->calculateForMembers($allMembers);
+        $ratingMetrics = $guitaristRatings->calculate();
 
         foreach ($allMembers as $member) {
             $member->directory_metrics = $memberMetrics[$member->id];
+            $member->rating_metrics = $ratingMetrics[$member->id] ?? [
+                'rank' => null, 'glicko_rating' => null, 'overall' => null, 'skills' => [], 'scored_battles' => 0,
+            ];
         }
         $recruitCounts = $recruitmentMetrics->countsFor($allMembers);
         foreach ($allMembers as $member) {
@@ -62,8 +74,8 @@ class ProfileController extends Controller
                 return $direction === 'desc' ? -$comparison : $comparison;
             }
 
-            $leftScore = $sort === 'recruits' ? $left->recruits_count : $left->directory_metrics[$sort]['percentage'];
-            $rightScore = $sort === 'recruits' ? $right->recruits_count : $right->directory_metrics[$sort]['percentage'];
+            $leftScore = $this->memberSortValue($left, $sort);
+            $rightScore = $this->memberSortValue($right, $sort);
 
             if ($leftScore === null || $rightScore === null) {
                 return match (true) {
@@ -100,7 +112,7 @@ class ProfileController extends Controller
         ]);
     }
 
-    public function show(Request $request, User $guitarist, AudioStorage $audio, ProfileParticipationMetrics $participationMetrics, RecruitmentMetrics $recruitmentMetrics): JsonResponse|View
+    public function show(Request $request, User $guitarist, AudioStorage $audio, ProfileParticipationMetrics $participationMetrics, RecruitmentMetrics $recruitmentMetrics, GuitaristRatings $guitaristRatings): JsonResponse|View
     {
         $html = $request->prefers(['application/json', 'text/html']) === 'text/html';
         $inviter = $guitarist->receivedInvitation()->with('sender')->first()?->sender;
@@ -167,6 +179,9 @@ class ProfileController extends Controller
             'completed_battles' => $battles->where('status', Battle::CONCLUDED)
                 ->map(fn (array $battle) => Arr::only($battle, ['id', 'url', 'result']))->values(),
             'participation' => $participationMetrics->calculate($guitarist),
+            'ratings' => $guitaristRatings->calculate()[$guitarist->id] ?? [
+                'rank' => null, 'glicko_rating' => null, 'overall' => null, 'skills' => [], 'scored_battles' => 0,
+            ],
         ];
 
         if ($html) {
@@ -183,6 +198,25 @@ class ProfileController extends Controller
         }
 
         return response()->json(['data' => $data]);
+    }
+
+    private function memberSortValue(User $member, string $sort): int|float|null
+    {
+        if ($sort === 'recruits') {
+            return $member->recruits_count;
+        }
+        if ($sort === 'battle_responsiveness' || $sort === 'voting_participation') {
+            return $member->directory_metrics[$sort]['percentage'];
+        }
+        if ($sort === 'rank') {
+            return $member->rating_metrics['rank'];
+        }
+        if ($sort === 'overall_rating') {
+            return $member->rating_metrics['overall'];
+        }
+        $skill = str_replace('_rating', '', $sort);
+
+        return $member->rating_metrics['skills'][$skill] ?? null;
     }
 
     public function network(Request $request, User $guitarist, string $direction): View

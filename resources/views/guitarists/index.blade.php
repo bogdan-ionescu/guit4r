@@ -28,6 +28,9 @@
                             @endif
                         </a>
                     </th>
+                    @if ($value === 'username')
+                        <th id="member-challenge-column" scope="col">Challenge</th>
+                    @endif
                 @endforeach
             </tr>
         </thead>
@@ -45,32 +48,60 @@
                                 @endif
                             </span>
                         </a>
-                        @if ($member->accepts_challenges && auth()->user()?->isActiveGuitarist() && auth()->id() !== $member->id)
-                            <a class="button button-secondary members-table-challenge" href="{{ route('battles.create', ['opponent' => $member->username], absolute: false) }}"
-                                aria-label="Challenge {{ '@'.$member->username }}">Challenge</a>
-                        @endif
                     </span>
                 </th>
-                @foreach (['battle_responsiveness', 'voting_participation'] as $metricKey)
-                    @php($metric = $member->directory_metrics[$metricKey])
-                    <td headers="member-sort-{{ $metricKey }}" @class(['member-sort-active' => $sort === $metricKey])>
-                        <span class="member-metric-label" aria-hidden="true">{{ $sorts[$metricKey] }}</span>
-                        @if ($metric['percentage'] === null)
-                            <span class="member-metric-empty">No record</span>
-                        @else
-                            <strong>{{ $metric['percentage'] }}%</strong>
-                            <span class="member-metric-detail">{{ $metric['completed'] }}/{{ $metric['total'] }}</span>
-                            <span class="member-score-meter" aria-hidden="true" style="--score: {{ $metric['percentage'] }}%"><span></span></span>
-                        @endif
-                    </td>
-                @endforeach
-                <td headers="member-sort-recruits" @class(['member-sort-active' => $sort === 'recruits'])>
-                    <span class="member-metric-label" aria-hidden="true">Recruits</span>
-                    <strong class="members-table-recruit-count">{{ number_format($member->recruits_count) }}</strong>
+                <td headers="member-challenge-column" class="members-table-challenge-cell">
+                    @if ($member->accepts_challenges && (auth()->guest() || (auth()->user()->isActiveGuitarist() && auth()->id() !== $member->id)))
+                        @php
+                            $challengeUrl = route('battles.create', ['opponent' => $member->username], absolute: false);
+                            if (auth()->guest()) {
+                                $challengeUrl = route('login', ['next' => $challengeUrl], absolute: false);
+                            }
+                        @endphp
+                        <a class="button button-secondary members-table-challenge" href="{{ $challengeUrl }}"
+                            aria-label="Challenge {{ '@'.$member->username }}">Challenge</a>
+                    @endif
                 </td>
+                @foreach ($sorts as $key => $label)
+                    @if ($key !== 'username')
+                        @php
+                            $metric = in_array($key, ['battle_responsiveness', 'voting_participation'], true)
+                                ? $member->directory_metrics[$key]
+                                : null;
+                            $rating = $key === 'overall_rating'
+                                ? $member->rating_metrics['overall']
+                                : ($member->rating_metrics['skills'][str_replace('_rating', '', $key)] ?? null);
+                        @endphp
+                        <td headers="member-sort-{{ $key }}" @class(['member-sort-active' => $sort === $key])>
+                        @if ($key === 'battle_responsiveness' || $key === 'voting_participation')
+                            @if ($metric['percentage'] === null)
+                                <span class="member-metric-empty">No record</span>
+                            @else
+                                <strong>{{ $metric['percentage'] }}%</strong>
+                                <span class="member-metric-detail">{{ $metric['completed'] }}/{{ $metric['total'] }}</span>
+                                <span class="member-score-meter" aria-hidden="true" style="--score: {{ $metric['percentage'] }}%"><span></span></span>
+                            @endif
+                        @elseif ($key === 'recruits')
+                            <strong class="members-table-recruit-count">{{ number_format($member->recruits_count) }}</strong>
+                        @elseif ($key === 'rank')
+                            @if ($member->rating_metrics['rank'] === null)
+                                <span class="member-metric-empty">Unranked</span>
+                            @else
+                                <strong>#{{ number_format($member->rating_metrics['rank']) }}</strong>
+                            @endif
+                        @else
+                            @if ($rating === null)
+                                <span class="member-metric-empty">—</span>
+                            @else
+                                <strong>{{ number_format($rating, 2) }}</strong><span class="member-metric-detail">/5</span>
+                            @endif
+                        @endif
+                        </td>
+                    @endif
+                @endforeach
             </tr>
         @empty
-            <tr><td class="empty" colspan="4">No members yet.</td></tr>
+            <tr><td class="empty" colspan="{{ count($sorts) + 1 }}">No members yet.</td></tr>
         @endforelse
         </tbody>
     </table>

@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Battle;
+use App\Models\BattleBallot;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -32,6 +33,7 @@ class GuitaristDirectoryTest extends TestCase
 
         $this->get('/members')->assertOk()
             ->assertSeeTextInOrder(['Members', '@fretpilot', '@stringpilot'])
+            ->assertSeeTextInOrder(['Username', 'Challenge', 'Battle response', 'Voting participation', 'Rank', 'Recruits', 'Overall', 'Precision', 'Rhythm', 'Feel', 'Phrasing', 'Creativity'])
             ->assertSeeText('Battle response')
             ->assertDontSeeText('Challenge response')
             ->assertSeeText('Voting participation')
@@ -41,7 +43,7 @@ class GuitaristDirectoryTest extends TestCase
             ->assertDontSeeText('@departed')
             ->assertDontSee('private@example.test')
             ->assertDontSee('unfinished@example.test')
-            ->assertDontSee('opponent=');
+            ->assertSee('href="/sign-in?next=%2Fbattles%2Fchallenge%3Fopponent%3Dfretpilot"', false);
     }
 
     public function test_battle_response_sort_combines_challenge_decisions_and_required_takes(): void
@@ -84,6 +86,53 @@ class GuitaristDirectoryTest extends TestCase
         $this->get('/members?sort=battle_responsiveness')->assertOk()
             ->assertSeeTextInOrder(['@topplayer', '100%', '@nextplayer', '0%'])
             ->assertSeeText('Battle response');
+    }
+
+    public function test_members_can_sort_by_guit4r_rank_and_overall_rating(): void
+    {
+        $this->withoutVite();
+        $winner = User::factory()->create(['username' => 'winner']);
+        $loser = User::factory()->create(['username' => 'loser']);
+        $voter = User::factory()->create(['username' => 'voter']);
+        $battle = Battle::create([
+            'challenger_id' => $winner->id,
+            'challenged_id' => $loser->id,
+            'status' => Battle::VOTING,
+            'voting_ends_at' => now()->subHour(),
+        ]);
+        $battle->ballots()->create([
+            'voter_id' => $voter->id,
+            'skills' => array_fill_keys(BattleBallot::SKILLS, [$winner->id => 5, $loser->id => 2]),
+            'challenger_points' => 25,
+            'challenged_points' => 10,
+        ]);
+
+        $this->get('/members?sort=rank')->assertOk()
+            ->assertSeeTextInOrder(['@winner', '#1', '@loser', '#2'])
+            ->assertSee('headers="member-sort-rank" class="member-sort-active"', false)
+            ->assertSee('aria-sort="ascending"', false);
+
+        $this->get('/members?sort=overall_rating')->assertOk()
+            ->assertSeeTextInOrder(['@winner', '5.00', '@loser', '2.00'])
+            ->assertSee('headers="member-sort-overall_rating" class="member-sort-active"', false);
+
+        foreach (['precision_rating', 'rhythm_rating', 'feel_rating', 'phrasing_rating', 'creativity_rating'] as $skillSort) {
+            $this->get('/members?sort='.$skillSort)->assertOk()
+                ->assertSee('headers="member-sort-'.$skillSort.'" class="member-sort-active"', false);
+        }
+    }
+
+    public function test_challenge_action_has_its_own_members_table_column(): void
+    {
+        $this->withoutVite();
+        $challenger = User::factory()->create(['username' => 'challenger']);
+        User::factory()->create(['username' => 'opponent']);
+
+        $this->actingAs($challenger)->get('/members')->assertOk()
+            ->assertSee('<th id="member-challenge-column" scope="col">Challenge</th>', false)
+            ->assertSee('<td headers="member-challenge-column" class="members-table-challenge-cell">', false)
+            ->assertSee('aria-label="Challenge @opponent"', false)
+            ->assertSee('href="/battles/challenge?opponent=opponent"', false);
     }
 
     public function test_members_can_be_sorted_by_voting_participation(): void

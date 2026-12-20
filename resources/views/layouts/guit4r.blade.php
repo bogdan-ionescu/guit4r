@@ -57,6 +57,8 @@
                         <span class="notifications-count" aria-hidden="true">{{ $pendingMembersCount > 99 ? '99+' : $pendingMembersCount }}</span>
                     @endif
                 </a>
+                <a class="nav-link backing-tracks-nav-link" href="{{ route('backing-tracks.index') }}"
+                    @if (request()->routeIs('backing-tracks.*')) aria-current="page" @endif>Backing tracks</a>
                 @if (auth()->user()?->isActiveGuitarist())
                     <a class="nav-link invitations-nav-link" href="{{ route('guitarists.manage', ['guitarist' => auth()->user()->username, 'section' => 'invitations'], absolute: false) }}"
                         @if (request()->routeIs('guitarists.manage') && request()->query('section') === 'invitations') aria-current="page" @endif>Invitations</a>
@@ -129,6 +131,7 @@
                                 <span class="notifications-count" aria-hidden="true">{{ $pendingMembersCount > 99 ? '99+' : $pendingMembersCount }}</span>
                             @endif
                         </a>
+                        <a href="{{ route('backing-tracks.index') }}" @if (request()->routeIs('backing-tracks.*')) aria-current="page" @endif>Backing tracks</a>
                         @if (auth()->user()?->isActiveGuitarist())
                             <a href="{{ route('guitarists.manage', ['guitarist' => auth()->user()->username, 'section' => 'invitations'], absolute: false) }}">Invitations</a>
                         @endif
