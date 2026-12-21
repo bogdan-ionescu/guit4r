@@ -29,7 +29,7 @@
                         </a>
                     </th>
                     @if ($value === 'username')
-                        <th id="member-challenge-column" scope="col">Challenge</th>
+                        <th scope="col" aria-label="Challenge actions"></th>
                     @endif
                 @endforeach
             </tr>
@@ -37,6 +37,13 @@
         <tbody>
         @forelse ($members as $member)
             <tr>
+                <td headers="member-sort-rank" @class(['member-sort-active' => $sort === 'rank'])>
+                    @if ($member->rating_metrics['rank'] === null)
+                        <span class="member-metric-empty">Unranked</span>
+                    @else
+                        <strong>#{{ number_format($member->rating_metrics['rank']) }}</strong>
+                    @endif
+                </td>
                 <th @class(['members-table-name' => true, 'member-sort-active' => $sort === 'username']) scope="row">
                     <span class="members-table-name-content">
                         <a class="member-profile" href="{{ route('guitarists.show', $member->username, absolute: false) }}" title="{{ '@'.$member->username }}">
@@ -50,7 +57,7 @@
                         </a>
                     </span>
                 </th>
-                <td headers="member-challenge-column" class="members-table-challenge-cell">
+                <td class="members-table-challenge-cell">
                     @if ($member->accepts_challenges && (auth()->guest() || (auth()->user()->isActiveGuitarist() && auth()->id() !== $member->id)))
                         @php
                             $challengeUrl = route('battles.create', ['opponent' => $member->username], absolute: false);
@@ -63,7 +70,7 @@
                     @endif
                 </td>
                 @foreach ($sorts as $key => $label)
-                    @if ($key !== 'username')
+                    @if (! in_array($key, ['rank', 'username'], true))
                         @php
                             $metric = in_array($key, ['battle_responsiveness', 'voting_participation'], true)
                                 ? $member->directory_metrics[$key]
@@ -83,12 +90,8 @@
                             @endif
                         @elseif ($key === 'recruits')
                             <strong class="members-table-recruit-count">{{ number_format($member->recruits_count) }}</strong>
-                        @elseif ($key === 'rank')
-                            @if ($member->rating_metrics['rank'] === null)
-                                <span class="member-metric-empty">Unranked</span>
-                            @else
-                                <strong>#{{ number_format($member->rating_metrics['rank']) }}</strong>
-                            @endif
+                        @elseif ($key === 'backing_tracks')
+                            <strong class="members-table-recruit-count">{{ number_format($member->backing_track_count) }}</strong>
                         @else
                             @if ($rating === null)
                                 <span class="member-metric-empty">—</span>

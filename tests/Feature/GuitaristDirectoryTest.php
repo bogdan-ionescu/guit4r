@@ -33,12 +33,12 @@ class GuitaristDirectoryTest extends TestCase
 
         $this->get('/members')->assertOk()
             ->assertSeeTextInOrder(['Members', '@fretpilot', '@stringpilot'])
-            ->assertSeeTextInOrder(['Username', 'Challenge', 'Battle response', 'Voting participation', 'Rank', 'Recruits', 'Overall', 'Precision', 'Rhythm', 'Feel', 'Phrasing', 'Creativity'])
+            ->assertSeeTextInOrder(['Rank', 'Username', 'Battle response', 'Voting participation', 'Recruits', 'Backing tracks', 'Overall', 'Precision', 'Rhythm', 'Feel', 'Phrasing', 'Creativity'])
             ->assertSeeText('Battle response')
             ->assertDontSeeText('Challenge response')
             ->assertSeeText('Voting participation')
-            ->assertSee('headers="member-sort-battle_responsiveness" class="member-sort-active"', false)
-            ->assertSee('aria-sort="descending"', false)
+            ->assertSee('headers="member-sort-rank" class="member-sort-active"', false)
+            ->assertSee('aria-sort="ascending"', false)
             ->assertSee('href="/stringpilot"', false)
             ->assertDontSeeText('@departed')
             ->assertDontSee('private@example.test')
@@ -108,7 +108,7 @@ class GuitaristDirectoryTest extends TestCase
         ]);
 
         $this->get('/members?sort=rank')->assertOk()
-            ->assertSeeTextInOrder(['@winner', '#1', '@loser', '#2'])
+            ->assertSeeTextInOrder(['#1', '@winner', '#2', '@loser'])
             ->assertSee('headers="member-sort-rank" class="member-sort-active"', false)
             ->assertSee('aria-sort="ascending"', false);
 
@@ -129,8 +129,8 @@ class GuitaristDirectoryTest extends TestCase
         User::factory()->create(['username' => 'opponent']);
 
         $this->actingAs($challenger)->get('/members')->assertOk()
-            ->assertSee('<th id="member-challenge-column" scope="col">Challenge</th>', false)
-            ->assertSee('<td headers="member-challenge-column" class="members-table-challenge-cell">', false)
+            ->assertSee('<th scope="col" aria-label="Challenge actions"></th>', false)
+            ->assertSee('<td class="members-table-challenge-cell">', false)
             ->assertSee('aria-label="Challenge @opponent"', false)
             ->assertSee('href="/battles/challenge?opponent=opponent"', false);
     }
@@ -198,7 +198,40 @@ class GuitaristDirectoryTest extends TestCase
             ->assertDontSeeText('@deletedrecruit');
     }
 
-    public function test_invalid_member_sort_falls_back_to_battle_response(): void
+    public function test_members_can_be_sorted_by_their_available_backing_track_contributions(): void
+    {
+        $this->withoutVite();
+        $topContributor = User::factory()->create(['username' => 'trackmaker']);
+        $nextContributor = User::factory()->create(['username' => 'loopmaker']);
+        User::factory()->create(['username' => 'nogrooves']);
+
+        foreach (['One', 'Two'] as $title) {
+            $topContributor->recordings()->create([
+                'title' => $title,
+                'audio_path' => 'recordings/'.strtolower($title).'.mp3',
+                'audio_type' => 'audio/mpeg',
+                'backing_track_available' => true,
+            ]);
+        }
+        $nextContributor->recordings()->create([
+            'title' => 'Three',
+            'audio_path' => 'recordings/three.mp3',
+            'audio_type' => 'audio/mpeg',
+            'backing_track_available' => true,
+        ]);
+        $topContributor->recordings()->create([
+            'title' => 'Not shared',
+            'audio_path' => 'recordings/private.mp3',
+            'audio_type' => 'audio/mpeg',
+        ]);
+
+        $this->get('/members?sort=backing_tracks')->assertOk()
+            ->assertSeeText('Backing tracks')
+            ->assertSeeTextInOrder(['@trackmaker', '2', '@loopmaker', '1', '@nogrooves', '0'])
+            ->assertSee('headers="member-sort-backing_tracks" class="member-sort-active"', false);
+    }
+
+    public function test_invalid_member_sort_falls_back_to_rank_ascending(): void
     {
         $this->withoutVite();
         User::factory()->create(['username' => 'stringpilot']);
@@ -206,8 +239,8 @@ class GuitaristDirectoryTest extends TestCase
 
         $this->get('/members?sort=private_data')->assertOk()
             ->assertSeeTextInOrder(['@fretpilot', '@stringpilot'])
-            ->assertSee('headers="member-sort-battle_responsiveness" class="member-sort-active"', false)
-            ->assertSee('aria-sort="descending"', false);
+            ->assertSee('headers="member-sort-rank" class="member-sort-active"', false)
+            ->assertSee('aria-sort="ascending"', false);
     }
 
     public function test_metric_sort_applies_before_pagination_and_keeps_the_sort_for_next_page(): void

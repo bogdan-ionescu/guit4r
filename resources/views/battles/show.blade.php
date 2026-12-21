@@ -52,12 +52,15 @@
                         <input id="audio" name="audio" type="file" accept="audio/*,.wav" aria-describedby="audio-help" required>
                         <p id="audio-help" class="hint">Choose an audio file up to 100 MB.</p>
                     </div>
+                    <x-audio-publication-rights-note />
                     <button class="button button-secondary" type="submit">Publish take</button>
                 </form>
             </section>
         @endif
 
         @include('battles.partials.matchup')
+
+        @include('battles.partials.backing-tracks')
 
         @if ($isBattlePlayer || $assets->isNotEmpty())
             @include('battles.partials.assets')

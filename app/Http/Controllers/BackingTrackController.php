@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Battle;
+use App\Models\Recording;
 use Illuminate\View\View;
 
 class BackingTrackController extends Controller
@@ -20,6 +22,10 @@ class BackingTrackController extends Controller
             })
             ->all();
 
-        return view('backing-tracks.index', compact('sections'));
+        $memberRecordings = Recording::availableForBattles()
+            ->with(['owner', 'battles.challenger', 'battles.challenged'])
+            ->latest('id')->get();
+
+        return view('backing-tracks.index', compact('sections', 'memberRecordings'));
     }
 }

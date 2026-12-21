@@ -31,6 +31,50 @@ The original avatar and WAV uploads are kept under `originals/` on the private l
 
 Install LAME on the test and deployment hosts. The PHP web process must be able to run it. Set `MEDIA_LAME_BINARY` to an absolute executable path if `lame` is absent from the web process's PATH. After changing the setting in production, rebuild Laravel's config cache with `php artisan config:cache`.
 
+## Copyright claims
+
+Copyright reports are stored in the `copyright_reports` table. They are not emailed or shown in an admin inbox, so check the table with Tinker:
+
+```sh
+php artisan tinker
+```
+
+```php
+DB::table('copyright_reports')->orderByDesc('id')->get();
+```
+
+Each report can reference a recording or a battle. For a battle report, find the relevant audio IDs before taking action:
+
+```php
+DB::table('battle_submissions')->where('battle_id', 123)->get(['id', 'turn']);
+DB::table('battle_assets')->where('battle_id', 123)->get(['id', 'title']);
+DB::table('battle_recording')->where('battle_id', 123)->get(['recording_id']);
+```
+
+After reviewing a claim, block the specific recording, battle submission, or shared audio asset by type and ID. Quote the reason so it is passed as one argument:
+
+```sh
+php artisan audio:copyright-block recording 42 "Rights holder claim"
+php artisan audio:copyright-block submission 17 "Rights holder claim"
+php artisan audio:copyright-block asset 9 "Rights holder claim"
+```
+
+Blocking a backing track also disables playback and downloads of takes and shared audio in battles explicitly associated with it, and prevents further submissions or backing-track associations there. Existing battle pages and results remain available.
+
+When a claim is resolved, restore the specific item:
+
+```sh
+php artisan audio:copyright-restore recording 42 "Claim resolved"
+```
+
+Block and restore actions, including their reasons, are recorded in `copyright_audio_events`:
+
+```php
+DB::table('copyright_audio_events')->orderByDesc('id')->get();
+```
+
+Restoring one item does not override another active copyright block, an owner's withdrawal of backing-track availability, or recording/account deletion.
+
 ## Tests
 
 For manual testing, set `BATTLE_VOTING_MINUTES=1` in your local `.env` and run `php artisan config:clear`. Voting opens on the fourth take, and each battle saves its deadline at that moment. The default is 10080 minutes (seven days).

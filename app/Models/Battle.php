@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable(['challenger_id', 'challenged_id', 'status', 'voting_ends_at'])]
@@ -67,6 +68,12 @@ class Battle extends Model
     public function assets(): HasMany
     {
         return $this->hasMany(BattleAsset::class);
+    }
+
+    public function backingTracks(): BelongsToMany
+    {
+        return $this->belongsToMany(Recording::class, 'battle_recording')
+            ->withTrashed()->with('owner')->withPivot('added_by_id')->withTimestamps();
     }
 
     public function allowsAssetUploads(): bool

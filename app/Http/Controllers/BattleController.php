@@ -6,9 +6,11 @@ use App\Mail\BattleChallengeMail;
 use App\Models\Battle;
 use App\Models\BattleBallot;
 use App\Models\BattleSubmission;
+use App\Models\Recording;
 use App\Models\User;
 use App\Notifications\PlayerActivity;
 use App\Services\AudioStorage;
+use App\Services\CopyrightAudioRestrictions;
 use App\Services\GuitaristInvitations;
 use App\Services\MailDelivery;
 use App\Services\ProfileActivityNotifications;
@@ -98,6 +100,13 @@ class BattleController extends Controller
         $query->latest('id');
 
         if ($html) {
+            $featured = $status === 'all' && ! $mine
+                ? Battle::query()->whereHas('submissions')
+                    ->with(['challenger', 'challenged'])
+                    ->withCount(['submissions', 'comments', 'ballots'])
+                    ->latest('id')->first()
+                : null;
+
             $query->with(['challenger', 'challenged'])->withCount(['submissions', 'comments', 'ballots']);
 
             return view('battles.index', [
@@ -108,6 +117,7 @@ class BattleController extends Controller
                     ? $this->myActiveBattleCount($request->user())
                     : 0,
                 'battles' => $query->paginate(20)->withQueryString(),
+                'featured' => $featured,
                 'statuses' => Battle::STATUS_LABELS,
                 'status' => $status ?? 'all',
                 'mine' => $mine,
@@ -177,12 +187,38 @@ class BattleController extends Controller
         return response()->json(['data' => $this->summary($battle) + ['battle_url' => $link, 'mail_sent' => $sent]], 201);
     }
 
-    public function show(Request $request, Battle $battle, AudioStorage $audio): JsonResponse|View
+    public function show(Request $request, Battle $battle, AudioStorage $audio, CopyrightAudioRestrictions $restrictions): JsonResponse|View
     {
         // A later upload cannot change the turn history in this response.
         $battle = Battle::whereKey($battle->id)->with(['challenger', 'challenged'])->withCount('submissions')->firstOrFail();
         $submissions = $battle->submissions()->where('turn', '<=', $battle->submissions_count)->orderBy('turn')->get();
         $summary = $this->summary($battle);
+        $hasBlockedBackingTracks = $restrictions->battleHasBlockedBackingTracks($battle);
+        $backingTracks = $battle->backingTracks()->get()->map(function (Recording $recording) use ($restrictions, $hasBlockedBackingTracks): array {
+            $blocked = $hasBlockedBackingTracks || $restrictions->isBlocked($recording);
+            $owner = $recording->owner;
+
+            return [
+                'id' => $recording->id,
+                'title' => $recording->title,
+                'description' => $recording->description,
+                'tuning' => $recording->tuning,
+                'musical_key' => $recording->musical_key,
+                'bpm' => $recording->bpm,
+                'gear' => $recording->gear,
+                'copyright_blocked' => $blocked,
+                'audio_url' => $blocked ? null : route('recording-audio.show', $recording, absolute: false),
+                'play_url' => $blocked ? null : route('recording-audio.plays', $recording, absolute: false),
+                'download_url' => $blocked ? null : route('recording-audio.download', $recording, absolute: false),
+                'author_username' => $owner?->username ?? 'Deleted guitarist',
+                'author_url' => $owner?->username ? route('guitarists.show', $owner->username, absolute: false) : null,
+            ];
+        });
+        $attachedRecordingIds = $backingTracks->pluck('id');
+        $eligibleBackingTracks = $battle->allowsAssetUploads() && ! $hasBlockedBackingTracks
+            ? Recording::availableForBattles()->with('owner')->orderBy('title')->get()
+            : collect();
+        $eligibleBackingTracks = $eligibleBackingTracks->reject(fn (Recording $recording) => $attachedRecordingIds->contains($recording->id))->values();
         $nextTurn = $summary['status'] === Battle::IN_PROGRESS
             ? $battle->turnDetails($battle->submissions_count + 1)
             : null;
@@ -192,7 +228,15 @@ class BattleController extends Controller
                 'challenged' => $this->credit($battle->challenged),
             ],
             'view_count' => (int) $battle->view_count,
-            'submissions' => $submissions->map->publicData(),
+            'submissions' => $submissions->map(function (BattleSubmission $take) use ($hasBlockedBackingTracks): array {
+                $blocked = $hasBlockedBackingTracks || $take->isCopyrightBlocked();
+
+                return array_merge($take->publicData(), [
+                    'copyright_blocked' => $blocked,
+                    'audio_url' => $blocked ? null : $take->publicData()['audio_url'],
+                ]);
+            }),
+            'backing_tracks' => $backingTracks,
             'next_turn' => $nextTurn,
             'result' => null,
         ];
@@ -210,12 +254,18 @@ class BattleController extends Controller
                 $data['view_count'] = (int) $counter->value('view_count');
             }
 
-            $data['submissions'] = $submissions->map(fn (BattleSubmission $take) => $take->publicData() + [
-                'play_url' => route('battle-audio.plays', $take, absolute: false),
-                'wav_url' => $audio->hasOriginalWav($take->audio_path, $take->audio_type)
-                    ? route('battle-audio.original', $take, absolute: false)
-                    : null,
-            ]);
+            $data['submissions'] = $submissions->map(function (BattleSubmission $take) use ($audio, $hasBlockedBackingTracks): array {
+                $blocked = $hasBlockedBackingTracks || $take->isCopyrightBlocked();
+
+                return array_merge($take->publicData(), [
+                    'copyright_blocked' => $blocked,
+                    'audio_url' => $blocked ? null : $take->publicData()['audio_url'],
+                    'play_url' => $blocked ? null : route('battle-audio.plays', $take, absolute: false),
+                    'wav_url' => ! $blocked && $audio->hasOriginalWav($take->audio_path, $take->audio_type)
+                        ? route('battle-audio.original', $take, absolute: false)
+                        : null,
+                ]);
+            });
             $viewer = $request->user();
             $canVote = $summary['status'] === Battle::VOTING
                 && $viewer?->isActiveGuitarist()
@@ -224,7 +274,20 @@ class BattleController extends Controller
             return view('battles.show', [
                 'battle' => $battle,
                 'data' => $data,
-                'assets' => $battle->assets()->orderBy('id')->get()->map->publicData(),
+                'assets' => $battle->assets()->orderBy('id')->get()->map(function ($asset) use ($restrictions): array {
+                    $blocked = $restrictions->isBlocked($asset);
+
+                    return array_merge($asset->publicData(), [
+                        'copyright_blocked' => $blocked,
+                        'audio_url' => $blocked ? null : $asset->publicData()['audio_url'],
+                        'download_url' => $blocked ? null : $asset->publicData()['download_url'],
+                    ]);
+                }),
+                'backingTracks' => $backingTracks,
+                'eligibleBackingTracks' => $eligibleBackingTracks,
+                'hasBlockedBackingTracks' => $hasBlockedBackingTracks,
+                'canAttachBackingTracks' => $battle->allowsAssetUploads() && ! $hasBlockedBackingTracks && $battle->hasParticipant((int) $viewer?->id),
+                'hasSubmissions' => $submissions->isNotEmpty(),
                 'isBattlePlayer' => $viewer && $battle->hasParticipant($viewer->id),
                 'comments' => $battle->comments()->with('author')->withCount('likes')
                     ->when($viewer, fn ($query) => $query->withExists([

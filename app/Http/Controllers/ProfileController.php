@@ -6,6 +6,7 @@ use App\Models\Battle;
 use App\Models\Recording;
 use App\Models\User;
 use App\Services\AudioStorage;
+use App\Services\CopyrightAudioRestrictions;
 use App\Services\AvatarStorage;
 use App\Services\GuitaristRatings;
 use App\Services\ProfileParticipationMetrics;
@@ -25,11 +26,12 @@ use PostHog\Laravel\Facades\PostHog;
 class ProfileController extends Controller
 {
     private const MEMBER_SORTS = [
+        'rank' => 'Rank',
         'username' => 'Username',
         'battle_responsiveness' => 'Battle response',
         'voting_participation' => 'Voting participation',
-        'rank' => 'Rank',
         'recruits' => 'Recruits',
+        'backing_tracks' => 'Backing tracks',
         'overall_rating' => 'Overall',
         'precision_rating' => 'Precision',
         'rhythm_rating' => 'Rhythm',
@@ -41,9 +43,9 @@ class ProfileController extends Controller
     public function index(Request $request, ProfileParticipationMetrics $participationMetrics, RecruitmentMetrics $recruitmentMetrics, GuitaristRatings $guitaristRatings): View
     {
         $guitarists = User::query()->whereNotNull('username');
-        $sort = $request->query('sort', 'battle_responsiveness');
+        $sort = $request->query('sort', 'rank');
         if (! is_string($sort) || ! array_key_exists($sort, self::MEMBER_SORTS)) {
-            $sort = 'battle_responsiveness';
+            $sort = 'rank';
         }
         $defaultDirection = in_array($sort, ['username', 'rank'], true) ? 'asc' : 'desc';
         $direction = $request->query('direction', $defaultDirection);
@@ -63,8 +65,14 @@ class ProfileController extends Controller
             ];
         }
         $recruitCounts = $recruitmentMetrics->countsFor($allMembers);
+        $backingTrackCounts = Recording::availableForBattles()
+            ->whereIn('user_id', $allMembers->modelKeys())
+            ->selectRaw('user_id, COUNT(*) AS contribution_count')
+            ->groupBy('user_id')
+            ->pluck('contribution_count', 'user_id');
         foreach ($allMembers as $member) {
             $member->recruits_count = $recruitCounts[$member->id];
+            $member->backing_track_count = (int) ($backingTrackCounts[$member->id] ?? 0);
         }
 
         $allMembers = $allMembers->sort(function (User $left, User $right) use ($sort, $direction): int {
@@ -205,6 +213,9 @@ class ProfileController extends Controller
         if ($sort === 'recruits') {
             return $member->recruits_count;
         }
+        if ($sort === 'backing_tracks') {
+            return $member->backing_track_count;
+        }
         if ($sort === 'battle_responsiveness' || $sort === 'voting_participation') {
             return $member->directory_metrics[$sort]['percentage'];
         }
@@ -283,14 +294,29 @@ class ProfileController extends Controller
             $recordings->withExists(['likes as liked_by_viewer' => fn (Builder $query) => $query->where('user_id', $viewerId)]);
         }
 
-        return $recordings->latest('id')->get()->map(fn (Recording $recording) => $recording->publicData()
-            + ['like_url' => route('recordings.likes.store', $recording, absolute: false)]
-            + ($audio ? [
-                'play_url' => route('recording-audio.plays', $recording, absolute: false),
-                'wav_url' => $audio->hasOriginalWav($recording->audio_path, $recording->audio_type)
-                    ? route('recording-audio.original', $recording, absolute: false)
-                    : null,
-            ] : []));
+        $restrictions = app(CopyrightAudioRestrictions::class);
+
+        return $recordings->latest('id')->get()->map(function (Recording $recording) use ($restrictions, $audio): array {
+            $canAccess = $restrictions->canAccessRecording($recording);
+            $data = array_merge($recording->publicData(), [
+                'like_url' => route('recordings.likes.store', $recording, absolute: false),
+                'copyright_blocked' => ! $canAccess,
+                'audio_url' => $canAccess ? route('recording-audio.show', $recording, absolute: false) : null,
+                'backing_track_battles' => $recording->battles()->with(['challenger', 'challenged'])->get()->map(fn (Battle $battle) => [
+                    'id' => $battle->id,
+                    'url' => route('battles.show', $battle, absolute: false),
+                    'challenger' => $battle->challenger->username,
+                    'challenged' => $battle->challenged->username,
+                ])->all(),
+            ]);
+
+            if ($audio && $canAccess) {
+                $data['play_url'] = route('recording-audio.plays', $recording, absolute: false);
+                $data['wav_url'] = route('recording-audio.original', $recording, absolute: false);
+            }
+
+            return $data;
+        });
     }
 
     private function profileLink(User $guitarist): array
@@ -319,7 +345,9 @@ class ProfileController extends Controller
     {
         [$paths, $avatar] = DB::transaction(function () use ($guitarist) {
             $owner = User::lockForMutation($guitarist->id);
-            $paths = $owner->recordings()->pluck('audio_path')->all();
+            $recordings = $owner->recordings()->get();
+            $paths = $recordings->filter(fn (Recording $recording) => ! $recording->battles()->exists())
+                ->pluck('audio_path')->all();
             $avatar = $owner->avatar_path;
             $owner->recordings()->delete();
             $owner->avatar_path = null;

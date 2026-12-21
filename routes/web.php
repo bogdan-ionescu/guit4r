@@ -3,11 +3,13 @@
 use App\Http\Controllers\AvatarController;
 use App\Http\Controllers\BackingTrackController;
 use App\Http\Controllers\BattleAssetController;
+use App\Http\Controllers\BattleBackingTrackController;
 use App\Http\Controllers\BattleBallotController;
 use App\Http\Controllers\BattleCommentController;
 use App\Http\Controllers\BattleController;
 use App\Http\Controllers\BattleSubmissionController;
 use App\Http\Controllers\BrowserAuthController;
+use App\Http\Controllers\CopyrightReportController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LikeController;
@@ -18,9 +20,13 @@ use App\Http\Controllers\RecordingController;
 use App\Http\Controllers\FollowController;
 use App\Http\Controllers\SignupController;
 use App\Http\Middleware\EnsureGuitarist;
+use App\Models\Recording;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [HomeController::class, 'show'])->name('home');
+Route::view('/terms-of-service', 'legal.terms')->name('terms');
+Route::get('/copyright-reports', [CopyrightReportController::class, 'create'])->name('copyright-reports.create');
+Route::post('/copyright-reports', [CopyrightReportController::class, 'store'])->middleware('throttle:5,1')->name('copyright-reports.store');
 
 Route::get('/sign-in', [BrowserAuthController::class, 'showLogin'])->name('login');
 Route::post('/sign-in', [BrowserAuthController::class, 'login'])->middleware(['guest', 'throttle:10,1'])->name('login.store');
@@ -48,6 +54,13 @@ Route::get('/media/recordings/{recording}', [RecordingController::class, 'show']
 Route::post('/media/recordings/{recording}/plays', [RecordingController::class, 'recordPlay'])
     ->middleware('throttle:120,1')->name('recording-audio.plays');
 Route::get('/media/recordings/{recording}/original', [RecordingController::class, 'downloadOriginal'])->name('recording-audio.original');
+Route::get('/media/recordings/{recording}/download', [RecordingController::class, 'download'])->name('recording-audio.download');
+
+Route::bind('recording', function (string $value): Recording {
+    $field = (string) (int) $value === $value && (int) $value > 0 ? 'id' : 'public_id';
+
+    return Recording::withTrashed()->where($field, $value)->firstOrFail();
+});
 
 Route::get('/battles', [BattleController::class, 'index'])->name('battles.index');
 Route::get('/backing-tracks', [BackingTrackController::class, 'index'])->name('backing-tracks.index');
@@ -64,6 +77,8 @@ Route::get('/media/battle-assets/{asset}', [BattleAssetController::class, 'play'
 Route::get('/media/battle-assets/{asset}/download', [BattleAssetController::class, 'download'])->name('battle-assets.download');
 
 Route::middleware(['auth', EnsureGuitarist::class])->group(function () {
+    Route::post('/battles/{battle}/backing-tracks', [BattleBackingTrackController::class, 'store'])->name('battle-backing-tracks.store');
+    Route::delete('/battles/{battle}/backing-tracks/{recording}', [BattleBackingTrackController::class, 'destroy'])->name('battle-backing-tracks.destroy');
     Route::post('/comments/{comment}/likes', [LikeController::class, 'storeComment'])->whereNumber('comment')->name('comments.likes.store');
     Route::delete('/comments/{comment}/likes', [LikeController::class, 'destroyComment'])->whereNumber('comment')->name('comments.likes.destroy');
     Route::post('/recordings/{recording}/likes', [LikeController::class, 'storeRecording'])->name('recordings.likes.store');

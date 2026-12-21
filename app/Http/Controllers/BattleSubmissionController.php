@@ -6,6 +6,7 @@ use App\Models\Battle;
 use App\Models\BattleSubmission;
 use App\Services\AudioStorage;
 use App\Services\BattleUploadNotifications;
+use App\Services\CopyrightAudioRestrictions;
 use App\Services\ProfileActivityNotifications;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -24,6 +25,7 @@ class BattleSubmissionController extends Controller
         AudioStorage $audio,
         BattleUploadNotifications $notifications,
         ProfileActivityNotifications $activity,
+        CopyrightAudioRestrictions $restrictions,
     ): JsonResponse
     {
         $guitaristId = $request->user()->id;
@@ -32,9 +34,10 @@ class BattleSubmissionController extends Controller
         $path = null;
 
         try {
-            $submission = DB::transaction(function () use ($request, $battle, $guitaristId, $audio, &$path) {
+            $submission = DB::transaction(function () use ($request, $battle, $guitaristId, $audio, $restrictions, &$path) {
                 $lockedBattle = Battle::lockForMutation($battle->id);
                 abort_unless($lockedBattle->status === Battle::IN_PROGRESS, 409);
+                abort_if($restrictions->battleHasBlockedBackingTracks($lockedBattle), 409, 'A backing track in this battle is under copyright restriction.');
 
                 $turn = $lockedBattle->submissions()->count() + 1;
                 $next = $lockedBattle->turnDetails($turn);
@@ -87,20 +90,25 @@ class BattleSubmissionController extends Controller
         return response()->json(['data' => $submission->publicData()], 201);
     }
 
-    public function recordPlay(BattleSubmission $submission): Response
+    public function recordPlay(BattleSubmission $submission, CopyrightAudioRestrictions $restrictions): Response
     {
+        abort_if($restrictions->isBlocked($submission), 404);
         BattleSubmission::whereKey($submission->id)->toBase()->increment('play_count');
 
         return response()->noContent();
     }
 
-    public function show(BattleSubmission $submission, AudioStorage $audio): BinaryFileResponse|StreamedResponse
+    public function show(BattleSubmission $submission, AudioStorage $audio, CopyrightAudioRestrictions $restrictions): BinaryFileResponse|StreamedResponse
     {
+        abort_if($restrictions->isBlocked($submission), 404);
+
         return $audio->play($submission->audio_path, $submission->audio_type);
     }
 
-    public function downloadOriginal(BattleSubmission $submission, AudioStorage $audio): StreamedResponse
+    public function downloadOriginal(BattleSubmission $submission, AudioStorage $audio, CopyrightAudioRestrictions $restrictions): StreamedResponse
     {
+        abort_if($restrictions->isBlocked($submission), 404);
+
         return $audio->downloadWav($submission->audio_path, $submission->audio_type, "take-{$submission->turn}.wav");
     }
 }

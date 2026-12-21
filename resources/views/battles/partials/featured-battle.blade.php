@@ -2,7 +2,8 @@
     $state = $featured->statusAt($time);
     $featuredUrl = route('battles.show', $featured);
 @endphp
-<section class="featured-battle" aria-label="Featured battle: {{ $statuses[$state] }}">
+<section class="featured-battle" aria-labelledby="featured-battle-title">
+    <h2 class="visually-hidden" id="featured-battle-title">Featured battle: {{ $statuses[$state] }}</h2>
     <x-battle-backdrops :challenger="$featured->challenger" :opponent="$featured->challenged" />
     <span class="status status-{{ $state }} featured-battle-status" id="featured-battle-status">{{ $statuses[$state] }}</span>
     <a class="featured-matchup" href="{{ $featuredUrl }}"

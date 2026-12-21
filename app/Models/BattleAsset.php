@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasPublicId;
+use App\Models\Concerns\HasCopyrightBlock;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -10,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Fillable(['guitarist_id', 'title', 'audio_path', 'audio_type'])]
 class BattleAsset extends Model
 {
-    use HasPublicId;
+    use HasCopyrightBlock, HasPublicId;
 
     public function battle(): BelongsTo
     {
@@ -20,6 +21,7 @@ class BattleAsset extends Model
     public function publicData(): array
     {
         return [
+            'id' => $this->id,
             'title' => $this->title,
             'guitarist_id' => $this->guitarist_id,
             'audio_url' => route('battle-assets.play', $this, absolute: false),

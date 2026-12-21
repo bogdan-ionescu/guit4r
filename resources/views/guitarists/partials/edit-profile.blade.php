@@ -28,3 +28,13 @@
         <button class="button button-primary" type="submit">Save profile</button>
     </form>
 </section>
+<section class="panel account-deletion-panel" aria-labelledby="delete-account-title">
+    <h2 id="delete-account-title">Delete account</h2>
+    <p class="hint">Your recordings will be removed from your profile and future backing track choices. Audio, attribution, and battle links needed by existing licensed battles will be preserved.</p>
+    <form method="post" action="{{ route('guitarists.show', $guitarist->username, absolute: false) }}" data-submit="reload"
+        data-confirm="Delete your account? Recordings used in existing licensed battles will keep their audio, attribution and battle links.">
+        @csrf
+        @method('DELETE')
+        <button class="button button-quiet" type="submit">Delete account</button>
+    </form>
+</section>

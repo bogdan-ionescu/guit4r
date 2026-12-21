@@ -52,6 +52,9 @@
             default => $statuses[$status].' battles',
         };
     @endphp
+    @if ($featured)
+        @include('battles.partials.featured-battle')
+    @endif
     <section class="battle-directory" aria-label="Battle directory">
         <header @class(['battle-directory-header', 'battle-directory-header-filtered' => $status !== ''])>
             <h1>{{ $listTitle }}</h1>

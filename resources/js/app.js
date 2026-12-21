@@ -290,24 +290,25 @@ const players = [...document.querySelectorAll('[data-play]')].map((button) => ({
     audio: document.getElementById(button.getAttribute('aria-controls')),
     label: button.dataset.playLabel ?? `take ${button.dataset.play}`,
     group: button.dataset.playGroup ?? 'battle-takes',
-    error: button.closest('.take, .backing-track-card')?.querySelector('.audio-error'),
+    error: button.closest('.take, .backing-track-card, .battle-backing-track')?.querySelector('.audio-error'),
 }));
 
 const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
+const countedAudioPlays = new WeakSet();
+const countAudioPlay = (audio) => {
+    if (!audio.dataset.playUrl || !csrfToken || countedAudioPlays.has(audio)) return;
+
+    countedAudioPlays.add(audio);
+    fetch(audio.dataset.playUrl, {
+        method: 'POST',
+        headers: { 'X-CSRF-TOKEN': csrfToken },
+        keepalive: true,
+    }).catch(() => {});
+};
 
 for (const audio of document.querySelectorAll('audio[data-play-url]')) {
-    let playCounted = false;
-    audio.addEventListener('ended', () => { playCounted = false; });
-    audio.addEventListener('playing', () => {
-        if (playCounted || !csrfToken) return;
-
-        playCounted = true;
-        fetch(audio.dataset.playUrl, {
-            method: 'POST',
-            headers: { 'X-CSRF-TOKEN': csrfToken },
-            keepalive: true,
-        }).catch(() => {});
-    });
+    audio.addEventListener('ended', () => countedAudioPlays.delete(audio));
+    audio.addEventListener('playing', () => countAudioPlay(audio));
 }
 
 for (const player of players) {
@@ -331,6 +332,7 @@ for (const player of players) {
         }
         try {
             await audio.play();
+            countAudioPlay(audio);
         } catch {
             if (audio.error && error) {
                 error.textContent = 'This audio could not be played.';

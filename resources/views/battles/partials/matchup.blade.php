@@ -77,14 +77,19 @@
                                 @endif
                             </div>
                             @if ($take)
-                                <div class="take-controls">
-                                    <audio id="take-audio-{{ $number }}" preload="none" src="{{ $take['audio_url'] }}" data-play-url="{{ $take['play_url'] }}"></audio>
-                                    <button class="button button-secondary play" type="button" aria-label="Play take {{ $number }}" aria-controls="take-audio-{{ $number }}" data-play="{{ $number }}">Play</button>
-                                    @if ($take['wav_url'])
-                                        <a class="button button-quiet wav-download" href="{{ $take['wav_url'] }}" aria-label="Download WAV for take {{ $number }}">Download WAV</a>
-                                    @endif
-                                </div>
-                                <p class="audio-error hint" role="status" hidden></p>
+                                @if ($take['copyright_blocked'] ?? false)
+                                    <p class="copyright-restriction" role="status">This audio is unavailable due to a copyright restriction.</p>
+                                @else
+                                    <div class="take-controls">
+                                        <audio id="take-audio-{{ $number }}" preload="none" src="{{ $take['audio_url'] }}" data-play-url="{{ $take['play_url'] }}"></audio>
+                                        <button class="button button-secondary play" type="button" aria-label="Play take {{ $number }}" aria-controls="take-audio-{{ $number }}" data-play="{{ $number }}">Play</button>
+                                        @if ($take['wav_url'])
+                                            <a class="button button-quiet wav-download" href="{{ $take['wav_url'] }}" aria-label="Download WAV for take {{ $number }}">Download WAV</a>
+                                        @endif
+                                    </div>
+                                    <p class="audio-error hint" role="status" hidden></p>
+                                @endif
+                                <a class="copyright-report-link" href="{{ route('copyright-reports.create', ['battle' => $battle->id], absolute: false) }}">Report copyright issue</a>
                             @endif
                         </article>
                     @endforeach

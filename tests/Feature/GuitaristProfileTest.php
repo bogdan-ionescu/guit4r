@@ -102,6 +102,8 @@ class GuitaristProfileTest extends TestCase
         $metadata = [
             'description' => 'Fingerpicked verse recorded live.',
             'tuning' => 'Open D',
+            'musical_key' => 'E minor',
+            'bpm' => 120,
             'gear' => 'Telecaster into a small tube amp',
         ];
 
@@ -129,13 +131,16 @@ class GuitaristProfileTest extends TestCase
         Auth::logout();
         $this->patchJson($edit, ['tuning' => 'Drop C'])->assertUnauthorized();
         $this->get($profile, self::HTML)->assertOk()
-            ->assertSeeInOrder(['id="profile-battles-title"', 'Recordings', 'Room take', ...array_values($metadata)], false)
+            ->assertSeeInOrder(['id="profile-battles-title"', 'Recordings', 'Room take', $metadata['description'], $metadata['tuning'], $metadata['musical_key'], $metadata['gear']], false)
+            ->assertSee('class="backing-track-tempo">120 BPM', false)
             ->assertDontSeeText('Upload recording');
 
-        $this->actingAs($owner)->patchJson($edit, ['tuning' => 'Drop D', 'gear' => ''])
+        $this->actingAs($owner)->patchJson($edit, ['tuning' => 'Drop D', 'musical_key' => 'A minor', 'bpm' => 126, 'gear' => ''])
             ->assertOk()
             ->assertJsonPath('data.description', $metadata['description'])
             ->assertJsonPath('data.tuning', 'Drop D')
+            ->assertJsonPath('data.musical_key', 'A minor')
+            ->assertJsonPath('data.bpm', 126)
             ->assertJsonPath('data.gear', null)
             ->assertJsonPath('data.title', 'Room take')
             ->assertJsonPath('data.audio_url', $audio);
@@ -143,7 +148,7 @@ class GuitaristProfileTest extends TestCase
 
         Auth::logout();
         $this->get($profile, self::HTML)->assertOk()
-            ->assertSeeText('Drop D')
+            ->assertSeeText('Drop D')->assertSeeText('A minor')->assertSee('class="backing-track-tempo">126 BPM', false)
             ->assertDontSeeText($metadata['gear']);
         $this->assertPlayableAudio($audio, 29);
     }
@@ -163,8 +168,8 @@ class GuitaristProfileTest extends TestCase
 
         $profile = '/fretpilot';
         $response = $this->getJson($profile)->assertOk()
-            ->assertJsonStructure(['data' => ['recordings' => [['description', 'tuning', 'gear']]]]);
-        foreach (['description', 'tuning', 'gear'] as $field) {
+            ->assertJsonStructure(['data' => ['recordings' => [['description', 'tuning', 'musical_key', 'bpm', 'gear']]]]);
+        foreach (['description', 'tuning', 'musical_key', 'bpm', 'gear'] as $field) {
             $response->assertJsonPath("data.recordings.0.{$field}", null);
         }
         $audio = $response->json('data.recordings.0.audio_url');
@@ -174,6 +179,7 @@ class GuitaristProfileTest extends TestCase
             ->assertSee('data-play-url="'.$audio.'/plays"', false)
             ->assertSeeText('Older solo')
             ->assertDontSeeText('Tuning')
+            ->assertDontSeeText('Key')
             ->assertDontSeeText('Gear');
         $this->assertPlayableAudio($audio, 31, legacyWav: true);
         $this->getJson($profile)->assertJsonPath('data.recordings.0.play_count', 0);

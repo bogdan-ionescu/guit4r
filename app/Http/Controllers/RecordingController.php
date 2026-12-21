@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Recording;
 use App\Models\User;
 use App\Services\AudioStorage;
+use App\Services\CopyrightAudioRestrictions;
 use App\Services\ProfileActivityNotifications;
 use App\Support\PostHogLogs;
 use Illuminate\Http\JsonResponse;
@@ -23,6 +24,8 @@ class RecordingController extends Controller
     private const METADATA_RULES = [
         'description' => ['nullable', 'string', 'max:2000'],
         'tuning' => ['nullable', 'string', 'max:100'],
+        'musical_key' => ['nullable', 'string', 'max:100'],
+        'bpm' => ['nullable', 'integer', 'min:20', 'max:300'],
         'gear' => ['nullable', 'string', 'max:200'],
     ];
 
@@ -31,18 +34,36 @@ class RecordingController extends Controller
         $data = $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'audio' => AudioStorage::RULES,
+            'backing_track_available' => ['sometimes', 'required', 'boolean'],
         ] + self::METADATA_RULES);
+        $backingTrackAvailable = (bool) ($data['backing_track_available'] ?? false);
         $path = null;
 
         try {
-            $recording = DB::transaction(function () use ($guitarist, $data, $audio, &$path) {
+            $recording = DB::transaction(function () use ($guitarist, $data, $audio, $backingTrackAvailable, &$path) {
                 $owner = User::lockForMutation($guitarist->id);
                 ['path' => $path, 'type' => $type] = $audio->store($data['audio'], 'recordings');
-
-                return $owner->recordings()->create(Arr::except($data, 'audio') + [
+                $attributes = Arr::except($data, ['audio', 'backing_track_available']) + [
                     'audio_path' => $path,
                     'audio_type' => $type,
-                ]);
+                    'backing_track_available' => $backingTrackAvailable,
+                ];
+                if ($backingTrackAvailable) {
+                    $attributes += [
+                        'backing_track_license_version' => Recording::BACKING_TRACK_LICENSE_VERSION,
+                        'backing_track_license_accepted_at' => now(),
+                    ];
+                }
+                $recording = $owner->recordings()->create($attributes);
+                if ($backingTrackAvailable) {
+                    $recording->backingTrackLicenseHistory()->create([
+                        'user_id' => $owner->id,
+                        'event' => 'accepted',
+                        'license_version' => Recording::BACKING_TRACK_LICENSE_VERSION,
+                    ]);
+                }
+
+                return $recording;
             });
         } catch (Throwable $exception) {
             if ($path !== null) {
@@ -68,16 +89,39 @@ class RecordingController extends Controller
         return response()->json(['data' => $recording->publicData()], 201);
     }
 
-    public function update(Request $request, User $guitarist, int $recording): JsonResponse
+    public function update(Request $request, User $guitarist, Recording $recording): JsonResponse
     {
         $data = $request->validate([
             'title' => ['sometimes', 'required', 'string', 'max:255'],
+            'backing_track_available' => ['sometimes', 'required', 'boolean'],
         ] + self::METADATA_RULES);
 
         $updated = DB::transaction(function () use ($guitarist, $recording, $data) {
             $owner = User::lockForMutation($guitarist->id);
-            $model = $owner->recordings()->findOrFail($recording);
-            $model->update($data);
+            $model = $owner->recordings()->findOrFail($recording->id);
+            $available = array_key_exists('backing_track_available', $data)
+                ? (bool) $data['backing_track_available']
+                : (bool) $model->backing_track_available;
+            unset($data['backing_track_available']);
+            $model->fill($data);
+            if ($available && ! $model->backing_track_available) {
+                $model->backing_track_available = true;
+                $model->backing_track_license_version = Recording::BACKING_TRACK_LICENSE_VERSION;
+                $model->backing_track_license_accepted_at = now();
+                $model->backingTrackLicenseHistory()->create([
+                    'user_id' => $owner->id,
+                    'event' => 'accepted',
+                    'license_version' => Recording::BACKING_TRACK_LICENSE_VERSION,
+                ]);
+            } elseif (! $available && $model->backing_track_available) {
+                $model->backing_track_available = false;
+                $model->backingTrackLicenseHistory()->create([
+                    'user_id' => $owner->id,
+                    'event' => 'withdrawn',
+                    'license_version' => $model->backing_track_license_version,
+                ]);
+            }
+            $model->save();
 
             return $model;
         });
@@ -85,42 +129,53 @@ class RecordingController extends Controller
         return response()->json(['data' => $updated->publicData()]);
     }
 
-    public function destroy(User $guitarist, int $recording, AudioStorage $audio): Response
+    public function destroy(User $guitarist, Recording $recording, AudioStorage $audio): Response
     {
-        $path = DB::transaction(function () use ($guitarist, $recording) {
+        $recordingToDelete = DB::transaction(function () use ($guitarist, $recording) {
             $owner = User::lockForMutation($guitarist->id);
-            $model = $owner->recordings()->findOrFail($recording);
+            $model = $owner->recordings()->findOrFail($recording->id);
+            $hasBattles = $model->battles()->exists();
             $model->delete();
 
-            return $model->audio_path;
+            return $hasBattles ? null : $model->audio_path;
         });
 
-        $audio->delete($path);
+        if ($recordingToDelete !== null) {
+            $audio->delete($recordingToDelete);
+        }
 
         return response()->noContent();
     }
 
-    public function recordPlay(Recording $recording): Response
+    public function recordPlay(Recording $recording, CopyrightAudioRestrictions $restrictions): Response
     {
-        abort_unless($recording->owner()->exists(), 404);
+        abort_unless($restrictions->canAccessRecording($recording), 404);
 
         Recording::whereKey($recording->id)->toBase()->increment('play_count');
 
         return response()->noContent();
     }
 
-    public function show(Recording $recording, AudioStorage $audio): BinaryFileResponse|StreamedResponse
+    public function show(Recording $recording, AudioStorage $audio, CopyrightAudioRestrictions $restrictions): BinaryFileResponse|StreamedResponse
     {
-        abort_unless($recording->owner()->exists(), 404);
+        abort_unless($restrictions->canAccessRecording($recording), 404);
 
         return $audio->play($recording->audio_path, $recording->audio_type);
     }
 
-    public function downloadOriginal(Recording $recording, AudioStorage $audio): StreamedResponse
+    public function downloadOriginal(Recording $recording, AudioStorage $audio, CopyrightAudioRestrictions $restrictions): StreamedResponse
     {
-        abort_unless($recording->owner()->exists(), 404);
+        abort_unless($restrictions->canAccessRecording($recording), 404);
         $filename = Str::slug($recording->title) ?: 'recording';
 
         return $audio->downloadWav($recording->audio_path, $recording->audio_type, $filename.'.wav');
+    }
+
+    public function download(Recording $recording, AudioStorage $audio, CopyrightAudioRestrictions $restrictions): StreamedResponse
+    {
+        abort_unless($restrictions->canAccessRecording($recording), 404);
+        $filename = Str::slug($recording->title) ?: 'recording';
+
+        return $audio->downloadSource($recording->audio_path, $recording->audio_type, $filename);
     }
 }

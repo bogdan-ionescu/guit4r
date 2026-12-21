@@ -3,13 +3,20 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasPublicId;
+use App\Models\Concerns\HasCopyrightBlock;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[Fillable(['guitarist_id', 'turn', 'audio_path', 'audio_type'])]
 class BattleSubmission extends Model
 {
-    use HasPublicId;
+    use HasCopyrightBlock, HasPublicId;
+
+    public function battle(): BelongsTo
+    {
+        return $this->belongsTo(Battle::class);
+    }
 
     public function publicData(): array
     {
