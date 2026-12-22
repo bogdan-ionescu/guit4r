@@ -54,7 +54,6 @@
                 <input id="asset-file" name="audio" type="file" accept="audio/*,.wav" aria-describedby="asset-help" required>
                 <p id="asset-help" class="muted hint">Up to 100 MB.</p>
             </div>
-            <x-audio-publication-rights-note />
             <button type="submit" class="button button-secondary">Share audio</button>
         </form>
     </section>

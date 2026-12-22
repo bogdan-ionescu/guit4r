@@ -6,9 +6,10 @@ use App\Models\Battle;
 use App\Models\Recording;
 use App\Models\User;
 use App\Services\AudioStorage;
-use App\Services\CopyrightAudioRestrictions;
 use App\Services\AvatarStorage;
+use App\Services\CopyrightAudioRestrictions;
 use App\Services\GuitaristRatings;
+use App\Services\NotificationPreferences;
 use App\Services\ProfileParticipationMetrics;
 use App\Services\RecruitmentMetrics;
 use Illuminate\Contracts\View\View;
@@ -248,7 +249,7 @@ class ProfileController extends Controller
         ]);
     }
 
-    public function manage(Request $request, User $guitarist, AudioStorage $audio): View
+    public function manage(Request $request, User $guitarist, AudioStorage $audio, NotificationPreferences $notificationPreferences): View
     {
         $sections = [
             'profile' => 'Profile',
@@ -256,6 +257,7 @@ class ProfileController extends Controller
             'recordings' => 'Recordings',
             'invitations' => 'Invitations',
             'password' => 'Password',
+            'notifications' => 'Notifications',
         ];
         if (! $guitarist->isActiveGuitarist()) {
             unset($sections['invitations']);
@@ -269,6 +271,7 @@ class ProfileController extends Controller
             'invitations' => ['pendingInvitations' => $guitarist->sentInvitations()
                 ->whereNull('redeemed_by_id')->latest('id')->get()],
             'password' => [],
+            'notifications' => ['notificationPreferences' => $notificationPreferences->forUser($guitarist)],
             default => ['profile' => $this->details($guitarist)],
         };
 

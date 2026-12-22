@@ -8,12 +8,16 @@
         <p>Find a groove, then bring your guitar.</p>
     </header>
 
-    @if ($memberRecordings->isNotEmpty())
-        <section class="backing-track-section" aria-labelledby="backing-track-section-members">
-            <header class="backing-track-section-heading">
-                <h2 id="backing-track-section-members">Member backing tracks</h2>
-                <p>Available for use in battles.</p>
-            </header>
+    <nav class="filters backing-track-filters" aria-label="Filter backing tracks">
+        @foreach (['all' => 'All', 'song' => 'Songs', 'drum_loop' => 'Drum Loops', 'full_backing_track' => 'Full-band tracks', 'other' => 'Other'] as $value => $label)
+            <a class="button {{ $type === $value ? 'button-primary' : 'button-secondary' }}"
+                href="{{ route('backing-tracks.index', ['type' => $value], absolute: false) }}"
+                @if ($type === $value) aria-current="page" @endif>{{ $label }}</a>
+        @endforeach
+    </nav>
+
+    <section class="backing-track-section" aria-label="Available backing tracks">
+        @if ($memberRecordings->isNotEmpty())
             <ul class="backing-track-grid">
                 @foreach ($memberRecordings as $recording)
                     @php($playerId = 'member-backing-track-'.$recording->public_id)
@@ -24,6 +28,15 @@
                                 <span class="backing-track-tempo">{{ $recording->bpm }} BPM</span>
                             @endif
                         </div>
+                        @if ((filled($recording->track_type) && $type !== $recording->track_type) || filled($recording->genre))
+                            <p class="backing-track-classification">
+                                @if (filled($recording->track_type) && $type !== $recording->track_type)
+                                    {{ ['song' => 'Song', 'drum_loop' => 'Drum loop', 'full_backing_track' => 'Full-band track'][$recording->track_type] ?? 'Other' }}
+                                @endif
+                                @if (filled($recording->track_type) && $type !== $recording->track_type && filled($recording->genre)) <span aria-hidden="true">·</span> @endif
+                                @if (filled($recording->genre)) {{ $recording->genre }} @endif
+                            </p>
+                        @endif
                         @if (filled($recording->description))
                             <p class="muted">{{ $recording->description }}</p>
                         @endif
@@ -55,6 +68,8 @@
                     </li>
                 @endforeach
             </ul>
-        </section>
-    @endif
+        @else
+            <p class="empty">No backing tracks in this category yet.</p>
+        @endif
+    </section>
 @endsection

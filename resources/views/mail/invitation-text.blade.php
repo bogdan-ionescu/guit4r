@@ -16,3 +16,8 @@ Use this email address when you create your account.
 
 {{ ($existingMember ?? false) ? 'Review the challenge' : ($activated ? 'View your profile' : 'Open invitation') }}
 {{ $link }}
+@if (($existingMember ?? false) && isset($notificationSettingsUrl))
+
+You’re receiving this because email notifications for this activity are enabled. You can change which emails you get in your notification settings:
+{{ $notificationSettingsUrl }}
+@endif

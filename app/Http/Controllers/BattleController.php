@@ -12,7 +12,7 @@ use App\Notifications\PlayerActivity;
 use App\Services\AudioStorage;
 use App\Services\CopyrightAudioRestrictions;
 use App\Services\GuitaristInvitations;
-use App\Services\MailDelivery;
+use App\Services\NotificationEmailDelivery;
 use App\Services\ProfileActivityNotifications;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
@@ -126,7 +126,7 @@ class BattleController extends Controller
         return response()->json(['data' => $battles]);
     }
 
-    public function store(Request $request, GuitaristInvitations $invitations, MailDelivery $mail, ProfileActivityNotifications $activity): JsonResponse
+    public function store(Request $request, GuitaristInvitations $invitations, NotificationEmailDelivery $emails, ProfileActivityNotifications $activity): JsonResponse
     {
         $data = $request->validate([
             'opponent_username' => ['nullable', 'required_without:opponent_email', 'prohibits:opponent_email', 'string'],
@@ -163,13 +163,14 @@ class BattleController extends Controller
             $activated = $invitations->activate($challenger, $opponent, challenge: true);
 
             $battle = Battle::issue($challenger->id, $opponent->id);
-            $opponent->notify(PlayerActivity::challenge($challenger, $battle, $activated));
 
             return [$battle, $activated];
         });
+        $challengeNotification = PlayerActivity::challenge($challenger, $battle, $activated);
+        $challenged->notify($challengeNotification);
         $activity->challengedSomeone($challenger, $challenged, $battle);
         $link = $battle->shareUrl();
-        $sent = $mail->send($challenged->email, new BattleChallengeMail($challenger->username, $link, $activated));
+        $sent = $emails->send($challenged, $challengeNotification, new BattleChallengeMail($challenger->username, $link, $activated));
         PostHog::capture('battle_challenge_sent', [
             'opponent_type' => 'member',
             'battle_id' => $battle->id,

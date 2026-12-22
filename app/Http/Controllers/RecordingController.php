@@ -23,6 +23,8 @@ class RecordingController extends Controller
 {
     private const METADATA_RULES = [
         'description' => ['nullable', 'string', 'max:2000'],
+        'track_type' => ['nullable', 'string', 'in:song,drum_loop,full_backing_track'],
+        'genre' => ['nullable', 'string', 'max:100'],
         'tuning' => ['nullable', 'string', 'max:100'],
         'musical_key' => ['nullable', 'string', 'max:100'],
         'bpm' => ['nullable', 'integer', 'min:20', 'max:300'],

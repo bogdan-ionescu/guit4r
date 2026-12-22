@@ -15,3 +15,7 @@
         {{ $bodyCopy }}
     </p>
 @endsection
+
+@section('footer')
+    @include('mail.partials.notification-settings')
+@endsection

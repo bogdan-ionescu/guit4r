@@ -1,5 +1,6 @@
 @php
     $prefix = 'recording-'.($recording['id'] ?? 'new');
+    $defaultTrackType = isset($recording['id']) ? '' : 'song';
 @endphp
 
 @if ($recording === null)
@@ -8,7 +9,6 @@
         <input id="recording-audio" name="audio" type="file" accept="audio/*,.wav" aria-describedby="recording-audio-help" required>
         <p id="recording-audio-help" class="muted hint">Choose an audio file up to 100 MB.</p>
     </div>
-    <x-audio-publication-rights-note />
 @endif
 <div class="field">
     <label for="{{ $prefix }}-title">Title</label>
@@ -19,6 +19,19 @@
     <textarea id="{{ $prefix }}-description" name="description" rows="3" maxlength="2000">{{ $recording['description'] ?? '' }}</textarea>
 </div>
 <div class="profile-grid">
+    <div class="field">
+        <label for="{{ $prefix }}-track-type">Track type</label>
+        <select id="{{ $prefix }}-track-type" name="track_type">
+            @if (($recording['track_type'] ?? $defaultTrackType) === '') <option value="">Choose a track type</option> @endif
+            <option value="song" @selected(($recording['track_type'] ?? $defaultTrackType) === 'song')>Song</option>
+            <option value="drum_loop" @selected(($recording['track_type'] ?? '') === 'drum_loop')>Drum loop</option>
+            <option value="full_backing_track" @selected(($recording['track_type'] ?? '') === 'full_backing_track')>Full-band track</option>
+        </select>
+    </div>
+    <div class="field">
+        <label for="{{ $prefix }}-genre">Genre</label>
+        <input id="{{ $prefix }}-genre" name="genre" value="{{ $recording['genre'] ?? '' }}" maxlength="100" placeholder="e.g. Pop rock">
+    </div>
     <div class="field">
         <label for="{{ $prefix }}-tuning">Tuning</label>
         <input id="{{ $prefix }}-tuning" name="tuning" value="{{ $recording['tuning'] ?? '' }}" maxlength="100">

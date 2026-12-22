@@ -29,6 +29,7 @@
                                     </td>
                                 </tr>
                             </table>
+                            @yield('footer')
                         </td>
                     </tr>
                 </table>

@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-#[Fillable(['title', 'description', 'tuning', 'musical_key', 'bpm', 'gear', 'audio_path', 'audio_type', 'backing_track_available', 'backing_track_license_version', 'backing_track_license_accepted_at'])]
+#[Fillable(['title', 'description', 'track_type', 'genre', 'tuning', 'musical_key', 'bpm', 'gear', 'audio_path', 'audio_type', 'backing_track_available', 'backing_track_license_version', 'backing_track_license_accepted_at'])]
 class Recording extends Model
 {
     use HasPublicId, SoftDeletes;
@@ -60,6 +60,8 @@ class Recording extends Model
             'id' => $this->id,
             'title' => $this->title,
             'description' => $this->description,
+            'track_type' => $this->track_type,
+            'genre' => $this->genre,
             'tuning' => $this->tuning,
             'musical_key' => $this->musical_key,
             'bpm' => $this->bpm === null ? null : (int) $this->bpm,

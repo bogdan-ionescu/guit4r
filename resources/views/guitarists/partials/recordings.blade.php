@@ -28,6 +28,15 @@
                 @if (filled($recording['description']))
                     <p class="recording-description profile-copy">{{ $recording['description'] }}</p>
                 @endif
+                @if (filled($recording['track_type']) || filled($recording['genre']))
+                    <p class="backing-track-classification">
+                        @if (filled($recording['track_type']))
+                            {{ ['song' => 'Song', 'drum_loop' => 'Drum loop', 'full_backing_track' => 'Full-band track'][$recording['track_type']] ?? 'Other' }}
+                        @endif
+                        @if (filled($recording['track_type']) && filled($recording['genre'])) <span aria-hidden="true">·</span> @endif
+                        @if (filled($recording['genre'])) {{ $recording['genre'] }} @endif
+                    </p>
+                @endif
                 @if (filled($recording['tuning']) || filled($recording['musical_key']) || filled($recording['gear']))
                     <dl class="recording-metadata">
                         @foreach (['tuning' => 'Tuning', 'musical_key' => 'Key', 'gear' => 'Gear'] as $field => $label)

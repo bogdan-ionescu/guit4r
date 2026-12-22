@@ -4,18 +4,28 @@ namespace App\Mail;
 
 use Illuminate\Mail\Mailable;
 
-class BattleUploadMail extends Mailable
+class BattleUploadMail extends Mailable implements NotificationPreferenceAwareMail
 {
+    private ?string $notificationSettingsUrl = null;
+
     public function __construct(
         public readonly string $heading,
         public readonly string $bodyCopy,
         public readonly string $link,
     ) {}
 
+    public function withNotificationSettingsUrl(string $url): static
+    {
+        $this->notificationSettingsUrl = $url;
+
+        return $this;
+    }
+
     public function build(): self
     {
         return $this->subject($this->heading.' · GUIT4R')
             ->view('mail.battle-update')
-            ->text('mail.battle-update-text');
+            ->text('mail.battle-update-text')
+            ->with(['notificationSettingsUrl' => $this->notificationSettingsUrl]);
     }
 }

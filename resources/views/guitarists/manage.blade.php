@@ -35,6 +35,9 @@
                 @case('password')
                     @include('guitarists.partials.password')
                     @break
+                @case('notifications')
+                    @include('guitarists.partials.notification-preferences')
+                    @break
                 @default
                     @include('guitarists.partials.edit-profile')
             @endswitch

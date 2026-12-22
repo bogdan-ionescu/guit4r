@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use App\Mail\BattleCommentMail;
 use App\Models\Battle;
 use App\Notifications\PlayerActivity;
-use App\Services\MailDelivery;
+use App\Services\NotificationEmailDelivery;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use PostHog\Laravel\Facades\PostHog;
@@ -22,7 +22,7 @@ class BattleCommentController extends Controller
         return response()->json(['data' => $comments->get()->map->publicData()]);
     }
 
-    public function store(Request $request, Battle $battle, MailDelivery $mail): JsonResponse
+    public function store(Request $request, Battle $battle, NotificationEmailDelivery $emails): JsonResponse
     {
         $data = $request->validate(['body' => ['required', 'string', 'max:2000']]);
         $author = $request->user();
@@ -30,13 +30,15 @@ class BattleCommentController extends Controller
 
         foreach ([$battle->challenger, $battle->challenged] as $player) {
             if (! $player->trashed() && ! $player->is($author)) {
-                $player->notify(new PlayerActivity(
+                $notification = new PlayerActivity(
                     'New battle comment',
                     "@{$author->username} commented on your battle.",
                     route('battles.show', $battle, absolute: false)."#comment-{$comment->id}",
                     ['type' => 'battle_comment', 'battle_id' => $battle->id, 'comment_id' => $comment->id],
-                ));
-                $mail->send($player->email, new BattleCommentMail($author->username, $battle->shareUrl()."#comment-{$comment->id}"));
+                    'battle_comments',
+                );
+                $player->notify($notification);
+                $emails->send($player, $notification, new BattleCommentMail($author->username, $battle->shareUrl()."#comment-{$comment->id}"));
             }
         }
 

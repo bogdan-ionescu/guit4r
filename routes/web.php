@@ -10,14 +10,15 @@ use App\Http\Controllers\BattleController;
 use App\Http\Controllers\BattleSubmissionController;
 use App\Http\Controllers\BrowserAuthController;
 use App\Http\Controllers\CopyrightReportController;
-use App\Http\Controllers\InvitationController;
+use App\Http\Controllers\FollowController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\LikeController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\NotificationPreferencesController;
 use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RecordingController;
-use App\Http\Controllers\FollowController;
 use App\Http\Controllers\SignupController;
 use App\Http\Middleware\EnsureGuitarist;
 use App\Models\Recording;
@@ -107,6 +108,7 @@ Route::middleware(['auth', EnsureGuitarist::class])->group(function () {
 
 Route::middleware(['auth', 'can:manage,guitarist'])->prefix('/{guitarist:username}')->group(function () {
     Route::get('/manage', [ProfileController::class, 'manage'])->name('guitarists.manage');
+    Route::patch('/notification-preferences', [NotificationPreferencesController::class, 'update'])->name('guitarists.notification-preferences.update');
     Route::patch('/password', [PasswordResetController::class, 'change'])->middleware('throttle:10,1')->name('guitarists.password.change');
     Route::post('/password/reset-link', [PasswordResetController::class, 'sendFromProfile'])->middleware('throttle:5,1')->name('guitarists.password.email');
     Route::patch('/', [ProfileController::class, 'update'])->name('guitarists.update');

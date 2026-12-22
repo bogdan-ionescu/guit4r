@@ -10,7 +10,7 @@ use Illuminate\Support\Str;
 
 class GuitaristInvitations
 {
-    public function __construct(private MailDelivery $mail) {}
+    public function __construct(private MailDelivery $mail, private NotificationEmailDelivery $emails) {}
 
     public function issue(User $sender, string $email, bool $challenge = false): array
     {
@@ -38,11 +38,14 @@ class GuitaristInvitations
         $recipient->saveOrFail();
 
         if (! $challenge) {
-            $recipient->notify(new PlayerActivity(
+            $notification = new PlayerActivity(
                 'Your membership is active',
                 "@{$sender->username} invited you to GUIT4R. You can now challenge guitarists and vote on battles.",
                 route('guitarists.show', $recipient->username, absolute: false),
-            ));
+                preferenceKey: 'account_updates',
+            );
+            $recipient->notify($notification);
+            $this->emails->send($recipient, $notification);
         }
 
         return true;

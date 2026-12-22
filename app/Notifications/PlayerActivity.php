@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Models\Battle;
 use App\Models\User;
+use App\Services\NotificationPreferences;
 use Illuminate\Notifications\Notification;
 
 class PlayerActivity extends Notification
@@ -13,6 +14,7 @@ class PlayerActivity extends Notification
         private string $message,
         private ?string $url,
         private ?array $target = null,
+        private ?string $preferenceKey = null,
     ) {}
 
     public static function challenge(User $challenger, Battle $battle, bool $activated): self
@@ -22,12 +24,34 @@ class PlayerActivity extends Notification
             $message .= ' Your GUIT4R membership is now active.';
         }
 
-        return new self('Battle challenge', $message, route('battles.show', $battle, absolute: false));
+        return new self('Battle challenge', $message, route('battles.show', $battle, absolute: false), preferenceKey: 'battle_challenges');
     }
 
-    public function via(): array
+    public function via($notifiable): array
     {
-        return ['database'];
+        return app(NotificationPreferences::class)->enabled($notifiable, $this->preferenceKey(), 'in_app')
+            ? ['database']
+            : [];
+    }
+
+    public function preferenceKey(): string
+    {
+        return $this->preferenceKey ?? 'account_updates';
+    }
+
+    public function title(): string
+    {
+        return $this->title;
+    }
+
+    public function message(): string
+    {
+        return $this->message;
+    }
+
+    public function url(): ?string
+    {
+        return $this->url;
     }
 
     public function toDatabase(): array

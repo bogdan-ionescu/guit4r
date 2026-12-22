@@ -2,14 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Mail\BattleUploadMail;
 use App\Models\Battle;
-use App\Models\BattleAsset;
-use App\Models\BattleSubmission;
 use App\Models\Recording;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Tests\Support\InteractsWithAudio;
 use Tests\TestCase;
@@ -43,8 +42,8 @@ class CommunityBackingTracksTest extends TestCase
         $this->actingAs($owner)->get('/riffmaker/manage?section=recordings', self::HTML)
             ->assertOk()->assertSee('Make available as a backing track for battles', false)
             ->assertSee('name="backing_track_available" value="1"', false)
-            ->assertSeeText('By uploading, you confirm that you hold all necessary rights and permissions and grant GUIT4R permission to host and publish this recording in accordance with its')
-            ->assertSee('href="/terms-of-service"', false);
+            ->assertDontSeeText('By uploading, you confirm that you hold all necessary rights and permissions')
+            ->assertSee('href="'.route('terms').'"', false);
 
         $created = $this->postJson('/riffmaker/recordings', [
             'title' => 'Pocket groove',
@@ -73,14 +72,65 @@ class CommunityBackingTracksTest extends TestCase
         $this->assertDatabaseCount('recording_backing_track_license_history', 3);
     }
 
-    public function test_participants_can_attach_multiple_eligible_tracks_and_cannot_remove_after_a_take(): void
+    public function test_recording_track_type_and_genre_are_editable_and_displayed_as_metadata(): void
     {
         $this->withoutVite();
         Storage::fake(config('filesystems.default'));
         $owner = User::factory()->create(['username' => 'riffmaker']);
+        $recording = $this->availableRecording($owner, 'Half Pipe');
+
+        $this->actingAs($owner)->get('/riffmaker/manage?section=recordings', self::HTML)
+            ->assertOk()->assertSee('name="track_type"', false)->assertSee('name="genre"', false);
+
+        $this->actingAs($owner)->patchJson("/riffmaker/recordings/{$recording->id}", [
+            'track_type' => 'drum_loop',
+            'genre' => 'Pop rock',
+        ])->assertOk()->assertJsonPath('data.track_type', 'drum_loop')->assertJsonPath('data.genre', 'Pop rock');
+
+        $this->get('/backing-tracks', self::HTML)->assertOk()
+            ->assertSeeText('Drum loop · Pop rock');
+        $this->get('/backing-tracks?type=drum_loop', self::HTML)->assertOk()
+            ->assertSeeText('Half Pipe')->assertSeeText('Pop rock')
+            ->assertDontSee('Drum loop ·', false);
+        $this->get('/riffmaker', self::HTML)->assertOk()
+            ->assertSeeText('Drum loop · Pop rock');
+    }
+
+    public function test_backing_tracks_can_be_filtered_by_type_without_repeating_the_type_on_cards(): void
+    {
+        $this->withoutVite();
+        Storage::fake(config('filesystems.default'));
+        $owner = User::factory()->create(['username' => 'riffmaker']);
+        $loop = $this->availableRecording($owner, 'Half Pipe');
+        $loop->update(['track_type' => 'drum_loop']);
+        $song = $this->availableRecording($owner, 'Long Road');
+        $song->update(['track_type' => 'song']);
+        $fullTrack = $this->availableRecording($owner, 'Open Road');
+        $fullTrack->update(['track_type' => 'full_backing_track']);
+        $this->availableRecording($owner, 'Unsorted track');
+
+        $this->get('/backing-tracks?type=drum_loop', self::HTML)->assertOk()
+            ->assertSeeText('Half Pipe')->assertDontSeeText('Open Road')->assertDontSeeText('Unsorted track')
+            ->assertSee('aria-label="Filter backing tracks"', false);
+        $this->get('/backing-tracks?type=full_backing_track', self::HTML)->assertOk()
+            ->assertSeeText('Open Road')->assertDontSeeText('Half Pipe')->assertDontSeeText('Unsorted track');
+        $this->get('/backing-tracks?type=song', self::HTML)->assertOk()
+            ->assertSeeText('Long Road')->assertDontSeeText('Half Pipe')->assertDontSeeText('Open Road');
+        $this->get('/backing-tracks?type=other', self::HTML)->assertOk()
+            ->assertSeeText('Unsorted track')->assertDontSeeText('Half Pipe')->assertDontSeeText('Open Road');
+    }
+
+    public function test_participants_can_attach_multiple_eligible_tracks_and_cannot_remove_after_a_take(): void
+    {
+        $this->withoutVite();
+        Mail::fake();
+        Storage::fake(config('filesystems.default'));
+        $owner = User::factory()->create(['username' => 'riffmaker']);
         $challenger = User::factory()->create(['username' => 'fretpilot']);
         $challenged = User::factory()->create(['username' => 'stringpilot']);
+        $challengerFollower = User::factory()->create(['username' => 'fretfan']);
         $spectator = User::factory()->create(['username' => 'listener']);
+        $challengerFollower->following()->attach($challenger);
         $first = $this->availableRecording($owner, 'First loop');
         $second = $this->availableRecording($owner, 'Second loop');
         $unavailable = $owner->recordings()->create(['title' => 'Private take', 'audio_path' => 'recordings/private.mp3', 'audio_type' => 'audio/mpeg']);
@@ -91,8 +141,17 @@ class CommunityBackingTracksTest extends TestCase
         $this->actingAs($spectator)->postJson($base, ['recording_id' => $first->id])->assertForbidden();
         $this->actingAs($challenger)->postJson($base, ['recording_id' => $unavailable->id])->assertUnprocessable();
         $this->postJson($base, ['recording_id' => $first->id])->assertCreated();
+        Mail::assertSent(BattleUploadMail::class, fn ($mail) => $mail->hasTo($challenged->email) && $mail->heading === 'New backing track');
+        $this->assertSame('New backing track', $challenged->unreadNotifications()->sole()->data['title']);
+        $followerNotification = $challengerFollower->unreadNotifications()->sole();
+        $this->assertSame('Backing track added to a battle', $followerNotification->data['title']);
+        $this->assertSame(route('battles.show', $battle, absolute: false), $followerNotification->data['url']);
+        Mail::assertNotSent(BattleUploadMail::class, fn ($mail) => $mail->hasTo($challengerFollower->email));
         $this->postJson($base, ['recording_id' => $first->id])->assertConflict();
         $this->actingAs($challenged)->postJson($base, ['recording_id' => $second->id])->assertCreated();
+        Mail::assertSent(BattleUploadMail::class, fn ($mail) => $mail->hasTo($challenger->email) && $mail->heading === 'New backing track');
+        Mail::assertSentCount(2);
+        $this->assertSame('New backing track', $challenger->unreadNotifications()->sole()->data['title']);
 
         $this->actingAs($owner)->patchJson("/riffmaker/recordings/{$first->id}", ['backing_track_available' => false])->assertOk();
         $page = $this->get(route('battles.show', $battle, absolute: false), self::HTML)->assertOk()
@@ -221,22 +280,24 @@ class CommunityBackingTracksTest extends TestCase
         $this->get(route('backing-tracks.index', absolute: false))->assertDontSeeText('One loop');
     }
 
-    public function test_all_audio_upload_forms_link_to_publication_rights_and_terms(): void
+    public function test_ordinary_audio_uploads_rely_on_the_terms_and_backing_track_opt_in_links_to_them(): void
     {
         $this->withoutVite();
         $owner = User::factory()->create(['username' => 'riffmaker']);
         $opponent = User::factory()->create(['username' => 'stringpilot']);
         $battle = Battle::issue($owner->id, $opponent->id);
         $this->actingAs($owner)->get('/riffmaker/manage?section=recordings', self::HTML)->assertOk()
-            ->assertSee('href="/terms-of-service"', false);
+            ->assertSee('href="'.route('terms').'"', false)
+            ->assertDontSeeText('By uploading, you confirm that you hold all necessary rights and permissions');
         $this->actingAs($opponent)->get(route('battles.show', $battle, absolute: false), self::HTML)->assertOk()
-            ->assertSeeText('By uploading, you confirm that you hold all necessary rights and permissions and grant GUIT4R permission to host and publish this recording in accordance with its')
-            ->assertSee('href="/terms-of-service"', false);
+            ->assertDontSeeText('By uploading, you confirm that you hold all necessary rights and permissions');
         $battle->update(['status' => Battle::IN_PROGRESS]);
         $this->actingAs($owner)->get(route('battles.show', $battle, absolute: false), self::HTML)->assertOk()
-            ->assertSee('href="/terms-of-service"', false);
+            ->assertDontSeeText('By uploading, you confirm that you hold all necessary rights and permissions');
         $this->get('/terms-of-service', self::HTML)->assertOk()
             ->assertSeeText('hold all necessary rights and permissions')
+            ->assertSeeText('non-exclusive, worldwide, royalty-free license to host, store, reproduce, stream, display and publish')
+            ->assertSeeText('When you mark a recording as available as a backing track')
             ->assertSeeText('royalty-free');
     }
 

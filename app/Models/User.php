@@ -10,15 +10,15 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Str;
 
-#[Fillable(['name', 'email', 'password', 'username', 'google_id', 'bio', 'location', 'external_url', 'accepts_challenges'])]
+#[Fillable(['name', 'email', 'password', 'username', 'google_id', 'bio', 'location', 'external_url', 'accepts_challenges', 'notification_preferences'])]
 #[Hidden(['password', 'remember_token', 'google_id', 'avatar_path', 'avatar_mime_type'])]
 class User extends Authenticatable
 {
@@ -104,6 +104,7 @@ class User extends Authenticatable
             'password' => 'hashed',
             'accepts_challenges' => 'boolean',
             'membership_pending' => 'boolean',
+            'notification_preferences' => 'array',
         ];
     }
 }

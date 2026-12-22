@@ -19,3 +19,9 @@
     </p>
 @endif
 @endsection
+
+@if (($existingMember ?? false) && isset($notificationSettingsUrl))
+    @section('footer')
+        @include('mail.partials.notification-settings')
+    @endsection
+@endif

@@ -6,10 +6,11 @@ use App\Models\Battle;
 use App\Models\Recording;
 use App\Models\User;
 use App\Notifications\PlayerActivity;
-use Illuminate\Support\Facades\DB;
 
 class ProfileActivityNotifications
 {
+    public function __construct(private NotificationEmailDelivery $emails) {}
+
     public function recordingPublished(User $guitarist, Recording $recording): void
     {
         $this->notifyFollowers(
@@ -18,6 +19,7 @@ class ProfileActivityNotifications
                 'New profile recording',
                 "@{$guitarist->username} published a new recording: “{$recording->title}”.",
                 route('guitarists.show', $guitarist->username, absolute: false).'#recordings-title',
+                preferenceKey: 'profile_recordings',
             ),
         );
     }
@@ -30,6 +32,7 @@ class ProfileActivityNotifications
                 'Battle challenge sent',
                 "@{$guitarist->username} challenged @{$opponent->username} to a battle.",
                 route('battles.show', $battle, absolute: false),
+                preferenceKey: 'followed_activity',
             ),
         );
     }
@@ -42,6 +45,7 @@ class ProfileActivityNotifications
                 'Joined a battle',
                 "@{$guitarist->username} joined a battle with @{$opponent->username}.",
                 route('battles.show', $battle, absolute: false),
+                preferenceKey: 'followed_activity',
             ),
         );
     }
@@ -56,7 +60,22 @@ class ProfileActivityNotifications
                 'New battle take',
                 "@{$guitarist->username} published their Round {$round} take.",
                 route('battles.show', $battle, absolute: false),
+                preferenceKey: 'followed_activity',
             ),
+        );
+    }
+
+    public function attachedBackingTrack(User $guitarist, Battle $battle, string $title, int $otherPlayerId): void
+    {
+        $this->notifyFollowers(
+            $guitarist,
+            new PlayerActivity(
+                'Backing track added to a battle',
+                "@{$guitarist->username} added “{$title}” as a backing track in their battle.",
+                route('battles.show', $battle, absolute: false),
+                preferenceKey: 'followed_activity',
+            ),
+            [$otherPlayerId],
         );
     }
 
@@ -69,6 +88,7 @@ class ProfileActivityNotifications
             'Voting is open',
             "Voting is open for @{$challenger->username} and @{$challenged->username}’s battle.",
             route('battles.show', $battle, absolute: false),
+            preferenceKey: 'followed_activity',
         );
 
         User::query()
@@ -80,17 +100,20 @@ class ProfileActivityNotifications
             ->chunkById(100, function ($followers) use ($notification) {
                 foreach ($followers as $follower) {
                     $follower->notify($notification);
+                    $this->emails->send($follower, $notification);
                 }
             });
     }
 
-    private function notifyFollowers(User $guitarist, PlayerActivity $notification): void
+    private function notifyFollowers(User $guitarist, PlayerActivity $notification, array $excludeIds = []): void
     {
         $guitarist->followers()
             ->whereNotNull('users.username')
+            ->whereNotIn('users.id', $excludeIds)
             ->chunkById(100, function ($followers) use ($notification) {
                 foreach ($followers as $follower) {
                     $follower->notify($notification);
+                    $this->emails->send($follower, $notification);
                 }
             }, 'users.id');
     }
