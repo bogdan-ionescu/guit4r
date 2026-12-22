@@ -480,19 +480,20 @@ class GuitarBattleTest extends TestCase
         $this->finishPerformances($newest, $longHandle);
         auth()->logout();
 
-        $homepage = $this->get('/battles', ['Accept' => 'text/html'])
+        $directory = $this->get('/battles', ['Accept' => 'text/html'])
             ->assertOk()
-            ->assertSeeText('@'.$longHandle->username);
-        $xpath = $this->battleHtml($homepage);
-        $featured = $xpath->query("//*[@aria-labelledby='featured-battle-title']//a[@class='featured-matchup']");
-        $this->assertCount(1, $featured);
-        $this->assertStringEndsWith($this->battlePath($newest), $featured->item(0)->getAttribute('href'));
-        $this->assertStringContainsString('@'.$longHandle->username, $featured->item(0)->textContent);
+            ->assertSeeText('@'.$longHandle->username)
+            ->assertDontSeeText('Featured battle');
+        $directoryRows = $this->battleHtml($directory)->query("//ul[@aria-label='All battles']/li//a");
+        $this->assertGreaterThan(0, $directoryRows->length);
+        $this->assertStringEndsWith($this->battlePath($newest), $directoryRows->item(0)->getAttribute('href'));
+        $xpath = $this->battleHtml($directory);
         $this->assertSame('4/4 takes · 0 comments · 1 vote', $xpath->evaluate("normalize-space(//*[@id='battle-{$concluded}-stats'])"));
         $this->assertSame('0/4 takes · 0 comments · — votes', $xpath->evaluate("normalize-space(//*[@id='battle-{$inProgress}-stats'])"));
         $this->assertSame('4/4 takes · 1 comment · 1 vote', $xpath->evaluate("normalize-space(//*[@id='battle-{$voting}-stats'])"));
 
-        $homepage->assertSeeText('Create your profile')->assertSeeText('Listen to the battle');
+        $this->get('/', ['Accept' => 'text/html'])->assertOk()
+            ->assertSeeText('Featured battle')->assertSeeText('Listen to the battle');
         $this->get('/battles?status=in_progress', ['Accept' => 'text/html'])
             ->assertOk()->assertDontSeeText('Featured battle')->assertSee($this->battlePath($inProgress));
         $this->get('/battles?status=pending', ['Accept' => 'text/html'])

@@ -100,13 +100,6 @@ class BattleController extends Controller
         $query->latest('id');
 
         if ($html) {
-            $featured = $status === 'all' && ! $mine
-                ? Battle::query()->whereHas('submissions')
-                    ->with(['challenger', 'challenged'])
-                    ->withCount(['submissions', 'comments', 'ballots'])
-                    ->latest('id')->first()
-                : null;
-
             $query->with(['challenger', 'challenged'])->withCount(['submissions', 'comments', 'ballots']);
 
             return view('battles.index', [
@@ -117,7 +110,6 @@ class BattleController extends Controller
                     ? $this->myActiveBattleCount($request->user())
                     : 0,
                 'battles' => $query->paginate(20)->withQueryString(),
-                'featured' => $featured,
                 'statuses' => Battle::STATUS_LABELS,
                 'status' => $status ?? 'all',
                 'mine' => $mine,

@@ -201,13 +201,10 @@ test('a challenge becomes a public, playable and scored battle', { timeout: 90_0
     await t.test('desktop pairs the challenger and opponent takes by round', async () => {
         await assertRoundPairing(challenger);
     });
-    await t.test('the featured link and centered rows work on desktop and mobile', async () => {
+    await t.test('the battle directory has no featured panel and its centered rows work on desktop and mobile', async () => {
         for (const page of [challenger, spectator]) {
             await page.getByRole('link', { name: 'GUIT4R battles', exact: true }).click();
-            const featured = page.getByRole('region', { name: 'Featured battle' });
-            const featuredLink = featured.getByRole('link', { name: matchup, exact: true });
-            assert.equal(await featured.getByRole('link').count(), page === spectator ? 3 : 2);
-            assert.equal(await featured.getByText('Voting open', { exact: true }).count(), 1);
+            assert.equal(await page.getByRole('region', { name: 'Featured battle' }).count(), 0);
 
             const directory = page.getByRole('list', { name: 'All battles' });
             const rows = directory.getByRole('listitem');
