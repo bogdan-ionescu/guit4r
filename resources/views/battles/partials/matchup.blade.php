@@ -89,7 +89,7 @@
                                     </div>
                                     <p class="audio-error hint" role="status" hidden></p>
                                 @endif
-                                <a class="copyright-report-link" href="{{ route('copyright-reports.create', ['battle' => $battle->id], absolute: false) }}">Report copyright issue</a>
+                                <x-copyright-report-link :href="route('copyright-reports.create', ['battle' => $battle->id], absolute: false)" />
                             @endif
                         </article>
                     @endforeach

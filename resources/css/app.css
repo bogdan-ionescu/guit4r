@@ -962,6 +962,9 @@ button.comment-action-button { cursor: pointer; }
 .recording-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 18px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
 .recording-related { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; min-width: 0; }
 .recording-related .copyright-report-link { font-size: .82rem; }
+.copyright-report-icon { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; flex: none; border: 1px solid var(--border); border-radius: 50%; color: var(--muted); background: transparent; text-decoration: none; }
+.copyright-report-icon:hover, .copyright-report-icon:focus-visible { color: var(--ink); border-color: var(--muted); background: var(--panel); }
+.copyright-report-icon svg { display: block; width: 18px; height: 18px; }
 .recording-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; }
 .recording-like-action { margin: 0; }
 .recording-action-item { display: inline-flex; align-items: center; gap: 7px; min-height: 32px; padding: 5px 11px; border: 0; border-radius: 999px; color: var(--muted); background: #282830; font: inherit; font-size: .82rem; font-weight: 650; line-height: 1; }

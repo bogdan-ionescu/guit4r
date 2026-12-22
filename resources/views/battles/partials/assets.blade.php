@@ -29,7 +29,7 @@
                                 <div class="form-errors" data-errors role="alert" tabindex="-1" hidden></div>
                             </form>
                         @endif
-                        <a class="muted hint" href="{{ route('copyright-reports.create', ['battle' => $battle->id], absolute: false) }}">Report copyright infringement</a>
+                        <x-copyright-report-link :href="route('copyright-reports.create', ['battle' => $battle->id], absolute: false)" />
                     </div>
                 </li>
             @endforeach

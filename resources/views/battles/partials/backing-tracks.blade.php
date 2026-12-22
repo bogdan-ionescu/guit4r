@@ -2,7 +2,9 @@
     <section class="panel battle-backing-tracks" aria-labelledby="battle-backing-tracks-title">
         <div class="section-title">
             <h2 id="battle-backing-tracks-title">Backing tracks</h2>
-            <a class="copyright-report-link" href="{{ route('copyright-reports.create', ['battle' => $battle->id]) }}">Report copyright issue</a>
+            @if ($backingTracks->isNotEmpty())
+                <x-copyright-report-link :href="route('copyright-reports.create', ['battle' => $battle->id], absolute: false)" />
+            @endif
         </div>
         @if ($hasBlockedBackingTracks)
             <p class="copyright-restriction" role="status">A backing track in this battle is unavailable due to a copyright restriction. Battle audio playback and new takes are disabled while the restriction applies.</p>
