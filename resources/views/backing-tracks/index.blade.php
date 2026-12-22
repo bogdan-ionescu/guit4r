@@ -12,7 +12,7 @@
         <section class="backing-track-section" aria-labelledby="backing-track-section-members">
             <header class="backing-track-section-heading">
                 <h2 id="backing-track-section-members">Member backing tracks</h2>
-                <p>Tracks shared by GUIT4R members for use in battles.</p>
+                <p>Available for use in battles.</p>
             </header>
             <ul class="backing-track-grid">
                 @foreach ($memberRecordings as $recording)
@@ -42,6 +42,7 @@
                                 aria-controls="{{ $playerId }}" data-play="{{ $playerId }}" data-play-group="backing-tracks"
                                 data-play-label="{{ $recording->title }}">Play</button>
                             <a class="button button-quiet backing-track-download" href="{{ route('recording-audio.download', $recording, absolute: false) }}">Download WAV</a>
+                            <x-copyright-report-link :href="route('copyright-reports.create', ['recording' => $recording->id], absolute: false)" />
                         </div>
                         @if ($recording->battles->isNotEmpty())
                             <div class="backing-track-battles">
@@ -51,7 +52,6 @@
                                 @endforeach
                             </div>
                         @endif
-                        <a class="copyright-report-link" href="{{ route('copyright-reports.create', ['recording' => $recording->id]) }}">Report copyright issue</a>
                     </li>
                 @endforeach
             </ul>
