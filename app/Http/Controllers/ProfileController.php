@@ -29,6 +29,7 @@ class ProfileController extends Controller
     private const MEMBER_SORTS = [
         'rank' => 'Rank',
         'username' => 'Username',
+        'last_seen' => 'Last seen',
         'battle_responsiveness' => 'Battle response',
         'voting_participation' => 'Voting participation',
         'recruits' => 'Recruits',
@@ -211,6 +212,9 @@ class ProfileController extends Controller
 
     private function memberSortValue(User $member, string $sort): int|float|null
     {
+        if ($sort === 'last_seen') {
+            return $member->last_seen_at?->getTimestamp();
+        }
         if ($sort === 'recruits') {
             return $member->recruits_count;
         }

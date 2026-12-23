@@ -170,6 +170,12 @@ for (const picker of document.querySelectorAll('[data-opponent-picker]')) {
             const username = document.createElement('span');
             username.textContent = `@${guitarist.username}`;
             option.append(avatar, username);
+            if (guitarist.active_recently) {
+                const activity = document.createElement('span');
+                activity.className = 'opponent-option-activity';
+                activity.textContent = 'Active recently';
+                option.append(activity);
+            }
             option.addEventListener('click', () => selectOption(option));
             options.append(option);
         }

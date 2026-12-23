@@ -58,6 +58,8 @@ class BattleController extends Controller
             ->where('accepts_challenges', true)
             ->where('id', '<>', $request->user()->id)
             ->where('username', 'like', '%'.$query.'%')
+            ->orderByRaw('CASE WHEN last_seen_at IS NULL THEN 1 ELSE 0 END')
+            ->orderByDesc('last_seen_at')
             ->orderBy('username')
             ->limit(8)
             ->get();
@@ -66,6 +68,7 @@ class BattleController extends Controller
             'username' => $opponent->username,
             'avatar_url' => $opponent->avatarUrl(),
             'initials' => strtoupper(substr($opponent->username, 0, 2)),
+            'active_recently' => $opponent->last_seen_at?->gte(now()->subDays(7)) ?? false,
         ])]);
     }
 

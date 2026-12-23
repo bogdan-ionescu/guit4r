@@ -162,13 +162,14 @@ p { margin: 0; }
 .members-table { width: 100%; min-width: 1560px; table-layout: fixed; border-collapse: collapse; text-align: left; }
 .members-table th:nth-child(1), .members-table td:nth-child(1) { width: 6%; }
 .members-table th:nth-child(2), .members-table td:nth-child(2) { width: 16%; }
-.members-table th:nth-child(3), .members-table td:nth-child(3),
-.members-table th:nth-child(4), .members-table td:nth-child(4),
-.members-table th:nth-child(5), .members-table td:nth-child(5) { width: 8.5%; }
-.members-table th:nth-child(6), .members-table td:nth-child(6),
-.members-table th:nth-child(7), .members-table td:nth-child(7) { width: 6.5%; }
-.members-table th:nth-child(8), .members-table td:nth-child(8) { width: 6%; }
-.members-table th:nth-child(n+9):nth-child(-n+13), .members-table td:nth-child(n+9):nth-child(-n+13) { width: 6.8%; }
+.members-table th:nth-child(3), .members-table td:nth-child(3) { width: 8%; }
+.members-table th:nth-child(4), .members-table td:nth-child(4) { width: 8%; }
+.members-table th:nth-child(5), .members-table td:nth-child(5),
+.members-table th:nth-child(6), .members-table td:nth-child(6) { width: 9%; }
+.members-table th:nth-child(7), .members-table td:nth-child(7) { width: 6%; }
+.members-table th:nth-child(8), .members-table td:nth-child(8) { width: 7%; }
+.members-table th:nth-child(9), .members-table td:nth-child(9) { width: 6%; }
+.members-table th:nth-child(n+10):nth-child(-n+14), .members-table td:nth-child(n+10):nth-child(-n+14) { width: 5%; }
 .members-table th, .members-table td { padding: 13px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
 .members-table thead th { color: var(--muted); font-size: .82rem; font-weight: 650; white-space: normal; }
 .members-table thead a { color: inherit; text-decoration: none; }
@@ -248,6 +249,7 @@ p { margin: 0; }
 .opponent-option:hover, .opponent-option[aria-selected="true"] { background: var(--inset); color: var(--ink); }
 .opponent-option-avatar { display: grid; place-items: center; flex: none; width: 38px; height: 38px; overflow: hidden; border-radius: 50%; background: var(--inset); color: var(--violet); font-size: .75rem; font-weight: 750; }
 .opponent-option-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.opponent-option-activity { margin-inline-start: auto; color: var(--accent); font-size: .75rem; font-weight: 650; white-space: nowrap; }
 @media (max-width: 640px) {
     .challenge-forms { grid-template-columns: minmax(0, 1fr); gap: 16px; }
     .challenge-forms form:first-child, .challenge-forms form + form { padding-inline: 0; border-inline-start: 0; }
@@ -1054,16 +1056,8 @@ button.recording-action-item { cursor: pointer; }
 
 @media (max-width: 640px) {
     .members-table-scroll { display: block; width: 100%; overflow-x: auto; overflow-y: hidden; border: 1px solid var(--border); border-radius: var(--radius); background: var(--panel); -webkit-overflow-scrolling: touch; }
-    .members-table { display: table; width: 1100px; min-width: 1100px; table-layout: fixed; }
-    .members-table th:nth-child(1), .members-table td:nth-child(1) { width: 7%; }
-    .members-table th:nth-child(2), .members-table td:nth-child(2), .members-table-name { width: 13%; }
-    .members-table th:nth-child(3), .members-table td:nth-child(3) { width: 12%; }
-    .members-table th:nth-child(4), .members-table td:nth-child(4) { width: 9%; }
-    .members-table th:nth-child(5), .members-table td:nth-child(5) { width: 10%; }
-    .members-table th:nth-child(6), .members-table td:nth-child(6) { width: 7%; }
-    .members-table th:nth-child(7), .members-table td:nth-child(7) { width: 8%; }
-    .members-table th:nth-child(8), .members-table td:nth-child(8) { width: 7%; }
-    .members-table th:nth-child(n+9):nth-child(-n+13), .members-table td:nth-child(n+9):nth-child(-n+13) { width: 8%; }
+    .members-table { display: table; width: 1560px; min-width: 1560px; table-layout: fixed; }
+    .members-table-name { width: 16%; }
     .members-table thead { position: static; width: auto; height: auto; padding: 0; margin: 0; overflow: visible; clip: auto; white-space: normal; border: 0; }
     .members-table thead th { padding: 10px 8px; font-size: .72rem; line-height: 1.15; white-space: normal; overflow-wrap: anywhere; }
     .members-table th, .members-table td { padding: 9px 8px; }

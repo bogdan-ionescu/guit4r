@@ -6,6 +6,7 @@ use App\Models\Battle;
 use App\Models\BattleBallot;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class GuitaristDirectoryTest extends TestCase
@@ -33,7 +34,7 @@ class GuitaristDirectoryTest extends TestCase
 
         $this->get('/members')->assertOk()
             ->assertSeeTextInOrder(['Members', '@fretpilot', '@stringpilot'])
-            ->assertSeeTextInOrder(['Rank', 'Username', 'Battle response', 'Voting participation', 'Recruits', 'Backing tracks', 'Overall', 'Precision', 'Rhythm', 'Feel', 'Phrasing', 'Creativity'])
+            ->assertSeeTextInOrder(['Rank', 'Username', 'Last seen', 'Battle response', 'Voting participation', 'Recruits', 'Backing tracks', 'Overall', 'Precision', 'Rhythm', 'Feel', 'Phrasing', 'Creativity'])
             ->assertSeeText('Battle response')
             ->assertDontSeeText('Challenge response')
             ->assertSeeText('Voting participation')
@@ -63,6 +64,26 @@ class GuitaristDirectoryTest extends TestCase
             ->assertSee('headers="member-sort-battle_responsiveness" class="member-sort-active"', false)
             ->assertDontSeeText('Challenge response');
 
+    }
+
+    public function test_members_can_sort_by_last_seen_with_unrecorded_activity_kept_last(): void
+    {
+        $this->withoutVite();
+        $active = User::factory()->create(['username' => 'activeplayer']);
+        $older = User::factory()->create(['username' => 'olderplayer']);
+        User::factory()->create(['username' => 'unseenplayer']);
+        DB::table('users')->where('id', $active->id)->update(['last_seen_at' => now()->subMinutes(10)]);
+        DB::table('users')->where('id', $older->id)->update(['last_seen_at' => now()->subDays(3)]);
+
+        $this->get('/members?sort=last_seen')->assertOk()
+            ->assertSeeTextInOrder(['@activeplayer', '@olderplayer', '@unseenplayer', 'Not recorded'])
+            ->assertSeeText('10m ago')->assertSeeText('3d ago')
+            ->assertSee('headers="member-sort-last_seen" class="member-sort-active"', false)
+            ->assertSee('aria-sort="descending"', false);
+
+        $this->get('/members?sort=last_seen&direction=asc')->assertOk()
+            ->assertSeeTextInOrder(['@olderplayer', '@activeplayer', '@unseenplayer', 'Not recorded'])
+            ->assertSee('aria-sort="ascending"', false);
     }
 
     public function test_members_can_be_sorted_by_battle_responsiveness(): void

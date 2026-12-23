@@ -80,7 +80,23 @@
                                 : ($member->rating_metrics['skills'][str_replace('_rating', '', $key)] ?? null);
                         @endphp
                         <td headers="member-sort-{{ $key }}" @class(['member-sort-active' => $sort === $key])>
-                        @if ($key === 'battle_responsiveness' || $key === 'voting_participation')
+                        @if ($key === 'last_seen')
+                            @if ($member->last_seen_at === null)
+                                <span class="member-metric-empty">Not recorded</span>
+                            @else
+                                @php
+                                    $lastSeenSeconds = (int) $member->last_seen_at->diffInSeconds(now());
+                                    $lastSeenLabel = match (true) {
+                                        $lastSeenSeconds < 60 => 'Just now',
+                                        $lastSeenSeconds < 3600 => floor($lastSeenSeconds / 60).'m ago',
+                                        $lastSeenSeconds < 86400 => floor($lastSeenSeconds / 3600).'h ago',
+                                        $lastSeenSeconds < 604800 => floor($lastSeenSeconds / 86400).'d ago',
+                                        default => $member->last_seen_at->format('M j, Y'),
+                                    };
+                                @endphp
+                                <time datetime="{{ $member->last_seen_at->toISOString() }}" title="{{ $member->last_seen_at->toDayDateTimeString() }}">{{ $lastSeenLabel }}</time>
+                            @endif
+                        @elseif ($key === 'battle_responsiveness' || $key === 'voting_participation')
                             @if ($metric['percentage'] === null)
                                 <span class="member-metric-empty">No record</span>
                             @else
