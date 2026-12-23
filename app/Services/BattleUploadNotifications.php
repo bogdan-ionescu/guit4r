@@ -28,6 +28,37 @@ class BattleUploadNotifications
         $this->send($battle, $uploader, 'New backing track', "@{$uploader->username} added “{$title}” as a backing track in your battle.", 'backing_tracks');
     }
 
+    public function takeReplacementRequested(Battle $battle, User $requester, int $turn): void
+    {
+        $recipient = $requester->id === $battle->challenger_id ? $battle->challenged : $battle->challenger;
+        $round = $battle->turnDetails($turn)['round'];
+        $activity = new PlayerActivity(
+            'Take replacement requested',
+            "@{$requester->username} asked to replace their Round {$round} take. Review it in your battle.",
+            route('battles.show', $battle, absolute: false),
+            preferenceKey: 'battle_take_replacements',
+        );
+        $recipient->notify($activity);
+        $this->emails->send($recipient, $activity);
+    }
+
+    public function takeReplacementResolved(Battle $battle, User $requester, int $turn, bool $approved): void
+    {
+        $round = $battle->turnDetails($turn)['round'];
+        $title = $approved ? 'Take replacement approved' : 'Take replacement declined';
+        $message = $approved
+            ? "Your opponent approved your Round {$round} take replacement. The battle now uses your new take."
+            : "Your opponent declined your Round {$round} take replacement. Your original take remains in the battle.";
+        $activity = new PlayerActivity(
+            $title,
+            $message,
+            route('battles.show', $battle, absolute: false),
+            preferenceKey: 'battle_take_replacements',
+        );
+        $requester->notify($activity);
+        $this->emails->send($requester, $activity);
+    }
+
     private function send(Battle $battle, User $uploader, string $heading, string $message, string $preferenceKey): void
     {
         $recipient = $uploader->id === $battle->challenger_id ? $battle->challenged : $battle->challenger;

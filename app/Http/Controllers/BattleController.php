@@ -6,6 +6,7 @@ use App\Mail\BattleChallengeMail;
 use App\Models\Battle;
 use App\Models\BattleBallot;
 use App\Models\BattleSubmission;
+use App\Models\BattleSubmissionReplacement;
 use App\Models\Recording;
 use App\Models\User;
 use App\Notifications\PlayerActivity;
@@ -188,6 +189,10 @@ class BattleController extends Controller
         // A later upload cannot change the turn history in this response.
         $battle = Battle::whereKey($battle->id)->with(['challenger', 'challenged'])->withCount('submissions')->firstOrFail();
         $submissions = $battle->submissions()->where('turn', '<=', $battle->submissions_count)->orderBy('turn')->get();
+        $replacementRequest = $battle->submissionReplacements()
+            ->where('status', BattleSubmissionReplacement::PENDING)
+            ->with(['submission', 'requester'])
+            ->first();
         $summary = $this->summary($battle);
         $hasBlockedBackingTracks = $restrictions->battleHasBlockedBackingTracks($battle);
         $backingTracks = $battle->backingTracks()->get()->map(function (Recording $recording) use ($restrictions, $hasBlockedBackingTracks): array {
@@ -260,6 +265,7 @@ class BattleController extends Controller
                     'wav_url' => ! $blocked && $audio->hasOriginalWav($take->audio_path, $take->audio_type)
                         ? route('battle-audio.original', $take, absolute: false)
                         : null,
+                    'submission_id' => $take->id,
                 ]);
             });
             $viewer = $request->user();
@@ -284,6 +290,7 @@ class BattleController extends Controller
                 'hasBlockedBackingTracks' => $hasBlockedBackingTracks,
                 'canAttachBackingTracks' => $battle->allowsAssetUploads() && ! $hasBlockedBackingTracks && $battle->hasParticipant((int) $viewer?->id),
                 'hasSubmissions' => $submissions->isNotEmpty(),
+                'replacementRequest' => $viewer && $battle->hasParticipant($viewer->id) ? $replacementRequest : null,
                 'isBattlePlayer' => $viewer && $battle->hasParticipant($viewer->id),
                 'comments' => $battle->comments()->with('author')->withCount('likes')
                     ->when($viewer, fn ($query) => $query->withExists([

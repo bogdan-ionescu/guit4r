@@ -321,7 +321,7 @@ for (const player of players) {
     const { audio, button, label, error } = player;
     const updateLabel = () => {
         const action = audio.paused ? 'Play' : 'Pause';
-        button.textContent = action;
+        button.textContent = button.hasAttribute('data-play-action-label') ? `${action} ${label}` : action;
         button.setAttribute('aria-label', `${action} ${label}`);
     };
 

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Battle;
 use App\Models\BattleSubmission;
+use App\Models\BattleSubmissionReplacement;
 use App\Services\AudioStorage;
 use App\Services\BattleUploadNotifications;
 use App\Services\CopyrightAudioRestrictions;
@@ -26,8 +27,7 @@ class BattleSubmissionController extends Controller
         BattleUploadNotifications $notifications,
         ProfileActivityNotifications $activity,
         CopyrightAudioRestrictions $restrictions,
-    ): JsonResponse
-    {
+    ): JsonResponse {
         $guitaristId = $request->user()->id;
         abort_unless($battle->hasParticipant($guitaristId), 403);
 
@@ -38,6 +38,7 @@ class BattleSubmissionController extends Controller
                 $lockedBattle = Battle::lockForMutation($battle->id);
                 abort_unless($lockedBattle->status === Battle::IN_PROGRESS, 409);
                 abort_if($restrictions->battleHasBlockedBackingTracks($lockedBattle), 409, 'A backing track in this battle is under copyright restriction.');
+                abort_if($lockedBattle->submissionReplacements()->where('status', BattleSubmissionReplacement::PENDING)->exists(), 409, 'A take replacement request is waiting for approval.');
 
                 $turn = $lockedBattle->submissions()->count() + 1;
                 $next = $lockedBattle->turnDetails($turn);

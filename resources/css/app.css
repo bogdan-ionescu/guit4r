@@ -659,9 +659,31 @@ input[type=file]::file-selector-button { margin-inline-end: 8px; border: 0; bord
 .take-turn { color: var(--accent); font-weight: 800; }
 .faceoff .play { border-radius: 6px; }
 .take-controls, .recording-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.take-replacement-request { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: center; gap: 14px 22px; margin-top: 18px; padding: 16px 18px; border: 1px solid var(--border); border-inline-start: 3px solid var(--accent); border-radius: 10px; background: linear-gradient(110deg, rgb(211 248 121 / .065), var(--inset) 48%); }
+.take-replacement-copy { min-width: 0; }
+.take-replacement-actions audio { display: none; }
+.take-replacement-request h2 { margin: 0 0 4px; font-size: 1rem; }
+.take-replacement-request .hint { margin: 0; }
+.take-replacement-actions { display: flex; width: 100%; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 18px; }
+.take-replacement-preview { flex: 0 0 auto; }
+.take-replacement-decisions { justify-content: flex-end; }
+.take-replacement-request .button-row { margin: 0; }
+.take-replacement-actions .button { min-height: 42px; padding: 9px 13px; font-size: .88rem; }
+.take-replacement-restriction { margin: 0; }
+.take-replacement-disclosure { flex-basis: 100%; margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--border); }
+.take-replacement-disclosure summary { width: fit-content; color: var(--muted); font-size: .82rem; font-weight: 700; cursor: pointer; }
+.take-replacement-disclosure[open] summary { margin-bottom: 10px; color: var(--ink); }
+.take-replacement-disclosure .stack { gap: 8px; }
+.take-replacement-disclosure .field { margin: 0; }
 .wav-download { font-size: .82rem; padding-inline: 8px; }
 .faceoff .play:hover { border-color: var(--accent); color: var(--accent); }
 .audio-error { width: 100%; color: var(--danger); }
+
+@media (max-width: 900px) {
+    .take-replacement-request { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 13px; }
+    .take-replacement-actions { justify-content: flex-start; }
+    .take-replacement-decisions { justify-content: flex-start; }
+}
 
 .votes-header { margin-bottom: 18px; }
 .votes-matchup {

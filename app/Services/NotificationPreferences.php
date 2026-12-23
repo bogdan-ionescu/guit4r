@@ -10,6 +10,7 @@ class NotificationPreferences
         'battle_challenges' => ['Battle challenges', true],
         'battle_comments' => ['Battle comments', true],
         'battle_takes' => ['Battle takes', true],
+        'battle_take_replacements' => ['Battle take replacement requests', true],
         'shared_audio' => ['Shared audio in battles', true],
         'backing_tracks' => ['Backing tracks added to battles', true],
         'new_followers' => ['New followers', false],

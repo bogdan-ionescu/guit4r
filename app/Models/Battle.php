@@ -65,6 +65,11 @@ class Battle extends Model
         return $this->hasMany(BattleSubmission::class);
     }
 
+    public function submissionReplacements(): HasMany
+    {
+        return $this->hasMany(BattleSubmissionReplacement::class);
+    }
+
     public function assets(): HasMany
     {
         return $this->hasMany(BattleAsset::class);

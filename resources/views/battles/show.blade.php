@@ -7,6 +7,7 @@
     $signIn = route('login', ['next' => $battlePath]);
     $title = $names[$battle->challenger_id].' vs '.$names[$battle->challenged_id];
     $next = $data['next_turn'];
+    $replacementRequest = $replacementRequest ?? null;
 @endphp
 
 @section('title', $title)
@@ -39,7 +40,7 @@
             @include('battles.partials.actions')
         @endif
 
-        @if ($next && $viewerId === $next['guitarist_id'])
+        @if ($next && $viewerId === $next['guitarist_id'] && ! $replacementRequest)
             <section class="panel battle-action-panel" aria-labelledby="upload-title">
                 <h2 id="upload-title">Upload your take</h2>
                 <p class="hint">Publish your official performance for Round {{ $next['round'] }}. This completes your turn.</p>

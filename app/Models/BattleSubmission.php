@@ -2,11 +2,12 @@
 
 namespace App\Models;
 
-use App\Models\Concerns\HasPublicId;
 use App\Models\Concerns\HasCopyrightBlock;
+use App\Models\Concerns\HasPublicId;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable(['guitarist_id', 'turn', 'audio_path', 'audio_type'])]
 class BattleSubmission extends Model
@@ -16,6 +17,11 @@ class BattleSubmission extends Model
     public function battle(): BelongsTo
     {
         return $this->belongsTo(Battle::class);
+    }
+
+    public function replacements(): HasMany
+    {
+        return $this->hasMany(BattleSubmissionReplacement::class, 'submission_id');
     }
 
     public function publicData(): array

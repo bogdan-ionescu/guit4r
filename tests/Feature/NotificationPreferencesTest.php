@@ -2,10 +2,10 @@
 
 namespace Tests\Feature;
 
-use App\Mail\PlayerActivityMail;
 use App\Mail\BattleChallengeMail;
 use App\Mail\BattleCommentMail;
 use App\Mail\BattleUploadMail;
+use App\Mail\PlayerActivityMail;
 use App\Models\User;
 use App\Notifications\PlayerActivity;
 use App\Services\NotificationEmailDelivery;
@@ -74,11 +74,11 @@ class NotificationPreferencesTest extends TestCase
         $preferences = app(NotificationPreferences::class);
         $resolved = $preferences->forUser($user);
         $emailEnabledByDefault = [
-            'battle_challenges', 'battle_comments', 'battle_takes', 'shared_audio', 'backing_tracks',
+            'battle_challenges', 'battle_comments', 'battle_takes', 'battle_take_replacements', 'shared_audio', 'backing_tracks',
         ];
 
         $this->assertSame([
-            'battle_challenges', 'battle_comments', 'battle_takes', 'shared_audio', 'backing_tracks',
+            'battle_challenges', 'battle_comments', 'battle_takes', 'battle_take_replacements', 'shared_audio', 'backing_tracks',
             'new_followers', 'profile_recordings', 'recording_likes', 'comment_likes', 'followed_activity', 'account_updates',
         ], array_keys($resolved));
 
